@@ -56,6 +56,9 @@ def write_settings(path, values):
 
 
 def load_local_settings():
+    if getattr(settings, "CLOUD_MODE", False):
+        from cloud.configuration import load
+        return load()
     path = settings_file()
     defaults = {
         "application_name": "Futuro Construcciones",
@@ -82,6 +85,9 @@ def load_local_settings():
 
 def update_local_settings(updates):
     """Actualiza parámetros de texto sin perder futuras opciones de configuración."""
+    if getattr(settings, "CLOUD_MODE", False):
+        from cloud.configuration import update
+        return update(without_retired_settings(updates))
     from .process_lock import storage_lock
     with storage_lock(storage_dir(), '.config.lock'):
         current = load_local_settings()

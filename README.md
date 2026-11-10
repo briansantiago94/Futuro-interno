@@ -1,3 +1,5 @@
+> **Versión web:** esta rama incluye el perfil Vercel con PostgreSQL y autorización administrativa Google. Ver [DESPLIEGUE_VERCEL.md](DESPLIEGUE_VERCEL.md). Las instrucciones de escritorio que siguen corresponden sólo a Electron.
+
 # Futuro Construcciones 1.4.0 — escritorio local
 
 Gestión de flota, recepción, personal y administración. Electron y Django se comunican mediante stdin/stdout y un protocolo interno. La aplicación no abre puertos ni necesita Internet.

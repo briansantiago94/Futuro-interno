@@ -1,0 +1,13 @@
+desktop/
+auditoria/
+.claude/
+.venv/
+node_modules/
+.env*
+*.db*
+*.sqlite3
+backups/
+config/
+logs/
+media/
+**/__pycache__/

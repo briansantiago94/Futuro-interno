@@ -1,0 +1,129 @@
+# Futuro Control de Acceso en Vercel
+
+Esta rama agrega un perfil web separado. La aplicación Electron, su instalador, SQLite y los datos de ProgramData no se modifican ni se sincronizan automáticamente con internet.
+
+## Arquitectura y límites
+
+Django 5.2 conserva modelos, formularios y lógica de negocio. El cambio mínimo para la web es PostgreSQL remoto (Neon o Supabase), sesiones en PostgreSQL y almacenamiento privado S3 compatible para archivos. `/tmp` se usa únicamente para vistas previas descartables; jamás es la fuente de los datos. No se crean bases ni se ejecutan migraciones al atender solicitudes. Los respaldos SQLite del escritorio están deshabilitados en el perfil web: configure respaldos/PITR del proveedor de PostgreSQL y del bucket.
+
+Las pantallas y `/api/` se sirven en el mismo origen. No necesitan CORS. No habilite `*` con credenciales. Los accesos HTTPS salientes a PostgreSQL, Google y S3 se hacen desde el servidor; CORS no corrige contraseñas incorrectas, DNS, restricciones del proveedor o límites de conexión. Use la URL de conexión agrupada (pooler) del proveedor, SSL y una región cercana a Vercel. Las conexiones se cierran entre solicitudes y se desactivan cursores de servidor y sentencias preparadas para compatibilidad con poolers de transacciones.
+
+## Variables exactas: Vercel > Settings > Environment Variables
+
+Marque como Sensitive los secretos. Configure Production y, para probar, Preview con otra base/bucket y otro origen. No use prefijos públicos como NEXT_PUBLIC_. El archivo `.env.example` contiene únicamente nombres y valores no secretos. Vercel no necesita un `.env` versionado.
+
+| Variable | Valor o propósito |
+|---|---|
+| `DJANGO_SETTINGS_MODULE` | `porteria.settings_cloud` |
+| `DJANGO_SECRET_KEY` | Secreto aleatorio estable, mínimo 32 caracteres; no cambiar en cada build |
+| `DATABASE_URL` | URL PostgreSQL con SSL del pooler de Neon/Supabase; nunca SQLite |
+| `APP_ORIGIN` | `https://futurointerno.app` |
+| `DJANGO_ALLOWED_HOSTS` | `futurointerno.app,futurogaritapersonal.vercel.app` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://futurointerno.app,https://futurogaritapersonal.vercel.app` |
+| `GOOGLE_ADMIN_EMAIL` | `ruizbessonsanti@gmail.com` |
+| `GOOGLE_CLIENT_ID` | ID del cliente OAuth de tipo aplicación web |
+| `GOOGLE_CLIENT_SECRET` | Secreto de ese cliente OAuth |
+| `GOOGLE_ADMIN_SUB` | Opcional: identificador Google estable del propietario; refuerza la comprobación exacta del correo |
+| `CORS_ALLOWED_ORIGINS` | Vacío para esta arquitectura; sólo orígenes explícitos si se incorpora otro frontend |
+| `S3_ENDPOINT_URL` | Endpoint HTTPS S3 del almacenamiento, por ejemplo el endpoint S3 que muestra Supabase |
+| `S3_REGION` | Región indicada por el proveedor |
+| `S3_BUCKET_NAME` | Bucket privado, sin lectura pública |
+| `S3_ACCESS_KEY_ID` | Credencial S3 del servidor |
+| `S3_SECRET_ACCESS_KEY` | Secreto S3 del servidor |
+
+Los cinco valores S3 se necesitan para subir y leer adjuntos; si faltan, las cargas se rechazan con 503 en vez de perderse en disco efímero. Se generan enlaces de descarga firmados de cinco minutos. El máximo conjunto por carga es 3 MB para dejar margen al límite de solicitudes de las funciones. Las planillas mayores deberán dividirse; subir archivos grandes directamente al bucket requeriría otro flujo.
+
+**Sólo inicialización desde una PC confiable**, no son necesarios en las funciones Vercel: `GARITA_PASSWORD_HASH`, `SANTIAGO_PASSWORD_HASH`, `KEVIN_PASSWORD_HASH`. Son hashes Django, nunca las claves en claro. Un archivo local privado, fuera del repositorio, contiene los hashes preparados para las claves solicitadas. No lo publique. Después de inicializar, la tabla de usuarios es la fuente de credenciales; volver a ejecutar el comando no resetea ninguna clave.
+
+## Google: configuración obligatoria
+
+1. En Google Cloud Console cree o seleccione un proyecto y configure Google Auth Platform / pantalla de consentimiento. Si está en modo de prueba, agregue `ruizbessonsanti@gmail.com` como usuario de prueba.
+2. Cree credenciales OAuth **Aplicación web**. Origen autorizado: `https://futurointerno.app`.
+3. URI de redirección autorizada exacta: `https://futurointerno.app/api/auth/google/callback`.
+4. Copie ID y secreto a Vercel. No envíe el secreto por chat. Para Preview use un origen fijo permitido y registre su callback correspondiente.
+5. Pruebe que la cuenta propietaria autorice y que cualquier otra cuenta sea rechazada. Cada operación inicia una nueva selección/verificación de cuenta y exige un ID token recién emitido y vinculado a esa solicitud. Google puede reutilizar su sesión ya iniciada; no se promete que vuelva a pedir la contraseña de Google en cada operación.
+
+El flujo utiliza código OAuth con PKCE, state/nonce de un uso, validación del token por el SDK oficial y correo verificado exacto; opcionalmente también `sub`. No se almacenan tokens de acceso ni de refresco de Google. La autorización se vincula al operador, sesión y acción, dura tres minutos y permite un solo guardado. Cambiar clave, estado o permisos revoca las sesiones anteriores del operador afectado. Un rol `admin` histórico no evita la autorización de Google. Las rutas antiguas de edición quedan bloqueadas y Django admin no se publica. Las bajas se realizan deshabilitando la cuenta para conservar referencias y auditoría.
+
+## Preparación inicial de una base nueva
+
+Haga esto antes de enviar tráfico a producción. No use la base de producción para pruebas automatizadas.
+
+```powershell
+Set-Location 'G:\Futuro interno - Claudio Mejorado\Futuro Control de Acceso Web'
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# Cargue las variables de .env.example en el entorno del proceso.
+# Para migrar, DATABASE_URL debe ser la conexión DIRECTA SSL del proveedor.
+$env:DJANGO_SETTINGS_MODULE = 'porteria.settings_cloud'
+.\.venv\Scripts\python.exe manage_cloud.py migrate --noinput
+# Cargue los tres *_PASSWORD_HASH del archivo privado en este proceso.
+.\.venv\Scripts\python.exe manage_cloud.py bootstrap_cloud_users
+.\.venv\Scripts\python.exe manage_cloud.py check --deploy
+```
+
+Los archivos `.env` no se cargan automáticamente en PowerShell: el archivo privado generado incluye un script que carga los valores en el proceso sin imprimirlos. No ejecute el bootstrap dentro del build, ni lo convierta en endpoint público. Antes de inicializar se deniega el login, incluso si las migraciones históricas sembraron perfiles. El bootstrap fija una sola vez Garita, Santiago y Kevin como operadores con clave obligatoria y deshabilita perfiles históricos adicionales. Úselo sobre una base web nueva o una copia revisada; conserve un respaldo antes de cualquier importación.
+
+## GitHub → Vercel
+
+1. Revise la rama `codex/vercel-persistencia-auth` / su PR. No copie el perfil web al instalador Electron.
+2. Cree una base PostgreSQL de Preview y un bucket privado. Cargue variables con origen de Preview autorizado. Ejecute migraciones y bootstrap desde su PC, con la conexión directa.
+3. En Vercel confirme que el proyecto apunta a `briansantiago94/Futuro-interno`, con Root Directory en la raíz y Framework Preset **Django**. Quite overrides viejos de builds/rewrite o comandos que lancen Electron/SQLite. Python 3.12 está fijado en `pyproject.toml`.
+4. El entrypoint es `porteria.wsgi_cloud:application`; `vercel.json` configura la función y excluye escritorio, respaldos y secretos. Los assets de Django se publican mediante el soporte nativo de Vercel. No se requieren túneles ni servidores públicos adicionales.
+5. Despliegue la rama como Preview y complete la verificación de abajo. GitHub Actions incluye pruebas con PostgreSQL 17 y regresiones de escritorio.
+6. Prepare una base y bucket independientes para Production, cargue allí las variables, inicialice y compruebe los dominios/certificados en Vercel > Settings > Domains. Verifique DNS del dominio personalizado; un fallo DNS no se resuelve con CORS.
+7. Sólo después de verificar Preview, integre la rama y publique en Production. Cualquier cambio de variables requiere un nuevo deployment. Use preferentemente `futurointerno.app`: el alias se redirige al dominio canónico antes de iniciar sesión para que el callback use la misma cookie.
+
+## Endpoints y prueba de funcionamiento
+
+| Método / ruta | Uso |
+|---|---|
+| GET `/api/health` | Salud del proceso, no demuestra conectividad con PostgreSQL |
+| GET `/api/auth/csrf` | Obtener `csrfToken` para el encabezado `X-CSRFToken` |
+| POST `/api/auth/login` | JSON `username`, `password`; crea sesión en cookie HTTP-only Secure |
+| GET `/api/auth/session` | Usuario actual y token CSRF actualizado después del login |
+| POST `/api/auth/logout` | Cierra la sesión en el servidor; exige CSRF |
+| GET `/api/auth/google/start?action=...` | Inicia autorización de una acción de administración válida |
+| GET `/api/auth/google/callback` | Callback de Google; verifica propietario y entrega autorización de un uso |
+| POST `/api/admin/users` | Crear usuario; exige sesión, permiso, CSRF y autorización Google |
+| POST `/api/admin/users/<id>` | Cambiar clave, permisos o estado; mismas cuatro comprobaciones |
+
+La cookie no se entrega a JavaScript. En un cliente del mismo origen use `credentials: 'same-origin'`, primero obtenga el token CSRF y luego envíe JSON con ese encabezado. Tras el login solicite un token nuevo porque Django lo rota. El formulario `/ingresar/` hace ese trabajo automáticamente. Los formularios para administrar usuarios se abren desde `/usuarios/`.
+
+Comprobaciones antes de producción:
+
+- Ingresar con cada operador; contraseña incorrecta rechazada; ningún contenido interno accesible sin sesión.
+- Abrir otra pestaña/navegador: los datos guardados se conservan. Volver a desplegar y verificar el mismo registro y adjunto; esto prueba persistencia fuera de la función.
+- Cambiar permisos o contraseña exige Google propietario. Probar otra cuenta, callback repetido, autorización vencida y segundo guardado sin verificar: todos deben fallar.
+- Mantener una sesión abierta en otro navegador y cambiar su contraseña: debe perder autorización en la siguiente solicitud.
+- Guardar datos desde dos navegadores y comprobar consistencia en PostgreSQL. No existe sincronización automática con el SQLite del escritorio.
+- Probar descarga firmada y planilla con vista previa. Un bucket privado no debe exponer archivos sin autorización.
+- Ejecutar `python manage.py test cloud --settings=cloud.test_settings`; para PostgreSQL local/CI fijar `DATABASE_TEST_URL` a una base descartable con permiso para crear la base de pruebas. Ejecutar regresiones de escritorio aparte: `python manage.py test flota`.
+
+## Datos existentes, actualizaciones y reversión
+
+No se copiaron ni subieron bases reales. Para conservar información previa, obtenga un respaldo consistente de SQLite por su API de backup o con la aplicación detenida. Exporte datos de negocio mediante Django, revise relaciones, fechas, secuencias y adjuntos en una base PostgreSQL de ensayo. No importe sesiones ni credenciales históricas por encima de los perfiles inicializados. La migración de datos reales se realiza como una operación aparte, con validación del inventario y respaldo previo.
+
+Antes de actualizar, cree una instantánea PostgreSQL y conserve el bucket/versionado. Las migraciones de esta rama añaden tablas `cloud` y no eliminan tablas de negocio. Si falla el despliegue, vuelva al deployment web anterior desde Vercel y conserve la base/bucket para diagnóstico. No haga rollback de datos restaurando una instantánea antigua si ya hay operaciones nuevas sin acordar cómo preservarlas. Volver al escritorio usa su SQLite original intacto, pero no incluye las nuevas operaciones web.
+
+## Fuentes oficiales
+
+- [Django en Vercel: entrypoint, assets y variables](https://vercel.com/docs/frameworks/full-stack/django)
+- [OpenID Connect de Google](https://developers.google.com/identity/openid-connect/openid-connect)
+- [Referencia OIDC: autenticación e identidad](https://developers.google.com/identity/openid-connect/reference)
+- [Conexión agrupada de Neon](https://neon.com/docs/connect/connection-pooling)
+- [Autenticación S3 de Supabase Storage](https://supabase.com/docs/guides/storage/s3/authentication)
+
+## Preparación local entregada y evidencia
+
+Los hashes iniciales y una clave aleatoria estable están fuera del repositorio, en `G:\Futuro interno - Claudio Mejorado\Configuracion privada Vercel\valores-iniciales.json`. Para cargarlos sin imprimirlos:
+
+```powershell
+. 'G:\Futuro interno - Claudio Mejorado\Configuracion privada Vercel\Cargar entorno.ps1'
+```
+
+Luego configure `DATABASE_URL` con la conexión directa real antes de migrar e inicializar. No sobrescriba el secreto de un despliegue existente sin planificar la invalidación de sesiones.
+
+Validación local: pruebas web con datos descartables y 286 regresiones de escritorio aprobadas; configuración real comprobada para PostgreSQL, sesiones DB y cookies Secure; configuración Vercel contrastada con su esquema oficial. `check --deploy` conserva tres avisos deliberados: HSTS sin abarcar todos los subdominios ni inscripción preload, y frames SAMEORIGIN necesarios para los formularios internos. No se han comprobado credenciales reales PostgreSQL/S3, Google ni un build/deployment Vercel. El workflow incluido prueba PostgreSQL cuando se ejecute en GitHub.
+
+Desde este entorno no se pudo resolver el dominio personalizado y el alias respondió HTTP 400. Son observaciones de esta conexión: no confirman la causa del fallo del sitio. Revise DNS y registros del deployment antes de atribuirlo exclusivamente a la base de datos.

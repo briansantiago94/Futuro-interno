@@ -24,9 +24,10 @@ def archive_already_exists(identity, size, month, year):
     for old in SpreadsheetArchive.objects.filter(content_fingerprint__isnull=True,
             file_size=size, period_month=month, period_year=year).iterator():
         try:
-            path = Path(old.file.path).resolve()
-            if not path.is_relative_to(Path(settings.MEDIA_ROOT).resolve()):
-                continue
+            if not getattr(settings, 'CLOUD_MODE', False):
+                path = Path(old.file.path).resolve()
+                if not path.is_relative_to(Path(settings.MEDIA_ROOT).resolve()):
+                    continue
             with old.file.open('rb') as file:
                 if archive_identity(file, month, year) == identity:
                     return True

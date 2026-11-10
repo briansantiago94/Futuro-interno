@@ -1,0 +1,49 @@
+from urllib.parse import urlsplit
+from django.conf import settings
+from django.http import JsonResponse
+from django.shortcuts import redirect
+from django.utils.crypto import constant_time_compare
+from flota.access import current_app_user, logout_app_user, session_fingerprint
+
+PUBLIC = {'cloud_login', 'cloud_csrf', 'cloud_health'}
+LEGACY_WRITES = {'user_create', 'user_edit', 'user_toggle_password_required', 'password_change'}
+DISABLED = {'database_export', 'database_import', 'database_restore'}
+
+class CloudGuard:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        origin = getattr(settings, 'APP_ORIGIN', '')
+        if origin and request.get_host() != urlsplit(origin).netloc:
+            if request.method in ('GET', 'HEAD'):
+                return redirect(origin + request.get_full_path(), permanent=True)
+            return JsonResponse({'error': 'Usá el dominio principal para iniciar sesión.'}, status=400)
+        response = self.get_response(request)
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        name = request.resolver_match.url_name
+        if name in PUBLIC:
+            return None
+        user = current_app_user(request)
+        if not user or not user.requires_password or not constant_time_compare(
+                request.session.get('app_auth_hash', ''), session_fingerprint(user)):
+            logout_app_user(request)
+            if request.path.startswith('/api/'):
+                return JsonResponse({'error': 'Iniciá sesión.'}, status=401)
+            return redirect('login')
+        if view_func.__name__ in LEGACY_WRITES:
+            if request.method in ('GET', 'HEAD'):
+                from django.urls import reverse
+                return redirect(reverse('cloud_user_form', kwargs={'pk': view_kwargs.get('pk', user.pk)}))
+            return JsonResponse({'error': 'Usá el panel web con verificación de Google.'}, status=403)
+        if view_func.__name__ in DISABLED:
+            return JsonResponse({'error': 'Los respaldos web se administran en PostgreSQL; no se importa ni exporta SQLite.'}, status=409)
+        if request.method not in ('GET', 'HEAD', 'OPTIONS') and request.FILES:
+            if not getattr(settings, 'MEDIA_CONFIGURED', False):
+                return JsonResponse({'error': 'Falta configurar el almacenamiento de adjuntos.'}, status=503)
+            if sum(f.size for values in request.FILES.lists() for f in values[1]) > settings.MAX_UPLOAD_BYTES:
+                return JsonResponse({'error': 'El máximo total de adjuntos es 3 MB por solicitud.'}, status=413)
+        return None
