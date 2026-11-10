@@ -137,3 +137,10 @@ La aplicación accede a PostgreSQL desde Django; no utiliza la API pública de S
 ### Integración Supabase administrada por Vercel
 
 Se admite `POSTGRES_URL`, inyectada por la integración, como alternativa a `DATABASE_URL`. Se eliminan únicamente los metadatos `supa`, `pgbouncer`, `connection_limit` y `pool_timeout`, que no son parámetros de libpq. El runtime usa el pooler y la inicialización utiliza `POSTGRES_URL_NON_POOLING` (pooler en modo sesión). El despliegue actual puede fijar `APP_ORIGIN=https://futurogaritapersonal.vercel.app` mientras se valida el DNS del dominio personalizado; su callback Google correspondiente es `https://futurogaritapersonal.vercel.app/api/auth/google/callback`.
+
+
+### Adjuntos con la integración Supabase existente
+
+El bucket privado `futuro-adjuntos` está en la misma instancia gratuita. Si no se configuran claves S3 independientes, el perfil usa las variables que Vercel ya recibe de Supabase (`SUPABASE_URL`, `SUPABASE_ANON_KEY` o `NEXT_PUBLIC_SUPABASE_ANON_KEY`, y `SUPABASE_SERVICE_ROLE_KEY`). `SUPABASE_STORAGE_BUCKET` y `SUPABASE_STORAGE_REGION` son opcionales; sus valores predeterminados coinciden con el recurso creado. No hace falta introducir nuevas credenciales.
+
+La comunicación S3 autenticada ocurre sólo en el servidor. Los enlaces de lectura se solicitan a la API Storage y llevan tokens de objeto válidos por cinco minutos. No se envían al navegador URLs S3 que incluyan el token de servicio en su query. El bucket rechaza acceso público y archivos mayores de 3 MB. Se verifican carga, lectura, descarga firmada y rechazo de acceso anónimo antes de habilitarlo.

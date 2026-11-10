@@ -67,3 +67,21 @@ if MEDIA_CONFIGURED:
         'secret_key': os.environ['S3_SECRET_ACCESS_KEY'], 'default_acl': None,
         'file_overwrite': False, 'querystring_auth': True, 'querystring_expire': 300,
         'signature_version': 's3v4'}}
+
+else:
+    # La integración administrada ya suministra estas credenciales al servidor.
+    supabase_origin = os.environ.get('SUPABASE_URL', '').rstrip('/')
+    supabase_host = urlsplit(supabase_origin).hostname or ''
+    supabase_anon = os.environ.get('SUPABASE_ANON_KEY') or os.environ.get('NEXT_PUBLIC_SUPABASE_ANON_KEY')
+    supabase_service = os.environ.get('SUPABASE_SERVICE_ROLE_KEY')
+    if (supabase_origin.startswith('https://') and supabase_host.endswith('.supabase.co')
+            and supabase_anon and supabase_service):
+        project_ref = supabase_host.split('.')[0]
+        MEDIA_CONFIGURED = True
+        STORAGES['default'] = {'BACKEND': 'cloud.storage.SupabasePrivateStorage', 'OPTIONS': {
+            'endpoint_url': f'https://{project_ref}.storage.supabase.co/storage/v1/s3',
+            'region_name': os.environ.get('SUPABASE_STORAGE_REGION', 'us-east-1'),
+            'bucket_name': os.environ.get('SUPABASE_STORAGE_BUCKET', 'futuro-adjuntos'),
+            'access_key': project_ref, 'secret_key': supabase_anon, 'security_token': supabase_service,
+            'default_acl': None, 'file_overwrite': False, 'signature_version': 's3v4',
+            'addressing_style': 'path', 'querystring_auth': True, 'querystring_expire': 300}}
