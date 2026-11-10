@@ -54,8 +54,16 @@ def csrf(request):
 
 @require_http_methods(['GET', 'POST'])
 def login(request):
+    def login_page(error=None, selected_username='', status=200):
+        users = AppUser.objects.filter(active=True, requires_password=True).order_by('pk').values_list('name', flat=True)
+        response = render(request, 'cloud/login.html', {
+            'login_users': users, 'selected_username': selected_username, 'error': error,
+        }, status=status)
+        response['Cache-Control'] = 'no-store'
+        return response
+
     if request.method == 'GET':
-        return render(request, 'cloud/login.html')
+        return login_page()
     if not Provision.objects.filter(pk=1).exists():
         return JsonResponse({'error': 'Los perfiles web todavía no fueron inicializados.'}, status=503)
     try:
@@ -73,7 +81,7 @@ def login(request):
     if not user or not user.requires_password or not valid:
         if request.path.startswith('/api/'):
             return JsonResponse({'error': 'Usuario o contraseña incorrectos.'}, status=401)
-        return render(request, 'cloud/login.html', {'error': 'Usuario o contraseña incorrectos.'}, status=401)
+        return login_page('Usuario o contraseña incorrectos.', name, status=401)
     login_app_user(request, user)
     if request.path.startswith('/api/'):
         return JsonResponse({'user': {'id': user.pk, 'name': user.name, 'role': user.role}})
