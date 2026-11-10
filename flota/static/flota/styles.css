@@ -886,6 +886,11 @@ td.row-actions > :is(a, form, .button) { display: inline-flex; margin: 2px; vert
 }
 .dialog-close-button:hover { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
 .app-form-frame { display: block; width: 100%; height: 160px; border: 0; background: var(--surface); }
+.app-form-dialog-body { position: relative; min-height: 160px; }
+.app-form-loading { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: var(--surface); color: var(--muted); text-align: center; }
+.app-form-loading[hidden] { display: none; }
+.app-form-loading .loading-spinner { flex: 0 0 20px; width: 20px; height: 20px; }
+.app-form-dialog-body.is-loading .app-form-frame { visibility: hidden; }
 
 /* 4.13 Selector múltiple con casillas */
 .check-picker { position: relative; }

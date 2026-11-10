@@ -55,7 +55,7 @@ def csrf(request):
 @require_http_methods(['GET', 'POST'])
 def login(request):
     def login_page(error=None, selected_username='', status=200):
-        users = AppUser.objects.filter(active=True, requires_password=True).order_by('pk').values_list('name', flat=True)
+        users = AppUser.objects.filter(active=True, requires_password=True).only('name', 'photo').order_by('pk')
         response = render(request, 'cloud/login.html', {
             'login_users': users, 'selected_username': selected_username, 'error': error,
         }, status=status)
