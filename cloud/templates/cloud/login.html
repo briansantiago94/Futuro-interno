@@ -1,2 +1,50 @@
 {% load static %}
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ingresar · Futuro</title><script src="{% static 'flota/theme.js' %}"></script><link rel="stylesheet" href="{% static 'flota/styles.css' %}"><link rel="stylesheet" href="{% static 'cloud/login.css' %}"></head><body class="login-body"><main class="login-shell"><section class="login-brand-panel"><img class="login-brand-logo" src="{% static 'flota/brand-logo.png' %}" alt="Futuro Construcciones"><p class="login-eyebrow">GESTIÓN INTERNA</p><h1>Todo el trabajo,<br>en un solo lugar.</h1><p class="login-brand-copy">Acceso protegido para cada usuario.</p></section><section class="login-access-panel"><header class="login-heading"><h2>Iniciar sesión</h2><p>Elegí tu usuario e ingresá tu contraseña.</p></header>{% if error %}<p class="message error" role="alert">{{ error }}</p>{% endif %}<form method="post" class="login-form">{% csrf_token %}<fieldset class="login-user-picker"><legend>Usuario</legend><div class="login-user-options">{% for username in login_users %}<label class="login-user-option"><input type="radio" name="username" value="{{ username }}" required{% if username == selected_username %} checked{% endif %}><span>{{ username }}</span></label>{% empty %}<p class="muted">No hay usuarios habilitados para ingresar.</p>{% endfor %}</div></fieldset><label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label><button class="btn btn-primary">Ingresar</button></form></section></main></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ingresar · Futuro</title>
+    <script src="{% static 'flota/theme.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'cloud/login.css' %}">
+    <script src="{% static 'cloud/login.js' %}" defer></script>
+</head>
+<body class="login-body">
+<main class="login-shell">
+    <section class="login-brand-panel" aria-label="Futuro Construcciones">
+        <img class="login-brand-logo" src="{% static 'flota/brand-logo.png' %}" alt="Futuro Construcciones">
+        <p class="login-eyebrow">GESTIÓN INTERNA</p>
+        <h1>Todo el trabajo,<br>en un solo lugar.</h1>
+        <p class="login-brand-copy">Acceso protegido para cada usuario.</p>
+    </section>
+    <section class="login-access-panel" aria-labelledby="login-title">
+        <header class="login-heading">
+            <h2 id="login-title">Iniciar sesión</h2>
+            <p>Seleccioná tu perfil para comenzar.</p>
+        </header>
+        {% if error %}<p class="message error" role="alert">{{ error }}</p>{% endif %}
+        <div class="user-grid">
+            {% for user in login_users %}
+            <div class="user-card">
+                <div class="login-user-head">
+                    {% if user.photo %}<img class="avatar large" src="{{ user.photo.url }}" alt="">
+                    {% else %}<span class="avatar large" aria-hidden="true">{{ user.initials }}</span>{% endif %}
+                    <div class="login-user-copy"><h4>{{ user.name }}</h4><p>Con contraseña</p></div>
+                </div>
+                <details class="password-panel"{% if user.name == selected_username %} open{% endif %}>
+                    <summary aria-label="Ingresar como {{ user.name }}">Ingresar</summary>
+                    <form method="post" class="login-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="username" value="{{ user.name }}">
+                        <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+                        <button class="button primary" type="submit">Entrar</button>
+                    </form>
+                </details>
+            </div>
+            {% empty %}<p class="empty">No hay usuarios habilitados para ingresar.</p>{% endfor %}
+        </div>
+    </section>
+</main>
+</body>
+</html>

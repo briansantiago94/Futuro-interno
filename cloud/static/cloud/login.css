@@ -1,9 +1,2 @@
-.login-user-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
-.login-user-picker legend { margin-bottom: 8px; color: var(--ink-soft); font-weight: 600; }
-.login-user-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
-.login-form .login-user-option { position: relative; display: block; cursor: pointer; }
-.login-user-option input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
-.login-user-option span { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line-button); border-radius: 10px; background: var(--surface); color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
-.login-user-option:hover span { background: var(--surface-hover); }
-.login-user-option input:checked + span { border-color: var(--success); background: var(--success-bg); color: var(--success); box-shadow: inset 0 0 0 1px var(--success); }
-.login-user-option input:focus-visible + span { outline: 3px solid var(--info); outline-offset: 3px; }
+.password-panel summary:focus-visible { outline: 3px solid var(--info); outline-offset: 3px; }
+.login-form[aria-busy="true"] button { cursor: progress; }

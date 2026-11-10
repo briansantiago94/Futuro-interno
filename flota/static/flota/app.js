@@ -579,6 +579,26 @@
         alert.hidden = true;
         const frame = element("iframe", "app-form-frame");
         frame.title = title.textContent;
+        const frameBody = element("div", "app-form-dialog-body");
+        const loading = element("div", "app-form-loading");
+        loading.setAttribute("role", "status");
+        const spinner = element("span", "loading-spinner");
+        spinner.setAttribute("aria-hidden", "true");
+        const loadingText = element("span", "", "Cargando formulario…");
+        loading.append(spinner, loadingText);
+        frameBody.append(loading, frame);
+        let loadingTimer;
+        const setLoading = (busy, text = "Cargando formulario…") => {
+            clearTimeout(loadingTimer);
+            frameBody.classList.toggle("is-loading", busy);
+            frame.setAttribute("aria-busy", String(busy));
+            frame.inert = busy;
+            loading.hidden = !busy;
+            loadingText.textContent = text;
+            if (busy) loadingTimer = setTimeout(() => {
+                loadingText.textContent = "Está tardando más de lo habitual. Esperá un momento; podés cerrar esta ventana si lo necesitás.";
+            }, 20000);
+        };
         let submitted = null;
         let keepAlert = false;
         let sizeObserver = null;
@@ -600,7 +620,12 @@
             sizeObserver?.disconnect();
             const frameDoc = frame.contentDocument;
             const frameWindow = frame.contentWindow;
-            if (!frameDoc || !frameWindow) return;
+            if (!frameDoc || !frameWindow) {
+                setLoading(false);
+                showAlert("No se pudo cargar el formulario. Cerrá esta ventana y volvé a abrirlo.");
+                return;
+            }
+            if (frameDoc.URL === "about:blank") return;
             const theme = doc.documentElement.dataset.theme;
             if (theme === "dark") frameDoc.documentElement.dataset.theme = "dark";
             else delete frameDoc.documentElement.dataset.theme;
@@ -625,6 +650,7 @@
             title.textContent = cleanText(frameDoc.querySelector("h1")) || title.textContent;
             frame.title = title.textContent;
             setupEntryMode(frameDoc);
+            setLoading(false);
             // Chromium ignora autofocus dentro de iframes: se aplica a mano si no hay errores que enfocar.
             const autofocus = frameDoc.querySelector("main.page [autofocus]:not([disabled])");
             if (autofocus && !frameDoc.querySelector(".errorlist") && !autofocus.closest(".app-combo, [hidden]")) autofocus.focus({ preventScroll: true });
@@ -642,6 +668,7 @@
                 if (event.defaultPrevented || !(form instanceof frameWindow.HTMLFormElement) || form.method.toLowerCase() !== "post") return;
                 submitted = new URL(form.action || frameDoc.location.href, frameDoc.location.href).href;
                 alert.hidden = true;
+                setLoading(true, "Guardando…");
             });
             frameDoc.addEventListener("keydown", (event) => {
                 if (event.key === "Escape" && !event.defaultPrevented && !frameDoc.querySelector("dialog[open]")) dialog.close();
@@ -651,13 +678,19 @@
                 if (!link) return;
                 if (link.hasAttribute("data-dialog-close") || cleanText(link) === "Volver") { event.preventDefault(); dialog.close(); return; }
                 const destination = new URL(link.href, frameDoc.location.href);
-                if (shouldOpen(destination)) { event.preventDefault(); frame.src = destination.href; }
+                if (shouldOpen(destination)) { event.preventDefault(); setLoading(true); frame.src = destination.href; }
             }, true);
         });
+        frame.addEventListener("error", () => {
+            setLoading(false);
+            showAlert("No se pudo cargar el formulario. Cerrá esta ventana y volvé a abrirlo.");
+        });
+        setLoading(true);
         frame.src = url.href;
-        dialog.append(headerBar, alert, frame);
+        dialog.append(headerBar, alert, frameBody);
         close.addEventListener("click", () => dialog.close());
         dialog.addEventListener("close", () => {
+            clearTimeout(loadingTimer);
             sizeObserver?.disconnect();
             cancelAnimationFrame(resizeTicket);
             window.removeEventListener("resize", fitContent);
