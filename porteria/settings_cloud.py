@@ -1,6 +1,7 @@
 """Perfil exclusivo de Vercel: nunca persiste datos de negocio en disco local."""
 import os
 import tempfile
+from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 from django.core.exceptions import ImproperlyConfigured
 
 os.environ['DJANGO_DEBUG'] = '0'
@@ -14,7 +15,12 @@ CLOUD_MODE = True
 DEBUG = False
 if len(SECRET_KEY) < 32:
     raise ImproperlyConfigured('DJANGO_SECRET_KEY debe tener al menos 32 caracteres.')
-url = os.environ.get('DATABASE_URL', '')
+url = os.environ.get('DATABASE_URL') or os.environ.get('POSTGRES_URL', '')
+# Metadatos del pooler/Prisma no son parámetros de libpq.
+parsed_url = urlsplit(url)
+query = [(key, value) for key, value in parse_qsl(parsed_url.query)
+         if key not in {'supa', 'pgbouncer', 'connection_limit', 'pool_timeout'}]
+url = urlunsplit(parsed_url._replace(query=urlencode(query)))
 if not url.startswith(('postgres://', 'postgresql://')):
     raise ImproperlyConfigured('DATABASE_URL debe apuntar a PostgreSQL remoto; no se permite SQLite.')
 DATABASES = {'default': dj_database_url.parse(url, conn_max_age=0, ssl_require=True)}

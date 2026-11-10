@@ -253,3 +253,27 @@ class CloudAuthTests(TestCase):
         response=self.client.get(f'/excel/{archive.pk}/')
         self.assertEqual(response.status_code,200)
         self.assertContains(response,'test.csv')
+
+    def test_supabase_public_roles_cannot_read_django_tables(self):
+        from django.db import connection, transaction, DatabaseError
+        from .database_security import protect_public_api
+        if connection.vendor != 'postgresql':
+            self.skipTest('La protección de roles requiere PostgreSQL.')
+        with connection.cursor() as cursor:
+            for role in ('anon', 'authenticated'):
+                cursor.execute('SELECT 1 FROM pg_roles WHERE rolname=%s', [role])
+                if not cursor.fetchone():
+                    cursor.execute(f'CREATE ROLE {role} NOLOGIN')
+            cursor.execute('GRANT SELECT ON cloud_configuration TO anon, authenticated')
+        protect_public_api()
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT has_table_privilege('anon', 'cloud_configuration', 'SELECT')")
+            self.assertFalse(cursor.fetchone()[0])
+            cursor.execute("SELECT relrowsecurity FROM pg_class WHERE oid='cloud_configuration'::regclass")
+            self.assertTrue(cursor.fetchone()[0])
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute('SET LOCAL ROLE anon')
+                    cursor.execute('SELECT * FROM cloud_configuration')
+        self.assertTrue(Provision.objects.filter(pk=1).exists())

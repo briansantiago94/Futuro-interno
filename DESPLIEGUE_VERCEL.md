@@ -127,3 +127,13 @@ Luego configure `DATABASE_URL` con la conexión directa real antes de migrar e i
 Validación local: pruebas web con datos descartables y 286 regresiones de escritorio aprobadas; configuración real comprobada para PostgreSQL, sesiones DB y cookies Secure; configuración Vercel contrastada con su esquema oficial. `check --deploy` conserva tres avisos deliberados: HSTS sin abarcar todos los subdominios ni inscripción preload, y frames SAMEORIGIN necesarios para los formularios internos. No se han comprobado credenciales reales PostgreSQL/S3, Google ni un build/deployment Vercel. El workflow incluido prueba PostgreSQL cuando se ejecute en GitHub.
 
 Desde este entorno no se pudo resolver el dominio personalizado y el alias respondió HTTP 400. Son observaciones de esta conexión: no confirman la causa del fallo del sitio. Revise DNS y registros del deployment antes de atribuirlo exclusivamente a la base de datos.
+
+
+### Protección de la API pública de Supabase
+
+La aplicación accede a PostgreSQL desde Django; no utiliza la API pública de Supabase para leer tablas. Después de cada migración, el perfil web revoca permisos de los roles API `anon` y `authenticated` sobre las tablas/secuencias del esquema público y activa RLS sobre las tablas Django sin crear políticas públicas. La conexión del servidor debe ser propietaria de las tablas (la conexión PostgreSQL provista por Supabase), de modo que conserve su acceso. Nunca entregue la clave `service_role` ni la conexión PostgreSQL al navegador. No conecte una base compartida con otras aplicaciones que dependan de esos roles API.
+
+
+### Integración Supabase administrada por Vercel
+
+Se admite `POSTGRES_URL`, inyectada por la integración, como alternativa a `DATABASE_URL`. Se eliminan únicamente los metadatos `supa`, `pgbouncer`, `connection_limit` y `pool_timeout`, que no son parámetros de libpq. El runtime usa el pooler y la inicialización utiliza `POSTGRES_URL_NON_POOLING` (pooler en modo sesión). El despliegue actual puede fijar `APP_ORIGIN=https://futurogaritapersonal.vercel.app` mientras se valida el DNS del dominio personalizado; su callback Google correspondiente es `https://futurogaritapersonal.vercel.app/api/auth/google/callback`.
