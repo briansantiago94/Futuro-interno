@@ -1,0 +1,36 @@
+{% extends "flota/base.html" %}
+{% block title %}Importar personal | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{% url 'staff_list' %}">Personal</a>
+        <p class="eyebrow">Asistencia y personal</p>
+        <h1>Importar lista de personal</h1>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" enctype="multipart/form-data" class="form-grid">
+        {% csrf_token %}
+        <div class="alert info">
+            <strong class="alert-title">Formato del archivo</strong>
+            <p>Una persona por línea: ID del fichador, nombre y apellido y, si querés, el DNI real, separados por punto y coma, coma o tabulación.</p>
+            <p>Ejemplo: 2; Santiago Ruiz; 44169958</p>
+            <p>Si el ID ya existe, se actualizan sus datos y la persona queda activa. Las fichadas que ya tenía ese ID se le asignan solas.</p>
+        </div>
+        {{ form.non_field_errors }}
+        {% for field in form %}
+            <label class="field">
+                <span>{{ field.label }}</span>
+                {{ field }}
+                {% if field.help_text %}<small class="field-help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+                {{ field.errors }}
+            </label>
+        {% endfor %}
+        <div class="form-actions">
+            <button class="button primary" type="submit" data-processing-label="Importando…">Importar lista</button>
+            <a class="button" href="{% url 'staff_list' %}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

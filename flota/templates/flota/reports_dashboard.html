@@ -1,0 +1,247 @@
+{% extends "flota/base.html" %}
+{% block title %}{% if attendance_section %}Reportes de asistencia{% else %}Reportes de vehículos{% endif %} | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'reports_dashboard' as reports_url %}
+{% url 'attendance_pdf_export' as attendance_export_url %}
+{% url 'vehicle_usage_pdf_export' as vehicle_export_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Reportes</p>
+        {% if attendance_section %}
+            <h1>Reportes de asistencia</h1>
+            <p class="page-subtitle">Exportá la asistencia del personal por día, semana o mes.</p>
+        {% else %}
+            <h1>Reportes de vehículos</h1>
+            <p class="page-subtitle">Consultá el uso de la flota en pantalla o exportalo.</p>
+        {% endif %}
+    </div>
+    <div class="actions">
+        {% if attendance_section %}
+            <a class="button" href="{% url 'attendance_dashboard' %}">Ver asistencia</a>
+        {% else %}
+            <a class="button" href="{% url 'report_current_month' %}">Resumen del mes actual</a>
+            <a class="button" href="{% url 'history' %}">Ver movimientos</a>
+        {% endif %}
+    </div>
+</header>
+
+<nav class="tabs" aria-label="Tipo de reporte">
+    <a class="tab" href="{{ reports_url }}"{% if not attendance_section %} aria-current="page"{% endif %}>Vehículos</a>
+    <a class="tab" href="{{ reports_url }}?section=asistencia"{% if attendance_section %} aria-current="page"{% endif %}>Asistencia</a>
+    <a class="tab" href="{% url 'access_report_monthly' %}">Accesos externos</a>
+</nav>
+
+{% if attendance_section %}
+<section class="form-panel">
+    <form class="form-grid cols-2" method="get" action="{{ attendance_export_url }}">
+        <div class="span-all">
+            <h2>Asistencia</h2>
+            <p class="muted text-sm">Si no elegís personas ni grupo, se incluye todo el personal activo.</p>
+        </div>
+        <label class="field">
+            <span>Período</span>
+            <select name="period">
+                <option value="daily">Diario</option>
+                <option value="weekly">Semanal</option>
+                <option value="monthly" selected>Mensual</option>
+            </select>
+        </label>
+        <label class="field">
+            <span>Grupo</span>
+            <select name="group">
+                <option value="">Todos los grupos</option>
+                {% for group in staff_groups %}<option value="{{ group.pk }}">{{ group.name }}</option>{% endfor %}
+            </select>
+        </label>
+        <div class="attendance-person-picker span-all" data-attendance-person-picker>
+            <label class="field">
+                <span>Personal</span>
+                <select data-person-select>
+                    <option value="">Agregar una persona…</option>
+                    {% for person in staff_members %}<option value="{{ person.pk }}">{{ person.full_name }}</option>{% endfor %}
+                </select>
+            </label>
+            <div class="attendance-person-selection" data-person-selection aria-live="polite">
+                <span class="attendance-person-empty" data-person-empty>Sin selección: se incluye todo el personal.</span>
+            </div>
+        </div>
+        <div class="report-date report-date-range span-all" hidden>
+            <label class="field">Desde<input name="date_from" type="date" value="{{ current_date|date:'Y-m-d' }}" disabled></label>
+            <label class="field">Hasta<input name="date_to" type="date" value="{{ current_date|date:'Y-m-d' }}" disabled></label>
+        </div>
+        <label class="field report-month">
+            <span>Mes</span>
+            <select name="month">
+                <option value="">Todos los meses</option>
+                {% for value, label in months %}<option value="{{ value }}" {% if value == current_month %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </label>
+        <label class="field report-week" hidden><span>Semana</span><select name="week" disabled></select></label>
+        <label class="field report-year"><span>Año</span><select name="year">{% include "flota/_year_options.html" with selected=current_year %}</select></label>
+        <div class="form-actions">
+            {% include "flota/_export_controls.html" with export_url=attendance_export_url submit_export=True %}
+        </div>
+    </form>
+</section>
+{% else %}
+<section class="report-options">
+    <form class="option-panel" method="get" action="{{ reports_url }}">
+        <div>
+            <h2>Resumen por vehículo</h2>
+            <p class="muted text-sm">Viajes, kilómetros y destinos de cada vehículo, en pantalla.</p>
+        </div>
+        <label>
+            Tipo de resumen
+            <select name="vehicle_period" id="vehicle-report-period">
+                <option value="monthly">Mensual</option>
+                <option value="yearly">Anual</option>
+            </select>
+        </label>
+        <label>
+            Vehículo
+            <select name="vehicle">
+                <option value="">Todos los vehículos</option>
+                {% for vehicle in vehicles %}<option value="{{ vehicle.pk }}">{{ vehicle.display_name }}</option>{% endfor %}
+            </select>
+        </label>
+        <div class="report-date-range">
+            <label class="field">
+                Mes
+                <select name="month" id="vehicle-report-month">
+                    <option value="">Todos los meses</option>
+                    {% for value, label in months %}<option value="{{ value }}" {% if value == current_month %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="field">Año<select name="year">{% include "flota/_year_options.html" with selected=current_year %}</select></label>
+        </div>
+        <button class="button primary" type="submit">Ver resumen</button>
+    </form>
+
+    <form class="option-panel export-period-form" method="get" action="{{ vehicle_export_url }}">
+        <div>
+            <h2>Uso de vehículos</h2>
+            <p class="muted text-sm">Detalle de viajes de la semana o del mes.</p>
+        </div>
+        <label>
+            Período
+            <select name="period" class="export-period">
+                <option value="weekly">Semanal</option>
+                <option value="monthly" selected>Mensual</option>
+            </select>
+        </label>
+        <label>
+            Vehículo
+            <select name="vehicle">
+                <option value="">Todos los vehículos</option>
+                {% for vehicle in vehicles %}<option value="{{ vehicle.pk }}">{{ vehicle.display_name }}</option>{% endfor %}
+            </select>
+        </label>
+        <div class="report-date-range">
+            <label class="field report-month">
+                Mes
+                <select name="month">
+                    <option value="">Todos los meses</option>
+                    {% for value, label in months %}<option value="{{ value }}" {% if value == current_month %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="field report-week" hidden>Semana<select name="week" disabled></select></label>
+            <label class="field report-year">Año<select name="year">{% include "flota/_year_options.html" with selected=current_year %}</select></label>
+        </div>
+        <div class="form-actions">
+            {% include "flota/_export_controls.html" with export_url=vehicle_export_url submit_export=True %}
+        </div>
+    </form>
+</section>
+{% endif %}
+<script>
+    (() => {
+        document.querySelectorAll(".export-period-form, form[action*='asistencia/exportar']").forEach((form) => {
+            const select = form.querySelector(".export-period, select[name='period']");
+            const date = form.querySelector(".report-date");
+            const month = form.querySelector(".report-month");
+            const week = form.querySelector(".report-week");
+            const year = form.querySelector(".report-year");
+            const monthInput = form.querySelector("select[name='month']");
+            const weekInput = form.querySelector("select[name='week']");
+            const yearInput = form.querySelector("[name='year']");
+            const setVisible = (group, visible) => {
+                if (!group) return;
+                group.hidden = !visible;
+                group.querySelectorAll("input, select").forEach((input) => { input.disabled = !visible; });
+            };
+            const syncWeeks = () => {
+                if (!weekInput || !monthInput) return;
+                const previous = weekInput.value;
+                const days = new Date(Number(yearInput?.value || {{ current_year }}), Number(monthInput.value), 0).getDate();
+                const total = Math.ceil(days / 7);
+                weekInput.innerHTML = Array.from({ length: total }, (_, index) => `<option value="${index + 1}">${index + 1}</option>`).join("");
+                if (previous && Number(previous) <= total) weekInput.value = previous;
+            };
+            const refresh = () => {
+                const weekly = select.value === "weekly";
+                const monthly = select.value === "monthly";
+                if (weekly && monthInput && !monthInput.value) monthInput.value = "{{ current_month }}";
+                setVisible(date, !monthly && !weekly);
+                setVisible(month, monthly || weekly);
+                setVisible(week, weekly);
+                setVisible(year, monthly || weekly);
+                syncWeeks();
+            };
+            select.addEventListener("change", refresh);
+            monthInput?.addEventListener("change", syncWeeks);
+            yearInput?.addEventListener("change", syncWeeks);
+            refresh();
+        });
+
+        const periodSelect = document.getElementById("vehicle-report-period");
+        const monthSelect = document.getElementById("vehicle-report-month");
+        if (periodSelect && monthSelect) {
+            const updateMonthVisibility = () => { monthSelect.closest("label").hidden = periodSelect.value === "yearly"; };
+            periodSelect.addEventListener("change", updateMonthVisibility);
+            updateMonthVisibility();
+        }
+
+        document.querySelectorAll("[data-attendance-person-picker]").forEach((picker) => {
+            const select = picker.querySelector("[data-person-select]");
+            const selection = picker.querySelector("[data-person-selection]");
+            const emptyMessage = picker.querySelector("[data-person-empty]");
+            if (!select || !selection) return;
+            const syncEmptyMessage = () => {
+                if (emptyMessage) emptyMessage.hidden = Boolean(selection.querySelector(".chip"));
+            };
+            const addPerson = (option) => {
+                const personId = option?.value;
+                if (!personId || selection.querySelector(`[data-person-id="${personId}"]`)) return;
+                const name = option.textContent.trim();
+                const chip = document.createElement("span");
+                chip.className = "chip";
+                chip.dataset.personId = personId;
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.className = "chip-remove";
+                remove.textContent = "×";
+                remove.setAttribute("aria-label", `Quitar ${name}`);
+                const label = document.createElement("span");
+                label.textContent = name;
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = "staff";
+                input.setAttribute("value", personId);
+                remove.addEventListener("click", () => {
+                    option.disabled = false;
+                    chip.remove();
+                    syncEmptyMessage();
+                    select.focus();
+                });
+                chip.append(label, remove, input);
+                selection.append(chip);
+                option.disabled = true;
+                select.value = "";
+                syncEmptyMessage();
+            };
+            select.addEventListener("change", () => addPerson(select.selectedOptions[0]));
+            syncEmptyMessage();
+        });
+    })();
+</script>
+{% endblock %}

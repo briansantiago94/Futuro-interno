@@ -1,0 +1,69 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ notification.title }} | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{% url 'notifications' %}">Notificaciones</a>
+        <h1>{{ notification.title }}</h1>
+        <p class="page-subtitle">{{ notification.message }}</p>
+    </div>
+    {% if notification.can_manage_deleted_movement %}
+        <div class="actions">
+            <form method="post" action="{% url 'notification_restore_movement' notification.pk %}" data-confirm="Vuelve a aparecer en el historial y en los reportes." data-confirm-title="¿Restaurar este movimiento?" data-confirm-label="Restaurar">
+                {% csrf_token %}
+                <button class="button primary" type="submit">Restaurar movimiento</button>
+            </form>
+            <form method="post" action="{% url 'notification_purge_movement' notification.pk %}" data-confirm="Se borra del registro para siempre. Esta acción no se puede deshacer." data-confirm-title="¿Eliminar definitivamente este movimiento?" data-confirm-label="Eliminar definitivamente">
+                {% csrf_token %}
+                <button class="button danger-outline" type="submit">Eliminar definitivamente</button>
+            </form>
+        </div>
+    {% endif %}
+</header>
+
+{% if notification.can_manage_deleted_movement %}
+    <div class="alert warning" role="status">
+        <strong class="alert-title">Pendiente de revisión</strong>
+        <p>El movimiento está marcado como borrado y no cuenta en los reportes. Restauralo si se borró por error o eliminalo definitivamente si era un registro incorrecto.</p>
+    </div>
+{% elif notification.resolution %}
+    <div class="alert {% if notification.resolution == 'restored' %}success{% else %}info{% endif %}" role="status">
+        <strong class="alert-title">{{ notification.resolution_label }}</strong>
+        <p>{% if notification.resolved_at %}{{ notification.resolved_at|date:"d/m/Y H:i" }}{% endif %}{% if notification.resolved_by_name %} · {{ notification.resolved_by_name }}{% endif %}</p>
+    </div>
+{% endif %}
+
+<section class="summary-strip notification-timeline" aria-label="Fechas">
+    <div><span>Notificación generada</span><strong>{{ notification.created_at|date:"d/m/Y H:i" }}</strong>{% if notification.actor_name %}<small>{{ notification.actor_name }}</small>{% endif %}</div>
+    <div><span>Movimiento registrado</span><strong>{{ movement_details.created_at|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+    <div><span>Movimiento borrado</span><strong>{{ movement_details.deleted_at|date:"d/m/Y H:i"|default:"—" }}</strong>{% if movement_details.deleted_by_name %}<small>{{ movement_details.deleted_by_name }}</small>{% endif %}</div>
+    <div>
+        <span>Estado de revisión</span>
+        <strong>{{ notification.resolution_label|default:"Sin acción pendiente" }}</strong>
+        {% if notification.resolved_at %}<small>{{ notification.resolved_at|date:"d/m/Y H:i" }}{% if notification.resolved_by_name %} · {{ notification.resolved_by_name }}{% endif %}</small>{% endif %}
+    </div>
+</section>
+
+<section class="section" aria-labelledby="movement-data-title">
+    <div class="section-title"><h2 id="movement-data-title">Datos del movimiento</h2></div>
+    <div class="card">
+        <div class="detail-grid">
+            <div><span>Vehículo</span><strong>{{ movement_details.vehicle|default:"—" }}</strong></div>
+            <div><span>Chofer</span><strong>{{ movement_details.driver_name|default:"—" }}</strong></div>
+            <div><span>Destino</span><strong>{{ movement_details.destination|default:"Sin destino" }}</strong></div>
+            <div><span>Remitos</span><strong>{% for remittance in movement_details.remittances %}{{ remittance }}{% if not forloop.last %}, {% endif %}{% empty %}Sin remitos{% endfor %}</strong></div>
+            <div><span>Salida</span><strong>{{ movement_details.departure_at|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+            <div><span>Entrada</span><strong>{{ movement_details.return_at|date:"d/m/Y H:i"|default:"Viaje abierto" }}</strong></div>
+            <div><span>KM de salida</span><strong>{{ movement_details.departure_km|floatformat:"0g"|default:"—" }}</strong></div>
+            <div><span>KM de entrada</span><strong>{{ movement_details.return_km|floatformat:"0g"|default:"—" }}</strong></div>
+            <div><span>KM recorridos</span><strong>{{ movement_details.distance_km|floatformat:"0g"|default:"—" }}</strong></div>
+            <div><span>Borrado por</span><strong>{{ movement_details.deleted_by_name|default:"—" }}</strong></div>
+            <div class="detail-wide"><span>Motivo del borrado</span><strong>{{ movement_details.delete_reason|default:"Sin motivo informado" }}</strong></div>
+            <div class="detail-wide"><span>Observación</span><strong>{{ movement_details.notes|default:"Sin observaciones" }}</strong></div>
+            {% if movement_details.last_edited_at or movement_details.last_edited_by_name %}
+                <div class="detail-wide"><span>Última edición</span><strong>{{ movement_details.last_edited_at|date:"d/m/Y H:i"|default:"—" }}{% if movement_details.last_edited_by_name %} · {{ movement_details.last_edited_by_name }}{% endif %}</strong></div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

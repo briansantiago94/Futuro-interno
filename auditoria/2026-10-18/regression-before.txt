@@ -1,0 +1,199 @@
+Creating test database for alias 'default'...
+
+.FEFFFFFEEEE
+======================================================================
+ERROR: test_analysis_user_cannot_update_shared_keys (flota.test_audit_security.AuditSecurityTests.test_analysis_user_cannot_update_shared_keys)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ruizb\AppData\Local\Temp\futuro-audit-fcee46ab2d314822b4d5c4c1ed830017\venv\Lib\site-packages\django\contrib\messages\api.py", line 27, in add_message
+    messages = request._messages
+               ^^^^^^^^^^^^^^^^^
+AttributeError: 'WSGIRequest' object has no attribute '_messages'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 61, in test_analysis_user_cannot_update_shared_keys
+    self.assertEqual(views.ai_analysis_dashboard(request).status_code, 403)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\access.py", line 51, in wrapper
+    return view_func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\views.py", line 188, in ai_analysis_dashboard
+    messages.success(request, "Las claves de inteligencia artificial quedaron guardadas.")
+  File "C:\Users\ruizb\AppData\Local\Temp\futuro-audit-fcee46ab2d314822b4d5c4c1ed830017\venv\Lib\site-packages\django\contrib\messages\api.py", line 99, in success
+    add_message(
+  File "C:\Users\ruizb\AppData\Local\Temp\futuro-audit-fcee46ab2d314822b4d5c4c1ed830017\venv\Lib\site-packages\django\contrib\messages\api.py", line 35, in add_message
+    raise MessageFailure(
+django.contrib.messages.api.MessageFailure: You cannot add messages without installing django.contrib.messages.middleware.MessageMiddleware
+
+======================================================================
+ERROR: test_malformed_json_returns_400 (flota.test_audit_security.AuditSecurityTests.test_malformed_json_returns_400) (payload=[])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 73, in test_malformed_json_returns_400
+    self.assertEqual(self.chat(payload).status_code, 400)
+                     ^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 25, in chat
+    return views.ai_chat_start(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ruizb\AppData\Local\Temp\futuro-audit-fcee46ab2d314822b4d5c4c1ed830017\venv\Lib\site-packages\django\views\decorators\http.py", line 64, in inner
+    return func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\access.py", line 51, in wrapper
+    return view_func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\views.py", line 214, in ai_chat_start
+    selected_area = payload.get("area", "general")
+                    ^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'get'
+
+======================================================================
+ERROR: test_malformed_json_returns_400 (flota.test_audit_security.AuditSecurityTests.test_malformed_json_returns_400) (payload=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 73, in test_malformed_json_returns_400
+    self.assertEqual(self.chat(payload).status_code, 400)
+                     ^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 25, in chat
+    return views.ai_chat_start(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ruizb\AppData\Local\Temp\futuro-audit-fcee46ab2d314822b4d5c4c1ed830017\venv\Lib\site-packages\django\views\decorators\http.py", line 64, in inner
+    return func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\access.py", line 51, in wrapper
+    return view_func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\views.py", line 214, in ai_chat_start
+    selected_area = payload.get("area", "general")
+                    ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+
+======================================================================
+ERROR: test_malformed_json_returns_400 (flota.test_audit_security.AuditSecurityTests.test_malformed_json_returns_400) (payload=5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 73, in test_malformed_json_returns_400
+    self.assertEqual(self.chat(payload).status_code, 400)
+                     ^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 25, in chat
+    return views.ai_chat_start(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ruizb\AppData\Local\Temp\futuro-audit-fcee46ab2d314822b4d5c4c1ed830017\venv\Lib\site-packages\django\views\decorators\http.py", line 64, in inner
+    return func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\access.py", line 51, in wrapper
+    return view_func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\views.py", line 214, in ai_chat_start
+    selected_area = payload.get("area", "general")
+                    ^^^^^^^^^^^
+AttributeError: 'int' object has no attribute 'get'
+
+======================================================================
+ERROR: test_malformed_json_returns_400 (flota.test_audit_security.AuditSecurityTests.test_malformed_json_returns_400) (payload={'area': [], 'date_from': '2026-10-01', 'date_to': '2026-10-18', 'messages': [{'role': 'user', 'content': 'Auditor�a sint�tica'}]})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 73, in test_malformed_json_returns_400
+    self.assertEqual(self.chat(payload).status_code, 400)
+                     ^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 25, in chat
+    return views.ai_chat_start(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ruizb\AppData\Local\Temp\futuro-audit-fcee46ab2d314822b4d5c4c1ed830017\venv\Lib\site-packages\django\views\decorators\http.py", line 64, in inner
+    return func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\access.py", line 51, in wrapper
+    return view_func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\views.py", line 215, in ai_chat_start
+    if selected_area not in AREA_LABELS:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: unhashable type: 'list'
+
+======================================================================
+FAIL: test_analysis_permission_does_not_grant_attendance_data (flota.test_audit_security.AuditSecurityTests.test_analysis_permission_does_not_grant_attendance_data)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 31, in test_analysis_permission_does_not_grant_attendance_data
+    self.assertEqual(self.chat(self.payload).status_code, 403)
+AssertionError: 202 != 403
+
+======================================================================
+FAIL: test_anonymous_post_does_not_copy_database (flota.test_audit_security.AuditSecurityTests.test_anonymous_post_does_not_copy_database)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 82, in test_anonymous_post_does_not_copy_database
+    backup.assert_not_called()
+  File "C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 910, in assert_not_called
+    raise AssertionError(msg)
+AssertionError: Expected 'create_automatic_backup' to not have been called. Called 1 times.
+Calls: [call()].
+
+======================================================================
+FAIL: test_csrf_rejection_precedes_backup (flota.test_audit_security.AuditSecurityTests.test_csrf_rejection_precedes_backup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 98, in test_csrf_rejection_precedes_backup
+    backup.assert_not_called()
+  File "C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 910, in assert_not_called
+    raise AssertionError(msg)
+AssertionError: Expected 'create_automatic_backup' to not have been called. Called 1 times.
+Calls: [call()].
+
+======================================================================
+FAIL: test_denied_action_does_not_copy_database (flota.test_audit_security.AuditSecurityTests.test_denied_action_does_not_copy_database)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 91, in test_denied_action_does_not_copy_database
+    backup.assert_not_called()
+  File "C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 910, in assert_not_called
+    raise AssertionError(msg)
+AssertionError: Expected 'create_automatic_backup' to not have been called. Called 1 times.
+Calls: [call()].
+
+======================================================================
+FAIL: test_general_requires_all_areas (flota.test_audit_security.AuditSecurityTests.test_general_requires_all_areas)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 47, in test_general_requires_all_areas
+    self.assertEqual(self.chat({**self.payload, 'area': 'general'}).status_code, 403)
+AssertionError: 400 != 403
+
+======================================================================
+FAIL: test_legacy_operator_cannot_read_all_data_via_ai (flota.test_audit_security.AuditSecurityTests.test_legacy_operator_cannot_read_all_data_via_ai)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_audit_security.py", line 53, in test_legacy_operator_cannot_read_all_data_via_ai
+    self.assertEqual(self.chat(self.payload).status_code, 403)
+AssertionError: 400 != 403
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.060s
+
+FAILED (failures=6, errors=5)
+Destroying test database for alias 'default'...
+
+Found 9 test(s).
+System check identified no issues (0 silenced).

@@ -1,0 +1,128 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ingresar | Futuro Construcciones</title>
+    <link rel="icon" href="{% static 'flota/brand-logo.png' %}">
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}">
+</head>
+<body class="login-body">
+    {% include "flota/_desktop_titlebar.html" %}
+    <main class="login-shell">
+        <section class="login-brand-panel" aria-label="Futuro Construcciones">
+            <img class="login-brand-logo" src="{% static 'flota/brand-logo.png' %}" alt="Futuro Construcciones">
+            <p class="login-eyebrow">GESTIÓN INTERNA</p>
+            <h1>Todo el trabajo,<br>en un solo lugar.</h1>
+            <p class="login-brand-copy">Acceso protegido y actividad registrada para cada usuario.</p>
+        </section>
+
+        <section class="login-access-panel" aria-labelledby="login-title">
+            <header class="login-heading">
+                <h2 id="login-title">Iniciar sesión</h2>
+                <p>Seleccioná tu perfil para comenzar.</p>
+            </header>
+
+            {% if messages %}
+                <div class="messages">
+                    {% for message in messages %}
+                        <div class="message {{ message.tags }}"{% if message.level >= 30 %} role="alert"{% else %} role="status"{% endif %}><span class="message-text">{{ message }}</span></div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <h3 class="sr-only">Usuarios</h3>
+            <div class="user-grid">
+                {% for user in users %}
+                    <div class="user-card">
+                        <div class="login-user-head">
+                            {% if user.photo %}
+                                <img class="avatar large" src="{{ user.photo.url }}" alt="">
+                            {% else %}
+                                <span class="avatar large" aria-hidden="true">{{ user.initials }}</span>
+                            {% endif %}
+                            <div class="login-user-copy">
+                                <h4>{{ user.name }}</h4>
+                                <p>{% if user.requires_password %}Con contraseña{% else %}Acceso directo{% endif %}</p>
+                            </div>
+                        </div>
+
+                        {% if user.requires_password %}
+                            <details class="password-panel">
+                                <summary aria-label="Ingresar como {{ user.name }}">Ingresar</summary>
+                                <form method="post" class="login-form">
+                                    {% csrf_token %}{% operation_token %}
+                                    <input type="hidden" name="user_id" value="{{ user.pk }}">
+                                    <label>
+                                        Contraseña
+                                        <input name="password" type="password" autocomplete="current-password" required>
+                                    </label>
+                                    <button class="button primary" type="submit">Entrar</button>
+                                </form>
+                            </details>
+                        {% else %}
+                            <form method="post">
+                                {% csrf_token %}{% operation_token %}
+                                <input type="hidden" name="user_id" value="{{ user.pk }}">
+                                <button class="button primary" type="submit" aria-label="Entrar como {{ user.name }}">Entrar</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="empty">No hay usuarios activos. Pedile a un administrador que active uno.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+    <script src="{% static 'flota/desktop-shell.js' %}"></script>
+    <script>
+        const passwordMenus = Array.from(document.querySelectorAll("details.password-panel"));
+
+        function setCardActive(menu, active) {
+            const card = menu.closest(".user-card");
+            if (card) {
+                card.classList.toggle("is-active", active);
+            }
+            if (!active) {
+                const passwordInput = menu.querySelector('input[type="password"]');
+                if (passwordInput) {
+                    passwordInput.value = "";
+                }
+            }
+        }
+
+        passwordMenus.forEach((menu) => {
+            menu.addEventListener("toggle", () => {
+                if (!menu.open) {
+                    setCardActive(menu, false);
+                    return;
+                }
+
+                passwordMenus.forEach((otherMenu) => {
+                    if (otherMenu !== menu) {
+                        otherMenu.open = false;
+                        setCardActive(otherMenu, false);
+                    }
+                });
+
+                setCardActive(menu, true);
+                const passwordInput = menu.querySelector('input[type="password"]');
+                if (passwordInput) {
+                    window.requestAnimationFrame(() => passwordInput.focus());
+                }
+            });
+        });
+
+        document.addEventListener("click", (event) => {
+            const activeMenu = document.querySelector("details.password-panel[open]");
+            if (!activeMenu || activeMenu.contains(event.target)) {
+                return;
+            }
+
+            activeMenu.open = false;
+            setCardActive(activeMenu, false);
+        });
+    </script>
+</body>
+</html>

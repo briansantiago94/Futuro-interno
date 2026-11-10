@@ -1,0 +1,101 @@
+{% extends "flota/base.html" %}
+{% block title %}Archivos Excel | Futuro Construcciones{% endblock %}
+{% block page_class %} is-narrow{% endblock %}
+{% block content %}
+{% url 'spreadsheet_list' as list_url %}
+{% url 'spreadsheet_upload' as upload_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Configuración</p>
+        <h1>Archivos Excel</h1>
+        <p class="page-subtitle">Planillas históricas de portería: guardalas, consultalas e importá sus movimientos.</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{{ upload_url }}">Subir Excel</a>
+        <div class="secondary-actions">
+            <a class="button" href="{% url 'spreadsheet_import_history' %}">Importar movimientos</a>
+            <a class="button" href="{% url 'spreadsheet_review_candidates' %}">Revisar pendientes</a>
+        </div>
+    </div>
+</header>
+
+<section class="filters" aria-label="Filtros">
+    <form method="get" class="filter-form">
+        <label class="grow">
+            Buscar
+            <input type="search" name="q" value="{{ query }}" placeholder="Nombre, mes o nota" autocomplete="off">
+        </label>
+        <label>
+            Mes
+            <select name="month">
+                <option value="">Todos los meses</option>
+                {% for value, label in months %}<option value="{{ value }}" {% if selected_month == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>
+            Año
+            <select name="year">
+                <option value="">Todos los años</option>
+                {% for value in years %}<option value="{{ value }}" {% if selected_year == value|stringformat:"s" %}selected{% endif %}>{{ value }}</option>{% endfor %}
+            </select>
+        </label>
+        {% if query or selected_month or selected_year %}<div class="filter-actions"><a class="button" href="{{ list_url }}">Limpiar</a></div>{% endif %}
+    </form>
+</section>
+
+<section class="section">
+    {% if archives %}
+        <div class="table-wrap table-stack" data-label="Archivos Excel">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Archivo</th>
+                        <th scope="col">Período</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col" class="num">Tamaño</th>
+                        <th scope="col">Subido</th>
+                        <th scope="col">Notas</th>
+                        <th scope="col" class="actions-col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for archive in archives %}
+                        <tr>
+                            <td data-label="Archivo">
+                                <div>
+                                    <a class="text-clip" href="{% url 'spreadsheet_detail' archive.pk %}" title="{{ archive.display_title }}">{{ archive.display_title }}</a>
+                                    {% if archive.display_title != archive.original_name %}<span class="cell-subtext text-clip" title="{{ archive.original_name }}">{{ archive.original_name }}</span>{% endif %}
+                                </div>
+                            </td>
+                            <td class="nowrap" data-label="Período">{{ archive.period_label }}</td>
+                            <td data-label="Tipo"><div><span class="tag">{{ archive.extension|upper }}</span></div></td>
+                            <td class="num" data-label="Tamaño">{{ archive.size_label }}</td>
+                            <td class="nowrap" data-label="Subido">{{ archive.uploaded_at|date:"d/m/Y H:i" }}</td>
+                            <td data-label="Notas"{% if not archive.notes %} class="is-empty"{% endif %}>{% if archive.notes %}<span class="text-clip" title="{{ archive.notes }}">{{ archive.notes }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+                            <td class="actions-col">
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ archive.display_title }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        <a class="button small" href="{% url 'spreadsheet_detail' archive.pk %}">Ver</a>
+                                        <a class="button small" href="{% url 'spreadsheet_download' archive.pk %}">Descargar</a>
+                                        <a class="button small" href="{% url 'spreadsheet_edit' archive.pk %}">Editar</a>
+                                        <form method="post" action="{% url 'spreadsheet_delete' archive.pk %}">
+                                            {% csrf_token %}
+                                            <button class="button small danger-outline" type="submit" data-confirm-title="Eliminar archivo" data-confirm="Se va a eliminar «{{ archive.display_title }}» y el archivo guardado. Los movimientos ya importados se conservan." data-confirm-label="Eliminar">Eliminar</button>
+                                        </form>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include "flota/_pagination.html" %}
+    {% elif query or selected_month or selected_year %}
+        {% include "flota/_empty.html" with title="Sin resultados" text="No hay archivos que coincidan con la búsqueda o el período elegido." action_url=list_url action_label="Limpiar filtros" %}
+    {% else %}
+        {% include "flota/_empty.html" with title="Todavía no hay archivos Excel" text="Subí las planillas de portería para tenerlas a mano e importar sus movimientos al historial." action_url=upload_url action_label="Subir Excel" action_primary=True %}
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ title }} | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'user_list' as back_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ back_url }}">Usuarios</a>
+        <h1>{{ title }}</h1>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" enctype="multipart/form-data" class="form-grid cols-2">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+        {% if edited_user %}
+            <div class="profile-preview span-all">
+                {% if edited_user.photo %}
+                    <img class="avatar large" src="{{ edited_user.photo.url }}" alt="">
+                {% else %}
+                    <span class="avatar large" aria-hidden="true">{{ edited_user.initials }}</span>
+                {% endif %}
+                <div>
+                    <strong>{{ edited_user.name }}</strong>
+                    <span class="muted">{% if edited_user.can_manage_all %}Administrador{% else %}Garita / operador{% endif %}{% if not edited_user.active %} · inactivo{% endif %}</span>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="section-title span-all"><h2>Datos</h2></div>
+        <label class="field">
+            <span>{{ form.name.label }}</span>
+            {{ form.name }}
+            <small class="field-help">Así aparece en la pantalla de ingreso.</small>
+            {{ form.name.errors }}
+        </label>
+        <label class="field">
+            <span>Rol</span>
+            {{ form.role }}
+            <small class="field-help">Administrador: todas las secciones. Operador: salidas, entradas e historial.</small>
+            {{ form.role.errors }}
+        </label>
+        <div class="field">
+            <label for="{{ form.photo.auto_id }}">{{ form.photo.label }}</label>
+            <input type="file" name="{{ form.photo.html_name }}" id="{{ form.photo.auto_id }}" accept="{{ form.photo.field.widget.attrs.accept }}"{% if form.photo.errors %} aria-invalid="true" aria-describedby="{{ form.photo.auto_id }}_error"{% endif %}>
+            <small class="field-help">JPG, PNG o WEBP, hasta 4 MB. Opcional.</small>
+            {% if edited_user.photo %}
+                <label class="field checkbox">
+                    <span>Quitar la foto actual</span>
+                    <input type="checkbox" name="{{ form.photo.html_name }}-clear" id="{{ form.photo.html_name }}-clear_id">
+                </label>
+            {% endif %}
+            {{ form.photo.errors }}
+        </div>
+        <label class="field checkbox">
+            <span>{{ form.active.label }}</span>
+            {{ form.active }}
+            <small class="field-help">Los usuarios inactivos no aparecen en la pantalla de ingreso.</small>
+            {{ form.active.errors }}
+        </label>
+
+        <div class="section-title span-all"><h2>Ingreso</h2></div>
+        <label class="field checkbox span-all">
+            <span>{{ form.requires_password.label }}</span>
+            {{ form.requires_password }}
+            <small class="field-help">Si no se pide, cualquiera puede entrar con este usuario desde la pantalla de ingreso.</small>
+            {{ form.requires_password.errors }}
+        </label>
+        {% if form.fields.new_password %}
+            <label class="field">
+                <span>{{ form.new_password.label }}</span>
+                {{ form.new_password }}
+                <small class="field-help">Completala solo si querés cambiarla. Mínimo 4 caracteres.</small>
+                {{ form.new_password.errors }}
+            </label>
+        {% else %}
+            <label class="field">
+                <span>{{ form.password.label }}</span>
+                {{ form.password }}
+                <small class="field-help">Mínimo 4 caracteres. Hace falta si se pide contraseña al ingresar.</small>
+                {{ form.password.errors }}
+            </label>
+        {% endif %}
+        <label class="field">
+            <span>{{ form.confirm_password.label }}</span>
+            {{ form.confirm_password }}
+            {{ form.confirm_password.errors }}
+        </label>
+
+        <div class="section-title span-all">
+            <div>
+                <h2>Permisos individuales</h2>
+                <p class="muted text-sm">Opcional. Si los activás, reemplazan a los del rol.</p>
+            </div>
+        </div>
+        <label class="field checkbox span-all">
+            <span>{{ form.custom_permissions.label }}</span>
+            {{ form.custom_permissions }}
+            {% if form.custom_permissions.help_text %}<small class="field-help" id="{{ form.custom_permissions.auto_id }}_helptext">{{ form.custom_permissions.help_text }}</small>{% endif %}
+            {{ form.custom_permissions.errors }}
+        </label>
+        <fieldset class="check-grid">
+            <legend>{{ form.permission_selection.label }}</legend>
+            {{ form.permission_selection }}
+            <small>Solo se aplican si está marcada la opción «{{ form.custom_permissions.label }}».</small>
+            {{ form.permission_selection.errors }}
+        </fieldset>
+
+        <div class="form-actions">
+            <button class="button primary" type="submit">Guardar usuario</button>
+            <a class="button" href="{{ back_url }}" data-dialog-close>Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

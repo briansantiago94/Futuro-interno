@@ -1,0 +1,93 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ group.name }} | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{% url 'staff_group_list' %}">Grupos</a>
+        <p class="eyebrow">Grupo</p>
+        <h1>{{ group.name }}</h1>
+        {% if group.notes %}<p class="page-subtitle">{{ group.notes }}</p>{% endif %}
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{% url 'staff_group_edit' group.pk %}">Editar grupo</a>
+    </div>
+</header>
+
+<section class="summary-strip" aria-label="Resumen del grupo">
+    <div><span>Personas</span><strong>{{ members|length }}</strong></div>
+    <div><span>Días registrados</span><strong>{{ page_obj.paginator.count }}</strong></div>
+    <div><span>Estado</span><strong>{% if group.active %}Activo{% else %}Inactivo{% endif %}</strong></div>
+</section>
+
+<section class="section" aria-labelledby="group-members-title">
+    <div class="section-title">
+        <h2 id="group-members-title">Personal del grupo</h2>
+    </div>
+    {% if members %}
+        <div class="table-wrap table-narrow table-stack">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th class="num">ID fichador</th>
+                        <th class="num">DNI real</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for member in members %}
+                        <tr>
+                            <td class="nowrap" data-label="Nombre"><a href="{% url 'staff_detail' member.pk %}">{{ member.full_name }}</a></td>
+                            <td class="num" data-label="ID fichador">{{ member.dni }}</td>
+                            <td class="num{% if not member.document_number %} is-empty{% endif %}" data-label="DNI real">{{ member.document_number|default:"—" }}</td>
+                            <td data-label="Estado"><span><span class="status {% if member.active %}success{% else %}neutral{% endif %}">{% if member.active %}Activo{% else %}Inactivo{% endif %}</span></span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% url 'staff_list' as staff_list_url %}
+        {% include "flota/_empty.html" with title="Todavía no hay personas en este grupo" text="Asigná el grupo desde la ficha de cada persona en Personal." action_url=staff_list_url action_label="Ir a Personal" %}
+    {% endif %}
+</section>
+
+<section class="section" aria-labelledby="group-days-title">
+    <div class="section-title">
+        <h2 id="group-days-title">Historial del grupo</h2>
+    </div>
+    {% if days %}
+        <div class="table-wrap table-stack">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Día</th>
+                        <th>Persona</th>
+                        <th class="num">ID fichador</th>
+                        <th class="num">Entrada</th>
+                        <th class="num">Salida</th>
+                        <th class="num">Total</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for day in days %}
+                        <tr>
+                            <td class="nowrap" data-label="Día"><span>{{ day.work_date|date:"d/m/Y" }} <span class="compact-meta">{{ day.work_date|date:"D" }}</span></span></td>
+                            <td class="nowrap" data-label="Persona">{% if day.staff_member %}<a href="{% url 'staff_detail' day.staff_member.pk %}">{{ day.display_name }}</a>{% else %}{{ day.display_name }}{% endif %}</td>
+                            <td class="num" data-label="ID fichador">{{ day.dni }}</td>
+                            <td class="num" data-label="Entrada">{{ day.entry_at|date:"H:i"|default:"—" }}</td>
+                            <td class="num" data-label="Salida">{{ day.exit_at|date:"H:i"|default:"—" }}</td>
+                            <td class="num" data-label="Total">{{ day.worked_label }}</td>
+                            <td data-label="Estado"><span><span class="status {% if day.status == 'complete' %}success{% elif day.status == 'unknown_person' %}danger{% else %}warning{% endif %}">{{ day.status_label }}</span></span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include "flota/_pagination.html" %}
+    {% else %}
+        <p class="empty">Todavía no hay asistencia registrada para las personas de este grupo.</p>
+    {% endif %}
+</section>
+{% endblock %}

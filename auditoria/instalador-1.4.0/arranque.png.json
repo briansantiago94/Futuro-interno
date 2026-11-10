@@ -1,0 +1,50 @@
+{
+  "url": "futuro://app/ingresar/",
+  "title": "Ingresar | Futuro Construcciones",
+  "screen": true,
+  "cssRules": 562,
+  "classes": "desktop-shell",
+  "shell": "win32",
+  "titlebar": "flex",
+  "windowButtons": 3,
+  "probes": {
+    "/static/flota/app.js": [
+      200,
+      200
+    ],
+    "/static/flota/no-existe.js": [
+      404,
+      404
+    ],
+    "/static/..%2f..%2fmanage.py": [
+      404,
+      404
+    ],
+    "/static/..%2f..%2f..%2fseed%2fconfig%2fsettings.json": [
+      404,
+      404
+    ],
+    "/media/..%2fconfig%2fsecret_key": [
+      404,
+      404
+    ],
+    "/media/..%5cconfig%5csecret_key": [
+      404,
+      404
+    ],
+    "/media/%E0%A4%A": [
+      400,
+      400
+    ]
+  },
+  "platform": "win32-x64",
+  "packaged": true,
+  "userData": "C:\\Users\\ruizb\\AppData\\Local\\Temp\\futuro-triple-smoke-3dee70884f0f48e1a78108cf228549ec\\datos",
+  "capture": {
+    "file": "F:\\Futuro interno - Claudio Mejorado\\Futuro interno\\auditoria\\instalador-1.4.0\\arranque.png",
+    "width": 1360,
+    "height": 860,
+    "bytes": 79167
+  },
+  "ok": true
+}

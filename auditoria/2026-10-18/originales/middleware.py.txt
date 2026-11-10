@@ -1,0 +1,46 @@
+from django.conf import settings
+from django.http import HttpResponseServerError
+
+from .services.database_safety import DatabaseSafetyError, create_automatic_backup
+from .services.logging import get_logger
+
+
+class DatabaseSafetyMiddleware:
+    """Crea el único respaldo vigente antes de cada escritura de la aplicación."""
+
+    WRITING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+    MANAGED_BACKUP_PATHS = {
+        "/configuracion/exportar-base/",
+        "/configuracion/importar-base/",
+        "/configuracion/restaurar-respaldo/",
+    }
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        if request.method not in self.WRITING_METHODS:
+            return None
+        if request.path.startswith("/admin/"):
+            return None
+        # Estas pantallas crean o consumen su propio respaldo estable. Generar
+        # el automático aquí pisaría el archivo justo antes de restaurarlo.
+        if request.path in self.MANAGED_BACKUP_PATHS:
+            return None
+        # Django usa una base SQLite en memoria durante los tests. No es un
+        # archivo recuperable, por lo que respaldarla produciría un 500 falso.
+        if str(settings.DATABASES["default"]["NAME"]).startswith("file:memorydb_"):
+            return None
+        try:
+            create_automatic_backup()
+        except DatabaseSafetyError as exc:
+            get_logger().error("Operación bloqueada por seguridad: %s", exc)
+            return HttpResponseServerError("No se pudo crear el respaldo de seguridad. No se realizó ningún cambio.")
+        return None
+
+    def process_exception(self, request, exception):
+        get_logger().exception("Error inesperado en %s %s", request.method, request.path, exc_info=exception)
+        return None

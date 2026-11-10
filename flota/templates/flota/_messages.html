@@ -1,0 +1,10 @@
+<div class="toast-region" data-flash-region data-dismiss-delay="3500">
+    <div class="messages" role="status" aria-live="polite" data-flash-list>
+        {% for message in messages %}
+            <div class="message {{ message.tags }}" data-flash-message{% if message.level >= 30 %} role="alert" data-persistent="true"{% endif %}>
+                <span class="message-text">{{ message }}</span>
+                <button class="message-dismiss" type="button" aria-label="Cerrar aviso" data-dismiss-message>&times;</button>
+            </div>
+        {% endfor %}
+    </div>
+</div>

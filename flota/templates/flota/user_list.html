@@ -1,0 +1,91 @@
+{% extends "flota/base.html" %}
+{% block title %}Usuarios | Futuro Construcciones{% endblock %}
+{% block page_class %} is-narrow{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Configuración</p>
+        <h1>Usuarios</h1>
+        <p class="page-subtitle">Quién puede ingresar, cómo ingresa y qué puede hacer.</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{% url 'user_create' %}">Nuevo usuario</a>
+    </div>
+</header>
+
+<section class="section" aria-label="Lista de usuarios">
+    <div class="table-wrap table-medium table-stack">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Usuario</th>
+                    <th scope="col">Rol</th>
+                    <th scope="col">Ingreso</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col" class="actions-col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                    <tr>
+                        <td>
+                            <div class="user-cell">
+                                {% if user.photo %}
+                                    <img class="avatar medium" src="{{ user.photo.url }}" alt="">
+                                {% else %}
+                                    <span class="avatar medium" aria-hidden="true">{{ user.initials }}</span>
+                                {% endif %}
+                                <strong>{{ user.name }}</strong>
+                                {% if user.pk == request.app_user.pk %}<span class="tag">Vos</span>{% endif %}
+                            </div>
+                        </td>
+                        <td data-label="Rol">
+                            <div>
+                                {% if user.can_manage_all %}Administrador{% else %}Garita / operador{% endif %}
+                                {% if user.permissions is not None %}<span class="cell-subtext">Con permisos individuales</span>{% endif %}
+                            </div>
+                        </td>
+                        <td data-label="Ingreso">
+                            <div>
+                            {% if user.requires_password %}
+                                <span class="status info">Con contraseña</span>
+                            {% elif user.can_manage_all or user.permissions is not None %}
+                                <span class="status warning" title="Cualquiera puede entrar con este usuario desde la pantalla de ingreso.">Sin contraseña</span>
+                            {% else %}
+                                <span class="status neutral">Sin contraseña</span>
+                            {% endif %}
+                            </div>
+                        </td>
+                        <td data-label="Estado">
+                            <div><span class="status {% if user.active %}success{% else %}neutral{% endif %}">{% if user.active %}Activo{% else %}Inactivo{% endif %}</span></div>
+                        </td>
+                        <td class="actions-col">
+                            <details class="row-menu">
+                                <summary class="action-dot-button" aria-label="Acciones de {{ user.name }}">Acciones</summary>
+                                <div class="row-menu-panel">
+                                    <a class="button small" href="{% url 'user_edit' user.pk %}">Editar</a>
+                                    {% if user.requires_password %}
+                                        <form method="post" action="{% url 'user_toggle_password_required' user.pk %}" data-confirm="{{ user.name }} va a poder ingresar sin contraseña desde la pantalla de ingreso." data-confirm-title="¿Dejar de pedir contraseña?" data-confirm-label="No pedir contraseña" data-confirm-tone="danger">
+                                            {% csrf_token %}
+                                            <button class="button small" type="submit">No pedir contraseña</button>
+                                        </form>
+                                    {% elif user.password_hash %}
+                                        <form method="post" action="{% url 'user_toggle_password_required' user.pk %}">
+                                            {% csrf_token %}
+                                            <button class="button small" type="submit">Pedir contraseña</button>
+                                        </form>
+                                    {% else %}
+                                        <a class="button small" href="{% url 'user_edit' user.pk %}">Cargar contraseña</a>
+                                    {% endif %}
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5">{% include "flota/_empty.html" with title="No hay usuarios cargados" %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

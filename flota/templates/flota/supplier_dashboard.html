@@ -1,0 +1,102 @@
+{% extends "flota/base.html" %}
+{% block title %}Proveedores | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'supplier_create' as create_url %}
+{% url 'supplier_history' as history_url %}
+{% url 'supplier_pdf_export' as export_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Obras y recepción</p>
+        <h1>Proveedores</h1>
+        <p class="page-subtitle">Ingresos de mercadería con remito.</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{{ create_url }}">Nueva entrada</a>
+        <div class="secondary-actions"><a class="button" href="{{ history_url }}">Histórico</a></div>
+    </div>
+</header>
+
+<section class="filters" aria-label="Período del resumen">
+    <form method="get" class="filter-form">
+        <label>Mes
+            <select name="month">
+                <option value=""{% if not month %} selected{% endif %}>Todos los meses</option>
+                {% for value, label in months %}<option value="{{ value }}"{% if month == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Año
+            <select name="year">
+                {% for value in years %}<option value="{{ value }}"{% if year == value %} selected{% endif %}>{{ value }}</option>{% endfor %}
+            </select>
+        </label>
+        <button class="button" type="submit">Ver</button>
+        <div class="filter-actions">
+            {% include "flota/_export_controls.html" with export_url=export_url %}
+        </div>
+    </form>
+</section>
+
+<section class="section" aria-labelledby="summary-title">
+    <div class="section-title"><h2 id="summary-title">Resumen · {{ period_label }}</h2></div>
+    <div class="metrics">
+        <div class="metric"><span>Ingresos registrados</span><strong>{{ summary.entries }}</strong><small>un remito por ingreso</small></div>
+        <div class="metric info"><span>Proveedores distintos</span><strong>{{ summary.suppliers }}</strong><small>en el período</small></div>
+    </div>
+</section>
+
+<section class="section" aria-labelledby="latest-title">
+    <div class="section-title">
+        <h2 id="latest-title">Últimos ingresos</h2>
+        <a href="{{ history_url }}">Ver histórico completo</a>
+    </div>
+    {% if deliveries %}
+        <div class="table-wrap table-stack">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Entrada</th>
+                        <th scope="col">Proveedor</th>
+                        <th scope="col">Remito</th>
+                        <th scope="col">Mercadería</th>
+                        <th scope="col">Salida</th>
+                        <th scope="col" class="actions-col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for delivery in deliveries %}
+                        <tr>
+                            <td data-label="Entrada" class="nowrap">{{ delivery.entered_at|date:"d/m/Y H:i" }}</td>
+                            <td data-label="Proveedor"><span class="text-clip" title="{{ delivery.supplier_name }}">{{ delivery.supplier_name|default:"—" }}</span></td>
+                            <td data-label="Remito" class="nowrap">{{ delivery.remittance_number }}</td>
+                            <td data-label="Mercadería"><span class="text-clip" title="{{ delivery.merchandise }}">{{ delivery.merchandise }}</span></td>
+                            <td data-label="Salida" class="nowrap"><div>{% if not delivery.exited_at %}<span class="status warning">Sin salida</span>{% elif delivery.exited_at|date:"Ymd" == delivery.entered_at|date:"Ymd" %}{{ delivery.exited_at|date:"H:i" }}{% else %}{{ delivery.exited_at|date:"d/m/Y H:i" }}{% endif %}</div></td>
+                            <td class="actions-col">
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones del remito {{ delivery.remittance_number }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        {% if not delivery.exited_at %}
+                                            <form method="post" action="{% url 'supplier_close' delivery.pk %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                <button class="button small" type="submit">Registrar salida</button>
+                                            </form>
+                                        {% endif %}
+                                        <a class="button small" href="{% url 'supplier_edit' delivery.pk %}?next={{ request.get_full_path|urlencode }}">Editar</a>
+                                        <form method="post" action="{% url 'supplier_delete' delivery.pk %}" data-confirm="Se eliminará el ingreso del remito {{ delivery.remittance_number }}. Esta acción no se puede deshacer." data-confirm-title="¿Eliminar ingreso de proveedor?" data-confirm-label="Eliminar">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <button class="button small danger-outline" type="submit">Eliminar</button>
+                                        </form>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="Todavía no hay ingresos de proveedores" text="Registrá cada entrega cuando llega con su remito." action_url=create_url action_label="Nueva entrada" action_primary=True %}
+    {% endif %}
+</section>
+{% endblock %}

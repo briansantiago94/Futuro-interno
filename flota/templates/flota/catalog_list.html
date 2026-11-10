@@ -1,0 +1,140 @@
+{% extends "flota/base.html" %}
+{% block title %}Choferes y obras | Futuro Construcciones{% endblock %}
+{% block page_class %} is-narrow{% endblock %}
+{% block content %}
+{% url 'driver_create' as driver_create_url %}
+{% url 'worksite_create' as worksite_create_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Configuración</p>
+        <h1>Choferes y obras</h1>
+        <p class="page-subtitle">Se ofrecen como opciones al registrar salidas y accesos. Solo aparecen los activos.</p>
+    </div>
+</header>
+
+<div class="panel-grid">
+    <section class="panel stack" aria-labelledby="drivers-title">
+        <div class="section-title">
+            <div>
+                <h2 id="drivers-title">Choferes</h2>
+                <p class="muted text-sm">{{ drivers|length }} chofer{{ drivers|length|pluralize:"es" }}</p>
+            </div>
+            <a class="button primary small" href="{{ driver_create_url }}">Nuevo chofer</a>
+        </div>
+        {% if drivers %}
+            <div class="table-wrap table-narrow table-stack">
+                <table data-sort-table>
+                    <thead>
+                        <tr>
+                            <th scope="col"><button class="sort-button" type="button" data-sort-key="name">Nombre <span class="sort-indicator" data-sort-indicator aria-hidden="true">↕</span></button></th>
+                            <th scope="col"><button class="sort-button" type="button" data-sort-key="status" data-sort-type="number">Estado <span class="sort-indicator" data-sort-indicator aria-hidden="true">↕</span></button></th>
+                            <th scope="col" class="actions-col">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="sortable-body">
+                        {% for driver in drivers %}
+                            <tr data-sort-name="{{ driver.name|lower }}" data-sort-status="{% if driver.active %}0{% else %}1{% endif %}">
+                                <td><span class="text-clip" title="{{ driver.name }}">{{ driver.name }}</span></td>
+                                <td data-label="Estado">
+                                    <form class="status-toggle-form" method="post" action="{% url 'driver_toggle_active' driver.pk %}">
+                                        {% csrf_token %}
+                                        <button class="status-toggle {% if driver.active %}closed{% else %}inactive{% endif %}" type="submit" title="{% if driver.active %}Cambiar a Inactivo{% else %}Cambiar a Activo{% endif %}" aria-label="Estado de {{ driver.name }}: {% if driver.active %}Activo. Cambiar a Inactivo{% else %}Inactivo. Cambiar a Activo{% endif %}">{% if driver.active %}Activo{% else %}Inactivo{% endif %}</button>
+                                    </form>
+                                </td>
+                                <td class="actions-col">
+                                    <details class="row-menu">
+                                        <summary class="action-dot-button" aria-label="Acciones de {{ driver.name }}">Acciones</summary>
+                                        <div class="row-menu-panel">
+                                            <a class="button small" href="{% url 'driver_edit' driver.pk %}">Editar</a>
+                                            <form method="post" action="{% url 'driver_delete' driver.pk %}" data-confirm="Se quitará «{{ driver.name }}» de la lista de choferes. Los movimientos ya registrados no cambian." data-confirm-title="¿Eliminar chofer?" data-confirm-label="Eliminar">
+                                                {% csrf_token %}
+                                                <button class="button small danger-outline" type="submit">Eliminar</button>
+                                            </form>
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            {% include "flota/_empty.html" with title="Todavía no hay choferes" text="Cargá los choferes habituales para elegirlos rápido al registrar una salida." action_url=driver_create_url action_label="Nuevo chofer" %}
+        {% endif %}
+    </section>
+
+    <section class="panel stack" aria-labelledby="worksites-title">
+        <div class="section-title">
+            <div>
+                <h2 id="worksites-title">Obras</h2>
+                <p class="muted text-sm">{{ worksites|length }} obra{{ worksites|length|pluralize }}</p>
+            </div>
+            <a class="button primary small" href="{{ worksite_create_url }}">Nueva obra</a>
+        </div>
+        {% if worksite_suggestions %}
+            <div class="suggestion-panel">
+                <div>
+                    <strong>Destinos frecuentes sin cargar</strong>
+                    <small>Aparecen seguido en las salidas. Agregalos a la lista de obras.</small>
+                </div>
+                <div class="suggestion-list">
+                    {% for suggestion in worksite_suggestions %}
+                        <form method="post" action="{{ worksite_create_url }}">
+                            {% csrf_token %}
+                            <input type="hidden" name="suggested_name" value="{{ suggestion.name }}">
+                            <button class="button small" type="submit">Agregar {{ suggestion.name }} · {{ suggestion.count }} viaje{{ suggestion.count|pluralize }}</button>
+                        </form>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+        {% if worksites %}
+            <div class="table-wrap table-narrow table-stack">
+                <table data-sort-table>
+                    <thead>
+                        <tr>
+                            <th scope="col"><button class="sort-button" type="button" data-sort-key="name">Obra / destino <span class="sort-indicator" data-sort-indicator aria-hidden="true">↕</span></button></th>
+                            <th scope="col"><button class="sort-button" type="button" data-sort-key="status" data-sort-type="number">Estado <span class="sort-indicator" data-sort-indicator aria-hidden="true">↕</span></button></th>
+                            <th scope="col" class="actions-col">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="sortable-body">
+                        {% for worksite in worksites %}
+                            <tr data-sort-name="{{ worksite.name|lower }}" data-sort-status="{% if worksite.active %}0{% else %}1{% endif %}">
+                                {% with toll_vehicles=worksite.toll_vehicles.all %}
+                                <td>
+                                    <div>
+                                        <span class="text-clip" title="{{ worksite.name }}">{{ worksite.name }}</span>
+                                        {% if toll_vehicles %}<span class="cell-subtext text-clip" title="Pagan peaje: {% for vehicle in toll_vehicles %}{{ vehicle.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}">Pagan peaje: <span class="nowrap">{{ toll_vehicles|length }} patente{{ toll_vehicles|length|pluralize }}</span> · {% for vehicle in toll_vehicles %}{{ vehicle.identifier|default:vehicle.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+                                    </div>
+                                </td>
+                                {% endwith %}
+                                <td data-label="Estado">
+                                    <form class="status-toggle-form" method="post" action="{% url 'worksite_toggle_active' worksite.pk %}">
+                                        {% csrf_token %}
+                                        <button class="status-toggle {% if worksite.active %}closed{% else %}inactive{% endif %}" type="submit" title="{% if worksite.active %}Cambiar a Inactiva{% else %}Cambiar a Activa{% endif %}" aria-label="Estado de {{ worksite.name }}: {% if worksite.active %}Activa. Cambiar a Inactiva{% else %}Inactiva. Cambiar a Activa{% endif %}">{% if worksite.active %}Activa{% else %}Inactiva{% endif %}</button>
+                                    </form>
+                                </td>
+                                <td class="actions-col">
+                                    <details class="row-menu">
+                                        <summary class="action-dot-button" aria-label="Acciones de {{ worksite.name }}">Acciones</summary>
+                                        <div class="row-menu-panel">
+                                            <a class="button small" href="{% url 'worksite_edit' worksite.pk %}">Editar</a>
+                                            <form method="post" action="{% url 'worksite_delete' worksite.pk %}" data-confirm="Se quitará «{{ worksite.name }}» de la lista de obras, junto con sus patentes de peaje. Los movimientos ya registrados no cambian." data-confirm-title="¿Eliminar obra?" data-confirm-label="Eliminar">
+                                                {% csrf_token %}
+                                                <button class="button small danger-outline" type="submit">Eliminar</button>
+                                            </form>
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            {% include "flota/_empty.html" with title="Todavía no hay obras" text="Cargá las obras habituales para elegirlas como destino al registrar una salida." action_url=worksite_create_url action_label="Nueva obra" %}
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

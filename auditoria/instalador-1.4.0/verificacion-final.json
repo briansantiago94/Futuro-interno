@@ -1,0 +1,13 @@
+{
+  "version": "1.4.0",
+  "installer": "F:\\Futuro interno - Claudio Mejorado\\Futuro interno\\desktop\\release\\Futuro-Construcciones-Setup-1.4.0.exe",
+  "bytes": 143341466,
+  "MB": 136.7,
+  "sha256": "f2c24b2cca5b5f846a9e2ff512f152737f4b1717003f2d6c030d3a9cf64491b3",
+  "requires_administrator": true,
+  "django_tests": 266,
+  "javascript_tests": 36,
+  "compiled_worker_race": "passed",
+  "pre_update_cli": "passed",
+  "production_data_touched": false
+}

@@ -1,0 +1,6 @@
+{% comment %}Estado vacío. Uso: {% include "flota/_empty.html" with title="Sin movimientos" text="Probá con otro mes." action_url=url action_label="Registrar salida" %}{% endcomment %}
+<div class="empty">
+    {% if title %}<p class="empty-title">{{ title }}</p>{% endif %}
+    {% if text %}<p>{{ text }}</p>{% endif %}
+    {% if action_url %}<p class="empty-actions"><a class="button{% if action_primary %} primary{% endif %}" href="{{ action_url }}">{{ action_label|default:"Continuar" }}</a></p>{% endif %}
+</div>

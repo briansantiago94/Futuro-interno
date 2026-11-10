@@ -1,0 +1,6 @@
+/ingresar/: 200
+/analisis-ia/: 404
+/analisis-ia/chat/iniciar/: 404
+/analisis-ia/chat/00000000-0000-0000-0000-000000000001/estado/: 404
+Migraci�n 0046 incluida y aplicada en base temporal
+Huella de fuentes: coincide. Prueba: APROBADA

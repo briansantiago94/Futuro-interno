@@ -1,0 +1,33 @@
+# Entornos y dependencias (cada sistema crea los suyos)
+.venv
+node_modules
+__pycache__/
+*.py[cod]
+
+# Datos locales de la aplicación: nunca se versionan
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite3
+/media/
+/backups/
+/logs/
+/config/
+/staticfiles/
+.schema-ready
+.schema-updating
+.app-version
+
+# Compilaciones (se regeneran con los scripts de desktop/)
+/build/
+/dist/
+desktop/release
+desktop/backend/build
+desktop/backend/dist
+desktop/backend/runtime
+
+.DS_Store
+
+# Carpetas pesadas fuera de la sincronización de iCloud (el nombre de siempre es un enlace)
+*.nosync

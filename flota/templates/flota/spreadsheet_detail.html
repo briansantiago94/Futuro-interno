@@ -1,0 +1,53 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ archive.display_title }} | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{% url 'spreadsheet_list' %}">Archivos Excel</a>
+        <h1>{{ archive.display_title }}</h1>
+        <p class="page-subtitle">{{ archive.period_label }}</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{% url 'spreadsheet_download' archive.pk %}">Descargar</a>
+        <div class="secondary-actions">
+            <a class="button" href="{% url 'spreadsheet_edit' archive.pk %}">Editar</a>
+            <form class="inline-action-form" method="post" action="{% url 'spreadsheet_delete' archive.pk %}">
+                {% csrf_token %}
+                <button class="button danger-outline" type="submit" data-confirm-title="Eliminar archivo" data-confirm="Se va a eliminar «{{ archive.display_title }}» y el archivo guardado. Los movimientos ya importados se conservan." data-confirm-label="Eliminar">Eliminar</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<section class="summary-strip" aria-label="Datos del archivo">
+    <div><span>Nombre original</span><strong class="text-clip" title="{{ archive.original_name }}">{{ archive.original_name }}</strong></div>
+    <div><span>Tipo</span><strong>{{ archive.extension|upper }}</strong></div>
+    <div><span>Tamaño</span><strong>{{ archive.size_label }}</strong></div>
+    <div><span>Subido</span><strong>{{ archive.uploaded_at|date:"d/m/Y H:i" }}</strong></div>
+</section>
+
+{% if archive.notes %}
+<section class="section">
+    <div class="section-title"><h2>Notas</h2></div>
+    <div class="card"><p>{{ archive.notes|linebreaksbr }}</p></div>
+</section>
+{% endif %}
+
+<section class="section">
+    <div class="section-title"><h2>Vista previa{% if preview.sheet_name %}: hoja {{ preview.sheet_name }}{% endif %}</h2></div>
+    {% if preview.available and preview.rows %}
+        <div class="table-wrap preview-table" data-label="Vista previa del archivo">
+            <table>
+                <tbody>
+                    {% for row in preview.rows %}
+                        <tr>{% for value in row %}<td>{{ value|default:"" }}</td>{% endfor %}</tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if preview.truncated %}<p class="helper-text">Se muestran las primeras filas y columnas. Descargá el archivo para verlo completo.</p>{% endif %}
+    {% else %}
+        {% include "flota/_empty.html" with title="Sin vista previa" text=preview.message|default:"No hay datos para mostrar en la vista previa." %}
+    {% endif %}
+</section>
+{% endblock %}

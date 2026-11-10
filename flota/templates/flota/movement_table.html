@@ -1,0 +1,94 @@
+{% comment %}Movimientos de vehículos de la empresa. Opcional: empty_title, empty_text, empty_action_url, empty_action_label.{% endcomment %}
+{% if movements %}
+    <div class="table-wrap table-wide table-stack" data-label="Movimientos de vehículos">
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha y horario</th>
+                    <th>Vehículo</th>
+                    <th>Chofer</th>
+                    <th>Destino</th>
+                    <th class="num">KM</th>
+                    <th>Remitos</th>
+                    <th>Estado</th>
+                    <th class="actions-col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for movement in movements %}
+                    {% with remittances=movement.remittances.all %}
+                    <tr{% if movement.is_deleted %} class="deleted-row"{% endif %}>
+                        <td data-label="Fecha y horario" class="nowrap">
+                            <div>
+                                {{ movement.departure_at|date:"d/m/Y" }}
+                                <span class="cell-subtext">
+                                    {% if movement.time_is_uncertain %}
+                                        Uso del día · sin horario exacto
+                                    {% else %}
+                                        {{ movement.departure_at|date:"H:i" }} → {% if not movement.return_at %}pendiente{% elif movement.return_at|date:"Ymd" == movement.departure_at|date:"Ymd" %}{{ movement.return_at|date:"H:i" }}{% else %}{{ movement.return_at|date:"d/m H:i" }}{% endif %}
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </td>
+                        <td data-label="Vehículo">
+                            <div title="{{ movement.vehicle.display_name }}"><strong>{{ movement.vehicle.name }}</strong>{% if movement.vehicle.identifier or movement.is_toll %}<span class="cell-subtext">{{ movement.vehicle.identifier }}{% if movement.vehicle.identifier and movement.is_toll %} · {% endif %}{% if movement.is_toll %}Peaje{% endif %}</span>{% endif %}</div>
+                        </td>
+                        <td data-label="Chofer"><span class="text-clip" title="{{ movement.driver_name }}">{{ movement.driver_name|linebreaksbr }}</span></td>
+                        <td data-label="Destino">
+                            {% if movement.destination %}<span class="text-clip" title="{{ movement.destination }}">{{ movement.destination|linebreaksbr }}</span>{% else %}<span class="muted">Sin destino</span>{% endif %}
+                        </td>
+                        <td data-label="KM" class="num">
+                            {% if movement.distance_is_estimated %}
+                                <div>{% if movement.distance_km is not None %}{{ movement.distance_km|floatformat:"0g" }} km{% else %}<span class="muted">Sin recorrido</span>{% endif %}<span class="cell-subtext">Estimado</span></div>
+                            {% elif movement.vehicle.tracks_mileage or movement.departure_km is not None or movement.distance_km is not None %}
+                                <div>{{ movement.departure_km|floatformat:"0g"|default:"—" }} → {{ movement.return_km|floatformat:"0g"|default:"—" }}{% if movement.distance_km is not None %}<span class="cell-subtext">{{ movement.distance_km|floatformat:"0g" }} km</span>{% endif %}</div>
+                            {% else %}
+                                <span class="muted">No controla</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Remitos"{% if not remittances %} class="is-empty"{% endif %}>
+                            <div>{% for remittance in remittances %}<span class="tag">{{ remittance.number }}</span>{% empty %}—{% endfor %}</div>
+                        </td>
+                        <td data-label="Estado">
+                            <div>
+                                <span class="status {% if movement.is_deleted %}deleted{% elif movement.is_open %}open{% else %}closed{% endif %}">{{ movement.status_label }}</span>
+                                {% if movement.is_deleted %}<span class="cell-subtext">{{ movement.deleted_at|date:"d/m/Y H:i" }}{% if movement.deleted_by_name %} · {{ movement.deleted_by_name }}{% endif %}</span>{% endif %}
+                            </div>
+                        </td>
+                        <td class="actions-col">
+                            {% if not movement.is_deleted %}
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ movement.vehicle.display_name }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        {% if movement.is_open %}
+                                            <a class="button small" href="{% url 'entry_close' movement.pk %}">Registrar entrada</a>
+                                        {% endif %}
+                                        <a class="button small" href="{% url 'movement_edit' movement.pk %}?next={{ request.get_full_path|urlencode }}">Editar</a>
+                                        {% if request.app_user.can_manage_all %}
+                                            <a class="button small" href="{% url 'toll_edit' movement.pk %}">{% if movement.is_toll %}Editar peaje{% else %}Marcar peaje{% endif %}</a>
+                                        {% endif %}
+                                        <a class="button small danger-outline" href="{% url 'movement_delete' movement.pk %}?next={{ request.get_full_path|urlencode }}">Eliminar</a>
+                                    </div>
+                                </details>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endwith %}
+                    {% if movement.notes or movement.delete_reason or movement.last_edited_by_name %}
+                        <tr class="note-row">
+                            <td colspan="8">
+                                <div class="note-inline">
+                                    {% if movement.notes %}<span><strong>Observación:</strong> {{ movement.notes }}</span>{% endif %}
+                                    {% if movement.delete_reason %}<span><strong>Motivo del borrado:</strong> {{ movement.delete_reason }}</span>{% endif %}
+                                    {% if movement.last_edited_by_name %}<span><strong>Editado:</strong> {{ movement.last_edited_by_name }}{% if movement.last_edited_at %} · {{ movement.last_edited_at|date:"d/m/Y H:i" }}{% endif %}</span>{% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    {% include "flota/_empty.html" with title=empty_title|default:"No hay movimientos para mostrar" text=empty_text action_url=empty_action_url action_label=empty_action_label %}
+{% endif %}

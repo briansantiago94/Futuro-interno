@@ -1,0 +1,175 @@
+{% extends "flota/base.html" %}
+{% block title %}Peajes | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'toll_movement_history' as history_url %}
+{% url 'toll_pdf_export' as export_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Movimientos</p>
+        <h1>Peajes</h1>
+        <p class="page-subtitle">{{ month_toll_label }}{% if selected_vehicles %} · {{ selected_vehicles|length }} vehículo{{ selected_vehicles|length|pluralize }}{% endif %}</p>
+    </div>
+    <div class="actions">
+        <a class="button" href="{{ history_url }}">Todos los movimientos</a>
+        <a class="button" href="{{ history_url }}?only_tolls=1">Histórico de peajes</a>
+    </div>
+</header>
+
+<section class="filters" aria-label="Filtros del reporte">
+    <form method="get" action="{% url 'toll_dashboard' %}" class="filter-form">
+        <input type="hidden" name="period" value="monthly">
+        <label>
+            Mes
+            <select name="month">
+                <option value="" {% if selected_month == "" %}selected{% endif %}>Todos los meses</option>
+                {% for value, label in months %}<option value="{{ value }}" {% if value == selected_month %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>
+            Año
+            <select name="year">
+                {% for value in years %}<option value="{{ value }}" {% if value == selected_year %}selected{% endif %}>{{ value }}</option>{% endfor %}
+            </select>
+        </label>
+        <div class="check-picker-field" data-check-picker data-all-label="Todos los vehículos" data-plural="vehículos">
+            <span class="field-label" id="toll-vehicle-label">Vehículos</span>
+            <details class="check-picker">
+                <summary aria-labelledby="toll-vehicle-label toll-vehicle-summary"><span id="toll-vehicle-summary" data-check-picker-summary>{% if not selected_vehicles %}Todos los vehículos{% elif selected_vehicles|length == 1 %}{{ selected_vehicles.0.display_name }}{% else %}{{ selected_vehicles|length }} vehículos{% endif %}</span></summary>
+                <div class="check-picker-panel">
+                    {% if vehicle_options|length > 6 %}<input type="search" placeholder="Buscar vehículo o patente" aria-label="Buscar vehículo o patente" autocomplete="off" data-check-picker-search>{% endif %}
+                    <label class="check-picker-option check-picker-all"><input type="checkbox" data-check-picker-all {% if not selected_vehicles %}checked{% endif %}><span>Todos los vehículos</span></label>
+                    <div class="check-picker-options">
+                        {% for vehicle in vehicle_options %}
+                            <label class="check-picker-option" data-check-picker-option><input type="checkbox" name="vehiculo" value="{{ vehicle.pk }}" {% if vehicle.pk in selected_vehicle_ids %}checked{% endif %}><span>{{ vehicle.display_name }}{% if not vehicle.active %} (inactivo){% endif %}</span></label>
+                        {% empty %}
+                            <p class="check-picker-empty">No hay vehículos cargados.</p>
+                        {% endfor %}
+                        <p class="check-picker-empty" data-check-picker-no-match hidden>No hay vehículos que coincidan.</p>
+                    </div>
+                    <div class="check-picker-actions">
+                        <button class="button small" type="button" data-check-picker-clear>Todos</button>
+                        <button class="button small primary" type="button" data-check-picker-apply>Aplicar</button>
+                    </div>
+                </div>
+            </details>
+        </div>
+        <div class="filter-actions">
+            {% include "flota/_export_controls.html" with export_url=export_url %}
+        </div>
+    </form>
+    {% if selected_vehicles %}<p class="filter-note">Filtrado por: {{ selected_vehicles_label }}. <a href="{% url 'toll_dashboard' %}?period=monthly&amp;month={{ selected_month }}&amp;year={{ selected_year }}">Ver todos los vehículos</a></p>{% endif %}
+</section>
+
+<section class="metrics" aria-label="Resumen de {{ month_toll_label }}">
+    <div class="metric info"><span>Peajes registrados</span><strong>{{ month_toll_total }}</strong></div>
+    <div class="metric"><span>Vehículos con peaje</span><strong>{{ month_toll_vehicle_count }}</strong></div>
+    <div class="metric"><span>Obras o destinos</span><strong>{{ month_toll_destinations|length }}</strong></div>
+</section>
+
+<section class="section">
+    <div class="section-title"><h2>Peajes por obra</h2></div>
+    {% if month_toll_destinations %}
+        <div class="table-wrap table-narrow table-stack" data-label="Peajes por obra">
+            <table>
+                <thead><tr><th scope="col">Obra / destino</th><th scope="col" class="num">Peajes</th><th scope="col" class="num">% del total</th></tr></thead>
+                <tbody>
+                    {% for row in month_toll_destinations %}
+                        <tr>
+                            <td data-label="Obra / destino"><span class="text-clip" title="{{ row.destination|default:'Sin obra' }}">{{ row.destination|default:"Sin obra" }}</span></td>
+                            <td class="num" data-label="Peajes">{{ row.total }}</td>
+                            <td class="num" data-label="% del total">{% widthratio row.total month_toll_total 100 %} %</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% elif selected_vehicles %}
+        {% include "flota/_empty.html" with title="Sin peajes en este período" text="Los vehículos elegidos no tienen peajes en el período. Probá con otro mes o con todos los vehículos." %}
+    {% else %}
+        {% include "flota/_empty.html" with title="Sin peajes en este período" text="Marcá como peaje los viajes que pasaron por una cabina y aparecen acá agrupados por obra." action_url=history_url action_label="Ver movimientos" %}
+    {% endif %}
+</section>
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>Últimos 5 movimientos</h2>
+            <p class="muted text-sm">Marcá como peaje los viajes que pasaron por una cabina.</p>
+        </div>
+    </div>
+    {% if recent_movements %}
+        <div class="table-wrap table-stack" data-label="Últimos movimientos">
+            <table>
+                <thead><tr><th scope="col">Fecha</th><th scope="col">Vehículo</th><th scope="col">Remito</th><th scope="col">Obra</th><th scope="col">Chofer</th><th scope="col">Peaje</th><th scope="col" class="actions-col">Acciones</th></tr></thead>
+                <tbody>
+                    {% for movement in recent_movements %}
+                        <tr>
+                            <td class="nowrap" data-label="Fecha">{{ movement.departure_at|date:"d/m/Y" }}</td>
+                            <td data-label="Vehículo" class="nowrap"><strong>{{ movement.vehicle.display_name }}</strong></td>
+                            <td data-label="Remito"><div>{% for remittance in movement.remittances.all %}<span class="tag">{{ remittance.number }}</span>{% empty %}—{% endfor %}</div></td>
+                            <td data-label="Obra"><span class="text-clip" title="{{ movement.destination|default:'Sin obra' }}">{{ movement.destination|default:"Sin obra" }}</span></td>
+                            <td data-label="Chofer"><span class="text-clip" title="{{ movement.driver_name }}">{{ movement.driver_name|linebreaksbr }}</span></td>
+                            <td data-label="Peaje">
+                                {% if movement.is_toll %}
+                                    <div><span class="status success">Peaje</span></div>
+                                {% else %}
+                                    <form class="inline-action-form" method="post" action="{% url 'toll_mark' movement.pk %}" data-instant-post data-toll-prompt>
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button class="button small" type="submit">Marcar peaje</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                            <td class="actions-col">
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones del movimiento de {{ movement.vehicle.display_name }} del {{ movement.departure_at|date:'d/m/Y' }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        {% if movement.is_toll %}<a class="button small" href="{% url 'toll_edit' movement.pk %}">Editar peaje</a>{% endif %}
+                                        <a class="button small" href="{% url 'movement_edit' movement.pk %}?next={{ request.get_full_path|urlencode }}">Editar movimiento</a>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="Todavía no hay movimientos" text="Cuando la portería registre salidas de vehículos, vas a poder marcarlas como peaje desde acá." %}
+    {% endif %}
+</section>
+
+<section class="section">
+    <div class="section-title"><h2>Últimos 5 peajes</h2></div>
+    {% if recent_tolls %}
+        <div class="table-wrap table-stack" data-label="Últimos peajes">
+            <table>
+                <thead><tr><th scope="col">Fecha</th><th scope="col">Vehículo</th><th scope="col">Remito</th><th scope="col">Obra</th><th scope="col">Chofer</th><th scope="col">Carga</th><th scope="col" class="actions-col">Acciones</th></tr></thead>
+                <tbody>
+                    {% for movement in recent_tolls %}
+                        <tr>
+                            <td class="nowrap" data-label="Fecha">{{ movement.departure_at|date:"d/m/Y" }}</td>
+                            <td data-label="Vehículo" class="nowrap"><strong>{{ movement.vehicle.display_name }}</strong></td>
+                            <td data-label="Remito"><div>{% for remittance in movement.remittances.all %}<span class="tag">{{ remittance.number }}</span>{% empty %}—{% endfor %}</div></td>
+                            <td data-label="Obra"><span class="text-clip" title="{{ movement.destination|default:'Sin obra' }}">{{ movement.destination|default:"Sin obra" }}</span></td>
+                            <td data-label="Chofer"><span class="text-clip" title="{{ movement.driver_name }}">{{ movement.driver_name|linebreaksbr }}</span></td>
+                            <td data-label="Carga">{% if movement.toll_load %}<span class="text-clip" title="{{ movement.toll_load }}">{{ movement.toll_load }}</span>{% else %}—{% endif %}</td>
+                            <td class="actions-col">
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones del peaje de {{ movement.vehicle.display_name }} del {{ movement.departure_at|date:'d/m/Y' }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        <a class="button small" href="{% url 'toll_edit' movement.pk %}">Editar peaje</a>
+                                        <a class="button small" href="{% url 'movement_edit' movement.pk %}?next={{ request.get_full_path|urlencode }}">Editar movimiento</a>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="Todavía no hay peajes marcados" text="Usá «Marcar peaje» en los movimientos de arriba o en la lista completa." action_url=history_url action_label="Ver todos los movimientos" %}
+    {% endif %}
+</section>
+{% endblock %}

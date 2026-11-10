@@ -1,0 +1,24 @@
+  • electron-builder  version=26.15.3 os=10.0.26300
+  • loaded configuration  file=package.json ("build" field)
+  • skipped dependencies rebuild  reason=npmRebuild is set to false
+  • packaging       platform=win32 arch=x64 electron=44.9.0 appOutDir=release\win-unpacked
+  • downloaded      label=electron progress=100%
+  • downloaded electron zip extracted successfully  output=F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\release\win-unpacked
+  • searching for node modules  pm=npm searchDir=F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop
+  • searching for node modules  pm=traversal searchDir=F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop
+  • using manual traversal of node_modules to build dependency tree
+  • no node modules returned while searching directories  searchDirectories=[""]
+  • updating asar integrity executable resource  executablePath=release\win-unpacked\Futuro Construcciones.exe
+  • signing with signtool.exe  path=release\win-unpacked\resources\backend\runtime\futuro-backend\futuro-backend.exe
+  ⨯ Verificación del paquete: el motor local no coincide con las fuentes actuales de flota/ y porteria/. Ejecutá npm run build:backend (npm run dist ya lo hace).  failedTask=build stackTrace=Error: Verificación del paquete: el motor local no coincide con las fuentes actuales de flota/ y porteria/. Ejecutá npm run build:backend (npm run dist ya lo hace).
+    at fail (F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\scripts\verify-packaged-assets.js:12:9)
+    at verifyPackagedAssets (F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\scripts\verify-packaged-assets.js:43:5)
+    at emitInternal (F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\node_modules\app-builder-lib\src\util\asyncEventEmitter.ts:61:31)
+    at AsyncEventEmitter.emit (F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\node_modules\app-builder-lib\src\util\asyncEventEmitter.ts:68:26)
+    at Packager.emitAfterPack (F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\node_modules\app-builder-lib\src\packager.ts:338:5)
+    at WinPackager.doPack (F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\node_modules\app-builder-lib\src\platformPackager.ts:343:5)
+    at WinPackager.pack (F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\node_modules\app-builder-lib\src\platformPackager.ts:163:5)
+    at Packager.doBuild (F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\node_modules\app-builder-lib\src\packager.ts:530:11)
+    at executeFinally (F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\node_modules\builder-util\src\promise.ts:12:14)
+    at Packager.build (F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\node_modules\app-builder-lib\src\packager.ts:450:31)
+    at executeFinally (F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\node_modules\builder-util\src\promise.ts:12:14)

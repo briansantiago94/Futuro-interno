@@ -1,0 +1,33 @@
+✔ remitos: Enter agrega sin enviar; + abre otra entrada y × elimina (2.9785ms)
+✔ remitos: espacios/comas en teclado, pegado y entrada; máximo diez (2.2418ms)
+✔ choferes y destinos: conserva espacios, envía texto pendiente y no duplica al reinicializar (1.4737ms)
+✔ las etiquetas se insertan como texto, sin interpretar HTML (0.7776ms)
+✔ choferes y obras usan el selector compartido y Enter confirma la sugerencia completa (0.7667ms)
+✔ el campo oculto de obra no bloquea el KM automático (2.3988ms)
+✔ varios destinos con peaje solicitan una sola carga y quitar todos la limpia (1.4508ms)
+✔ impresión carga en sesión aislada y conserva A4 horizontal (2.2915ms)
+✔ bloquea red, archivos, subrecursos y documentos de otras ventanas (0.8535ms)
+✔ cancelación y fallos cierran la ventana y revocan el documento (2.8889ms)
+✔ rechaza documentos vacíos o demasiado grandes antes de abrir ventanas (1.8557ms)
+✔ dos impresiones simultáneas mantienen sus permisos separados (0.4683ms)
+✔ una navegación recibe el documento que completa la redirección (4.3358ms)
+✔ un fetch de app.js recibe el destino sin script (0.426ms)
+✔ Sec-Fetch-Mode, si llega, decide antes que X-Requested-With (0.3601ms)
+✔ los GET y las respuestas sin redirección pasan sin cambios (0.5964ms)
+✔ app.js marca sus fetch y reconoce la cabecera y el meta de main.js (0.8999ms)
+✔ todos inician cerrados; un clic abre y otro clic cierra (1.9123ms)
+✔ abrir un módulo cierra el anterior (1.523ms)
+✔ un clic fuera o en un enlace cierra todos (0.9891ms)
+✔ el contenido del módulo no cierra; salir con el mouse tampoco (2.193ms)
+✔ préférence persistée avant DOMContentLoaded et libellés corrects (2.5447ms)
+✔ système sans préférence; stockage indisponible ne bloque pas le bouton (1.4109ms)
+✔ héritage iframe et propagation immédiate (1.3584ms)
+✔ synchronisation entre fenêtres après changement de préférence (0.5978ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 144.9929

@@ -1,0 +1,15 @@
+Creating test database for alias 'default'...
+
+...............................................................................................................................................................................................................................................................................................F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_web_improvements.py:277: UserWarning: Overriding setting DATABASES can lead to unexpected behavior.
+  WebBackupTests.setUp(self)
+...C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\case.py:586: UserWarning: Overriding setting DATABASES can lead to unexpected behavior.
+  self.setUp()
+......
+----------------------------------------------------------------------
+Ran 296 tests in 58.161s
+
+OK
+Destroying test database for alias 'default'...
+
+Found 296 test(s).
+System check identified no issues (0 silenced).

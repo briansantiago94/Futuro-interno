@@ -1,0 +1,109 @@
+{% extends "flota/base.html" %}
+{% block title %}Accesos externos | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'access_history' as clear_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Portería</p>
+        <h1>Accesos externos</h1>
+        <p class="page-subtitle">{% if period_label %}{{ period_label }}{% else %}Vehículos y personas que no son de la empresa.{% endif %}</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{% url 'entry_list' %}">Registrar entrada</a>
+        <div class="secondary-actions">
+            <a class="button" href="{% url 'access_report_monthly' %}">Reporte mensual</a>
+        </div>
+    </div>
+</header>
+
+<nav class="tabs" aria-label="Historiales">
+    <a class="tab" href="{% url 'full_history' %}">Todo</a>
+    <a class="tab" href="{% url 'history' %}">Flota propia</a>
+    <a class="tab" href="{{ clear_url }}" aria-current="page">Accesos externos</a>
+</nav>
+
+<section class="filters" aria-label="Filtros">
+    <form method="get" class="filter-form">
+        <label class="grow">Buscar
+            <input type="search" name="q" value="{{ query }}" placeholder="Chofer, vehículo u observación">
+        </label>
+        <label>Año
+            <select name="year">
+                <option value="">Todos los años</option>
+                {% for value in years %}<option value="{{ value }}"{% if year == value|stringformat:"s" %} selected{% endif %}>{{ value }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Mes
+            <select name="month">
+                <option value="">Todos los meses</option>
+                {% for value, label in months %}<option value="{{ value }}"{% if month == value|stringformat:"s" %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </label>
+        {% if query or year or month %}
+            <div class="filter-actions"><a class="button" href="{{ clear_url }}">Limpiar</a></div>
+        {% endif %}
+    </form>
+    <p class="filter-note">
+        {% if month and not year %}<strong>Elegí también el año</strong> para filtrar por mes. {% endif %}
+        {{ page_obj.paginator.count }} acceso{{ page_obj.paginator.count|pluralize }}.
+    </p>
+</section>
+
+<section class="section" aria-label="Accesos">
+    {% if entries %}
+        <div class="table-wrap table-wide table-stack" data-label="Accesos externos">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Entrada</th>
+                        <th>Salida</th>
+                        <th>Chofer</th>
+                        <th>Vehículo externo</th>
+                        <th>Cargado por</th>
+                        <th>Observación</th>
+                        <th class="actions-col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in entries %}
+                        <tr>
+                            <td data-label="Entrada" class="nowrap">{{ entry.entered_at|date:"d/m/Y H:i" }}</td>
+                            <td data-label="Salida" class="nowrap"><div>{% if entry.exited_at %}{{ entry.exited_at|date:"d/m/Y H:i" }}{% else %}<span class="status open">En curso</span>{% endif %}</div></td>
+                            <td data-label="Chofer"><span class="text-clip" title="{{ entry.driver_name }}">{{ entry.driver_name }}</span></td>
+                            <td data-label="Vehículo externo"><span class="text-clip wide" title="{{ entry.vehicle_text }}">{{ entry.vehicle_text }}</span></td>
+                            <td data-label="Cargado por">{{ entry.created_by_name|default:"—" }}</td>
+                            <td data-label="Observación">{% if entry.notes %}<span class="text-clip" title="{{ entry.notes }}">{{ entry.notes }}</span>{% else %}—{% endif %}</td>
+                            <td class="actions-col">
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones del acceso de {{ entry.vehicle_text|truncatechars:40 }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        {% if not entry.exited_at %}
+                                            <form method="post" action="{% url 'access_close' entry.pk %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                <button class="button small" type="submit">Registrar salida</button>
+                                            </form>
+                                        {% endif %}
+                                        <a class="button small" href="{% url 'access_edit' entry.pk %}?next={{ request.get_full_path|urlencode }}">Editar</a>
+                                        <form method="post" action="{% url 'access_delete' entry.pk %}" data-confirm="Se elimina el acceso de {{ entry.vehicle_text|truncatechars:60 }}. Esta acción no se puede deshacer." data-confirm-title="¿Eliminar este acceso externo?" data-confirm-label="Eliminar acceso">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <button class="button small danger-outline" type="submit">Eliminar</button>
+                                        </form>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% elif query or year %}
+        {% include "flota/_empty.html" with title="No hay accesos con estos filtros" text="Probá con otra búsqueda u otro período." action_url=clear_url action_label="Limpiar filtros" %}
+    {% else %}
+        {% url 'entry_list' as entry_url %}
+        {% include "flota/_empty.html" with title="Todavía no hay accesos externos" text="Se cargan desde Registrar entrada, en la opción de acceso externo." action_url=entry_url action_label="Registrar entrada" %}
+    {% endif %}
+    {% include "flota/_pagination.html" %}
+</section>
+{% endblock %}

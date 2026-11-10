@@ -1,0 +1,21 @@
+[
+  "flota\\models.py",
+  "flota\\forms.py",
+  "flota\\spreadsheet_preview.py",
+  "flota\\test_mejoras.py",
+  "flota\\test_limpieza.py",
+  "flota\\reports.py",
+  "flota\\excel_import.py",
+  "flota\\views.py",
+  "flota\\test_audit_security.py",
+  "flota\\test_cursor_preview.py",
+  "flota\\openxml.py",
+  "flota\\constants.py",
+  "flota\\test_openxml.py",
+  "flota\\test_multidestino.py",
+  "flota\\static\\flota\\styles.css",
+  "flota\\static\\flota\\app.js",
+  "flota\\static\\flota\\full-history.js",
+  "flota\\templates\\flota\\base.html",
+  "flota\\templates\\flota\\full_history.html"
+]

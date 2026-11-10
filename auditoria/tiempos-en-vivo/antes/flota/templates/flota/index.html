@@ -1,0 +1,90 @@
+{% extends "flota/base.html" %}
+{% block title %}Inicio | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'departure_create' as departure_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Control interno</p>
+        <h1>Portería</h1>
+        <p class="page-subtitle">Salidas y entradas de la flota y accesos externos.</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{{ departure_url }}">Registrar salida</a>
+        <a class="button" href="{% url 'entry_list' %}">Registrar entrada</a>
+    </div>
+</header>
+
+{% if can_manage_all %}
+    <section class="metrics" aria-label="Resumen de la flota">
+        <div class="metric{% if open_movements %} warning{% endif %}">
+            <span>Viajes abiertos</span>
+            <strong>{{ open_movements|length }}</strong>
+            <small>Vehículos fuera de la base</small>
+        </div>
+        <div class="metric">
+            <span>Vehículos activos</span>
+            <strong>{{ active_vehicle_count }}</strong>
+            <small>Se pueden elegir al registrar una salida</small>
+        </div>
+        <div class="metric">
+            <span>Vehículos inactivos</span>
+            <strong>{{ inactive_vehicle_count }}</strong>
+            <small>No aparecen al registrar salidas</small>
+        </div>
+    </section>
+{% endif %}
+
+<section class="section" aria-labelledby="open-trips-title">
+    <div class="section-title">
+        <h2 id="open-trips-title">Viajes abiertos</h2>
+    </div>
+    {% if open_movements %}
+        <div class="table-wrap table-medium table-stack">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Vehículo</th>
+                        <th>Salida</th>
+                        <th>Chofer</th>
+                        <th>Destino</th>
+                        <th class="num">KM salida</th>
+                        <th>Remitos</th>
+                        <th class="actions-col">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in open_movements %}
+                        {% with remittances=movement.remittances.all %}
+                        <tr>
+                            <td data-label="Vehículo"><div title="{{ movement.vehicle.display_name }}"><strong>{{ movement.vehicle.name }}</strong>{% if movement.vehicle.identifier %}<span class="cell-subtext">{{ movement.vehicle.identifier }}</span>{% endif %}</div></td>
+                            <td data-label="Salida" class="nowrap">
+                                <div>{{ movement.departure_at|date:"d/m/Y H:i" }}<span class="cell-subtext">Hace {{ movement.departure_at|timesince }}</span></div>
+                            </td>
+                            <td data-label="Chofer"><span class="text-clip" title="{{ movement.driver_name }}">{{ movement.driver_name|linebreaksbr }}</span></td>
+                            <td data-label="Destino">
+                                {% if movement.destination %}<span class="text-clip" title="{{ movement.destination }}">{{ movement.destination|linebreaksbr }}</span>{% else %}<span class="muted">Sin destino</span>{% endif %}
+                            </td>
+                            <td data-label="KM salida" class="num{% if movement.departure_km is None %} is-empty{% endif %}">{{ movement.departure_km|floatformat:"0g"|default:"—" }}</td>
+                            <td data-label="Remitos"{% if not remittances %} class="is-empty"{% endif %}>
+                                <div>{% for remittance in remittances %}<span class="tag">{{ remittance.number }}</span>{% empty %}—{% endfor %}</div>
+                            </td>
+                            <td class="actions-col"><a class="button small" href="{% url 'entry_close' movement.pk %}">Registrar entrada</a></td>
+                        </tr>
+                        {% endwith %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="No hay viajes abiertos" text="Todos los vehículos de la empresa están en la base." action_url=departure_url action_label="Registrar salida" %}
+    {% endif %}
+</section>
+
+<section class="section" aria-labelledby="recent-activity-title">
+    <div class="section-title">
+        <h2 id="recent-activity-title">Últimos movimientos</h2>
+        <a href="{% url 'full_history' %}">Historial completo</a>
+    </div>
+    {% include "flota/activity_table.html" with activity_items=recent_activity empty_title="Todavía no hay movimientos" empty_text="Las salidas, entradas y accesos externos que registres van a aparecer acá." %}
+</section>
+{% endblock %}

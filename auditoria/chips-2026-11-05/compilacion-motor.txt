@@ -1,0 +1,8 @@
+196 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.8
+196 INFO: Python: 3.12.10
+222 INFO: Platform: Windows-11-10.0.26300-SP0
+222 INFO: Python environment: C:\Users\ruizb\AppData\Local\Temp\futuro-audit-fcee46ab2d314822b4d5c4c1ed830017\venv
+19598 WARNING: No django root directory could be found!
+39737 WARNING: Hidden import "django.db.backends.__pycache__.base" not found!
+48818 WARNING: Hidden import "django.db.backends.oracle.compiler" not found!
+Motor local compilado y probado para win32-x64: F:\Futuro interno - Claudio Mejorado\Futuro interno\desktop\backend\runtime\futuro-backend\futuro-backend.exe

@@ -1,0 +1,148 @@
+{% extends "flota/base.html" %}
+{% block title %}Registrar entrada | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'departure_create' as departure_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{% url 'index' %}">Portería</a>
+        <h1>Registrar entrada</h1>
+        <p class="page-subtitle">Cerrá el viaje de un vehículo de la empresa o registrá un acceso externo.</p>
+    </div>
+    {% if can_view_access and request.app_user.can_open_menus %}
+        <div class="actions">
+            <a class="button" href="{% url 'access_history' %}">Accesos externos cargados</a>
+        </div>
+    {% endif %}
+</header>
+
+<section class="section" data-entry-section="own" aria-labelledby="own-entry-title">
+    <div class="section-title">
+        <div>
+            <h2 id="own-entry-title">Viajes abiertos</h2>
+            <p class="muted text-sm">Elegí el vehículo de la empresa que regresó.</p>
+        </div>
+    </div>
+    {% if open_movements %}
+        <div class="table-wrap table-medium table-stack">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Vehículo</th>
+                        <th>Salida</th>
+                        <th>Chofer</th>
+                        <th>Destino</th>
+                        <th class="num embedded-hide">KM salida</th>
+                        <th class="embedded-hide">Remitos</th>
+                        <th class="actions-col">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in open_movements %}
+                        <tr>
+                            <td data-label="Vehículo"><div title="{{ movement.vehicle.display_name }}"><strong>{{ movement.vehicle.name }}</strong>{% if movement.vehicle.identifier %}<span class="cell-subtext">{{ movement.vehicle.identifier }}</span>{% endif %}</div></td>
+                            <td data-label="Salida" class="nowrap">
+                                <div>{{ movement.departure_at|date:"d/m/Y H:i" }}<span class="cell-subtext">Hace {{ movement.departure_at|timesince }}</span></div>
+                            </td>
+                            <td data-label="Chofer"><span class="text-clip" title="{{ movement.driver_name }}">{{ movement.driver_name|linebreaksbr }}</span></td>
+                            <td data-label="Destino">
+                                {% if movement.destination %}<span class="text-clip" title="{{ movement.destination }}">{{ movement.destination|linebreaksbr }}</span>{% else %}<span class="muted">Sin destino</span>{% endif %}
+                            </td>
+                            <td data-label="KM salida" class="num embedded-hide">{{ movement.departure_km|floatformat:"0g"|default:"—" }}</td>
+                            <td data-label="Remitos" class="embedded-hide">
+                                <div>{% for remittance in movement.remittances.all %}<span class="tag">{{ remittance.number }}</span>{% empty %}—{% endfor %}</div>
+                            </td>
+                            <td class="actions-col"><a class="button small" href="{% url 'entry_close' movement.pk %}">Registrar entrada</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="No hay viajes abiertos" text="Todos los vehículos de la empresa están en la base. Si entra un vehículo externo, registralo como acceso externo." action_url=departure_url action_label="Registrar salida" %}
+    {% endif %}
+    <div class="form-actions embedded-only">
+        <a class="button" href="{% url 'index' %}" data-dialog-close>Cancelar</a>
+    </div>
+</section>
+
+{% if access_form %}<section class="form-panel" data-entry-section="external" aria-labelledby="external-entry-title">
+    <form method="post" class="form-grid cols-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="access_entry">
+        {% for field in access_form.hidden_fields %}{{ field }}{% endfor %}
+        <div class="section-title span-all">
+            <div>
+                <h2 id="external-entry-title">Acceso externo</h2>
+                <p class="muted text-sm">Vehículos o personas que no son de la empresa: proveedores, visitas, fletes.</p>
+            </div>
+        </div>
+        {{ access_form.non_field_errors }}
+        <label class="field">
+            <span>{{ access_form.vehicle_text.label }}</span>
+            {{ access_form.vehicle_text }}
+            <small class="field-help">Si coincide con un vehículo de la empresa, registralo como salida o entrada.</small>
+            {{ access_form.vehicle_text.errors }}
+        </label>
+        <label class="field required">
+            <span>{{ access_form.driver_custom.label }}</span>
+            {{ access_form.driver_custom }}
+            {{ access_form.driver_custom.errors }}
+            {{ access_form.driver_choice.errors }}
+        </label>
+        <label class="field span-all">
+            <span>{{ access_form.notes.label }}</span>
+            {{ access_form.notes }}
+            <small class="field-help">Opcional. Por ejemplo, empresa, motivo de la visita o carga.</small>
+            {{ access_form.notes.errors }}
+        </label>
+        {% if access_form.internal_vehicle_match %}
+            <label class="field checkbox span-all">
+                <span>{{ access_form.external_confirmed.label }}</span>
+                {{ access_form.external_confirmed }}
+                <small class="field-help">Marcalo si no es {{ access_form.internal_vehicle_match.0.display_name }} y el acceso se guarda como externo.</small>
+            </label>
+        {% endif %}
+        <div class="form-actions">
+            <button class="button primary" type="submit">Guardar acceso externo</button>
+            <a class="button" href="{% url 'index' %}" data-dialog-close>Cancelar</a>
+        </div>
+    </form>
+</section>
+
+{% endif %}
+{% if can_view_access %}<section class="section" aria-labelledby="recent-access-title">
+    <div class="section-title">
+        <h2 id="recent-access-title">Últimos accesos externos</h2>
+        {% if request.app_user.can_open_menus %}<a href="{% url 'access_history' %}">Ver todos</a>{% endif %}
+    </div>
+    {% if recent_access_entries %}
+        <div class="table-wrap table-medium table-stack">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Entrada</th>
+                        <th>Salida</th>
+                        <th>Chofer</th>
+                        <th>Vehículo</th>
+                        <th>Observación</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in recent_access_entries %}
+                        <tr>
+                            <td data-label="Entrada" class="nowrap">{{ entry.entered_at|date:"d/m/Y H:i" }}</td>
+                            <td data-label="Salida" class="nowrap"><div>{% if entry.exited_at %}{{ entry.exited_at|date:"d/m/Y H:i" }}{% else %}<span class="status open">En curso</span>{% endif %}</div></td>
+                            <td data-label="Chofer"><span class="text-clip" title="{{ entry.driver_name }}">{{ entry.driver_name }}</span></td>
+                            <td data-label="Vehículo"><span class="text-clip wide" title="{{ entry.vehicle_text }}">{{ entry.vehicle_text }}</span></td>
+                            <td data-label="Observación">{% if entry.notes %}<span class="text-clip" title="{{ entry.notes }}">{{ entry.notes }}</span>{% else %}—{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="Todavía no hay accesos externos" text="Los que registres con el formulario de arriba van a aparecer acá." %}
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}

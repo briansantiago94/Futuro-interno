@@ -1,0 +1,38 @@
+✔ remitos: Enter agrega sin enviar; + abre otra entrada y × elimina (3.6718ms)
+✔ remitos: espacios/comas en teclado, pegado y entrada; máximo diez (2.2844ms)
+✔ choferes y destinos: conserva espacios, envía texto pendiente y no duplica al reinicializar (1.7375ms)
+✔ las etiquetas se insertan como texto, sin interpretar HTML (0.88ms)
+✔ choferes y obras usan el selector compartido y Enter confirma la sugerencia completa (1.0279ms)
+✔ el botón es hermano del cuadro; lista y entrada permanecen dentro del campo (0.8257ms)
+✔ el campo oculto de obra no bloquea el KM automático (2.641ms)
+✔ varios destinos con peaje solicitan una sola carga y quitar todos la limpia (1.2884ms)
+✔ actualiza al minuto y conserva singular/plural (2.4203ms)
+✔ horas, días y zona horaria se calculan por instante (1.1152ms)
+✔ fechas futuras o inválidas no muestran valores negativos (0.8604ms)
+✔ recupera el tiempo al volver a una pestaña en segundo plano (1.9087ms)
+✔ impresión carga en sesión aislada y conserva A4 horizontal (3.0197ms)
+✔ bloquea red, archivos, subrecursos y documentos de otras ventanas (0.7077ms)
+✔ cancelación y fallos cierran la ventana y revocan el documento (1.5938ms)
+✔ rechaza documentos vacíos o demasiado grandes antes de abrir ventanas (2.5566ms)
+✔ dos impresiones simultáneas mantienen sus permisos separados (0.6476ms)
+✔ una navegación recibe el documento que completa la redirección (4.6241ms)
+✔ un fetch de app.js recibe el destino sin script (0.6008ms)
+✔ Sec-Fetch-Mode, si llega, decide antes que X-Requested-With (0.3633ms)
+✔ los GET y las respuestas sin redirección pasan sin cambios (0.6221ms)
+✔ app.js marca sus fetch y reconoce la cabecera y el meta de main.js (0.445ms)
+✔ todos inician cerrados; un clic abre y otro clic cierra (1.4094ms)
+✔ abrir un módulo cierra el anterior (1.3583ms)
+✔ un clic fuera o en un enlace cierra todos (0.7488ms)
+✔ el contenido del módulo no cierra; salir con el mouse tampoco (1.2968ms)
+✔ préférence persistée avant DOMContentLoaded et libellés corrects (1.8985ms)
+✔ système sans préférence; stockage indisponible ne bloque pas le bouton (1.2778ms)
+✔ héritage iframe et propagation immédiate (1.2059ms)
+✔ synchronisation entre fenêtres après changement de préférence (0.6039ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 153.9903

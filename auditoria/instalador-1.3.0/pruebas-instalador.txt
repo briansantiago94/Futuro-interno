@@ -1,0 +1,11 @@
+✔ Garita y Santiago comparten datos y conservan perfiles de sesión distintos (5.7172ms)
+✔ los cambios externos muestran un aviso y nunca recargan ni alteran el formulario (0.9248ms)
+✔ NSIS mantiene identidad, instala para todos y conserva instalaciones anteriores por usuario (0.3952ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70.6527

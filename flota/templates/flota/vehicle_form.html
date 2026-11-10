@@ -1,0 +1,53 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ title }} | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'vehicle_list' as back_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ back_url }}">Vehículos</a>
+        <h1>{{ title }}</h1>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" class="form-grid cols-2">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+        <label class="field">
+            <span>{{ form.name.label }}</span>
+            {{ form.name }}
+            <small class="field-help">Como lo reconocen en la garita. Se guarda en mayúsculas.</small>
+            {{ form.name.errors }}
+        </label>
+        <label class="field">
+            <span>{{ form.identifier.label }}</span>
+            {{ form.identifier }}
+            {% if form.identifier.help_text %}<small class="field-help" id="{{ form.identifier.auto_id }}_helptext">{{ form.identifier.help_text }}</small>{% endif %}
+            {{ form.identifier.errors }}
+        </label>
+        <label class="field checkbox">
+            <span>{{ form.tracks_mileage.label }}</span>
+            {{ form.tracks_mileage }}
+            <small class="field-help">Pide el kilometraje al registrar la salida y la entrada.</small>
+            {{ form.tracks_mileage.errors }}
+        </label>
+        <label class="field checkbox">
+            <span>{{ form.uses_estimated_distance.label }}</span>
+            {{ form.uses_estimated_distance }}
+            <small class="field-help">Para equipos sin odómetro: en la entrada se carga el recorrido estimado del viaje. Requiere controlar kilometraje.</small>
+            {{ form.uses_estimated_distance.errors }}
+        </label>
+        <label class="field checkbox span-all">
+            <span>{{ form.active.label }}</span>
+            {{ form.active }}
+            <small class="field-help">Los inactivos no se ofrecen al registrar salidas. El historial se conserva.</small>
+            {{ form.active.errors }}
+        </label>
+        <div class="form-actions">
+            <button class="button primary" type="submit">Guardar vehículo</button>
+            <a class="button" href="{{ back_url }}" data-dialog-close>Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

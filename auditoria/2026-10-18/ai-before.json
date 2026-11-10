@@ -1,0 +1,32 @@
+{
+  "analysis_only_attendance": {
+    "status": 202,
+    "collector_called": true,
+    "provider_job_called": true
+  },
+  "analysis_only_updates_global_key": {
+    "status": 302,
+    "update_called": true
+  },
+  "malformed_array": {
+    "exception_type": "AttributeError"
+  },
+  "malformed_null": {
+    "exception_type": "AttributeError"
+  },
+  "malformed_number": {
+    "exception_type": "AttributeError"
+  },
+  "malformed_area_list": {
+    "exception_type": "TypeError"
+  },
+  "malformed_date_list": {
+    "status": 400
+  },
+  "malformed_date_max": {
+    "status": 400
+  },
+  "non_image_jpg": {
+    "valid": true
+  }
+}

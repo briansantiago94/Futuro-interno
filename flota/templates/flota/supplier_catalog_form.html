@@ -1,0 +1,35 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ title }} | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'supplier_catalog' as back_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ back_url }}">Proveedores habituales</a>
+        <h1>{{ title }}</h1>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+        <label class="field">
+            <span>{{ form.name.label }}</span>
+            {{ form.name }}
+            <small class="field-help">Como se sugiere al registrar un ingreso. No puede repetirse.</small>
+            {{ form.name.errors }}
+        </label>
+        <label class="field checkbox">
+            <span>{{ form.active.label }}</span>
+            {{ form.active }}
+            <small class="field-help">Si lo desactivás, deja de sugerirse. Los ingresos registrados no cambian.</small>
+            {{ form.active.errors }}
+        </label>
+        <div class="form-actions">
+            <button class="button primary" type="submit">Guardar proveedor</button>
+            <a class="button" href="{{ back_url }}" data-dialog-close>Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

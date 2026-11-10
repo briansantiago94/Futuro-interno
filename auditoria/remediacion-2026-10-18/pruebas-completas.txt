@@ -1,0 +1,13 @@
+Creating test database for alias 'default'...
+
+............................................................................................................................................................................................................................................................................C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\case.py:586: UserWarning: Overriding setting DATABASES can lead to unexpected behavior.
+  self.setUp()
+......
+----------------------------------------------------------------------
+Ran 274 tests in 52.957s
+
+OK
+Destroying test database for alias 'default'...
+
+Found 274 test(s).
+System check identified no issues (0 silenced).

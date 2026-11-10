@@ -1,0 +1,71 @@
+{% extends "flota/base.html" %}
+{% block title %}Carga de asistencia | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{% url 'attendance_import_list' %}">Cargas</a>
+        <p class="eyebrow">Carga del fichador</p>
+        <h1>{{ attendance_import.original_name }}</h1>
+        <p class="page-subtitle">Subida el {{ attendance_import.uploaded_at|date:"d/m/Y \a \l\a\s H:i" }}{% if attendance_import.imported_by_name %} por {{ attendance_import.imported_by_name }}{% endif %}{% if attendance_import.fallback_date %} · Fecha para líneas sin fecha: {{ attendance_import.fallback_date|date:"d/m/Y" }}{% endif %}</p>
+    </div>
+    <div class="actions">
+        <a class="button" href="{% url 'attendance_import_edit' attendance_import.pk %}">Editar</a>
+        <form method="post" action="{% url 'attendance_import_delete' attendance_import.pk %}">
+            {% csrf_token %}
+            <button class="button danger-outline" type="submit" data-confirm="La carga sale del listado y se borra el archivo guardado. Las fichadas y la asistencia que se importaron con ella se conservan." data-confirm-title="¿Eliminar esta carga?" data-confirm-label="Eliminar carga">Eliminar</button>
+        </form>
+    </div>
+</header>
+
+<section class="summary-strip" aria-label="Resultado de la importación">
+    <div><span>Leídas</span><strong>{{ attendance_import.parsed_punches }}</strong><small>fichadas en el archivo</small></div>
+    <div><span>Nuevas</span><strong>{{ attendance_import.imported_punches }}</strong><small>se sumaron a la asistencia</small></div>
+    <div><span>Ya existentes</span><strong>{{ attendance_import.duplicate_punches }}</strong><small>ya estaban cargadas</small></div>
+    <div><span>Ignoradas</span><strong>{{ attendance_import.skipped_lines }}</strong><small>líneas que no se pudieron leer</small></div>
+    <div><span>ID sin nombre</span><strong>{{ attendance_import.unknown_people }}</strong>{% if attendance_import.unknown_people %}<small><a href="{% url 'staff_list' %}">Poner nombre en Personal</a></small>{% else %}<small>todos están en Personal</small>{% endif %}</div>
+</section>
+
+{% if attendance_import.notes %}
+    <section class="section">
+        <div class="alert info">
+            <strong class="alert-title">Notas</strong>
+            <p>{{ attendance_import.notes|linebreaksbr }}</p>
+        </div>
+    </section>
+{% endif %}
+
+<section class="section" aria-labelledby="import-punches-title">
+    <div class="section-title">
+        <h2 id="import-punches-title">Fichadas nuevas de esta carga</h2>
+        {% if punches|length == 150 %}<span class="muted text-sm">Se muestran las primeras 150</span>{% endif %}
+    </div>
+    {% if punches %}
+        <div class="table-wrap table-medium table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha y hora</th>
+                        <th class="num">ID fichador</th>
+                        <th>Personal</th>
+                        <th>Tipo</th>
+                        <th class="num">Línea</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for punch in punches %}
+                        <tr>
+                            <td class="nowrap">{{ punch.punched_at|date:"d/m/Y H:i" }}</td>
+                            <td class="num">{{ punch.dni }}</td>
+                            <td class="nowrap">{% if punch.staff_member %}<a href="{% url 'staff_detail' punch.staff_member.pk %}">{{ punch.staff_member.full_name }}</a>{% else %}<span class="status warning">ID sin nombre</span> <a class="text-sm" href="{% url 'staff_create' %}?dni={{ punch.dni }}">Poner nombre</a>{% endif %}</td>
+                            <td>{{ punch.type_label }}</td>
+                            <td class="num">{{ punch.source_line|default:"—" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="Esta carga no sumó fichadas nuevas" text="Todas las fichadas del archivo ya estaban cargadas o sus líneas no se pudieron leer." %}
+    {% endif %}
+</section>
+{% endblock %}

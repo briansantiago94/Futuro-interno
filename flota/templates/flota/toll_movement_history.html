@@ -1,0 +1,87 @@
+{% extends "flota/base.html" %}
+{% block title %}{% if only_tolls %}Histórico de peajes{% else %}Movimientos para peajes{% endif %} | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'toll_movement_history' as history_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{% url 'toll_dashboard' %}">Peajes</a>
+        <h1>{% if only_tolls %}Histórico de peajes{% else %}Todos los movimientos{% endif %}</h1>
+        <p class="page-subtitle">{% if only_tolls %}Movimientos marcados como peaje, del más reciente al más antiguo.{% else %}Marcá como peaje los viajes que pasaron por una cabina.{% endif %}</p>
+    </div>
+</header>
+
+<nav class="tabs" aria-label="Movimientos a mostrar">
+    <a class="tab" href="{{ history_url }}{% if query %}?q={{ query|urlencode }}{% endif %}"{% if not only_tolls %} aria-current="page"{% endif %}>Todos los movimientos</a>
+    <a class="tab" href="{{ history_url }}?only_tolls=1{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if only_tolls %} aria-current="page"{% endif %}>Solo peajes</a>
+</nav>
+
+<section class="filters" aria-label="Búsqueda">
+    <form method="get" class="filter-form">
+        {% if only_tolls %}<input type="hidden" name="only_tolls" value="1">{% endif %}
+        <label class="grow">Buscar<input type="search" name="q" value="{{ query }}" placeholder="Patente, obra, chofer, remito o carga" autocomplete="off"></label>
+        {% if query %}<div class="filter-actions"><a class="button" href="{{ history_url }}{% if only_tolls %}?only_tolls=1{% endif %}">Limpiar</a></div>{% endif %}
+    </form>
+</section>
+
+<section class="section">
+    {% if movements %}
+        <div class="table-wrap table-stack" data-label="{% if only_tolls %}Histórico de peajes{% else %}Movimientos{% endif %}">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Vehículo</th>
+                        <th scope="col">Remito</th>
+                        <th scope="col">Obra</th>
+                        <th scope="col">Chofer</th>
+                        {% if not only_tolls %}<th scope="col">Peaje</th>{% endif %}
+                        <th scope="col">Carga</th>
+                        <th scope="col" class="actions-col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in movements %}
+                        <tr>
+                            <td class="nowrap" data-label="Fecha">{{ movement.departure_at|date:"d/m/Y H:i" }}</td>
+                            <td data-label="Vehículo" class="nowrap"><strong>{{ movement.vehicle.display_name }}</strong></td>
+                            <td data-label="Remito"><div>{% for remittance in movement.remittances.all %}<span class="tag">{{ remittance.number }}</span>{% empty %}—{% endfor %}</div></td>
+                            <td data-label="Obra"><span class="text-clip" title="{{ movement.destination|default:'Sin obra' }}">{{ movement.destination|default:"Sin obra" }}</span></td>
+                            <td data-label="Chofer"><span class="text-clip" title="{{ movement.driver_name }}">{{ movement.driver_name|linebreaksbr }}</span></td>
+                            {% if not only_tolls %}
+                                <td data-label="Peaje">
+                                    {% if movement.is_toll %}
+                                        <div><span class="status success">Peaje</span></div>
+                                    {% else %}
+                                        <form class="inline-action-form" method="post" action="{% url 'toll_mark' movement.pk %}" data-instant-post data-toll-prompt>
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <button class="button small" type="submit">Marcar peaje</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                            <td data-label="Carga">{% if movement.toll_load %}<span class="text-clip" title="{{ movement.toll_load }}">{{ movement.toll_load }}</span>{% else %}—{% endif %}</td>
+                            <td class="actions-col">
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones del movimiento de {{ movement.vehicle.display_name }} del {{ movement.departure_at|date:'d/m/Y H:i' }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        {% if movement.is_toll %}<a class="button small" href="{% url 'toll_edit' movement.pk %}">Editar peaje</a>{% endif %}
+                                        <a class="button small" href="{% url 'movement_edit' movement.pk %}?next={{ request.get_full_path|urlencode }}">Editar movimiento</a>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include "flota/_pagination.html" %}
+    {% elif query %}
+        {% include "flota/_empty.html" with title="Sin resultados" text="No hay movimientos que coincidan con la búsqueda. Probá con una patente, obra, chofer, remito o carga." %}
+    {% elif only_tolls %}
+        {% include "flota/_empty.html" with title="Todavía no hay peajes" text="Cuando marques un movimiento como peaje, va a aparecer en este histórico." action_url=history_url action_label="Ver todos los movimientos" %}
+    {% else %}
+        {% include "flota/_empty.html" with title="Todavía no hay movimientos" text="Cuando la portería registre salidas de vehículos, vas a poder marcarlas como peaje desde acá." %}
+    {% endif %}
+</section>
+{% endblock %}

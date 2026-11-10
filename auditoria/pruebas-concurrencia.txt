@@ -1,0 +1,7 @@
+Found 11 test(s).
+System check identified no issues (0 silenced).
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 4.303s
+
+OK

@@ -1,0 +1,68 @@
+{% extends "flota/base.html" %}
+{% block title %}Notificaciones | Futuro Construcciones{% endblock %}
+{% block content %}
+{% with unread=request.app_user.unread_notification_count %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Mi usuario</p>
+        <h1>Notificaciones</h1>
+        <p class="page-subtitle">{% if unread %}{{ unread }} sin leer{% else %}No tenés notificaciones sin leer.{% endif %}</p>
+    </div>
+    {% if unread %}
+        <form method="post" class="actions">
+            {% csrf_token %}
+            <button class="button" type="submit">Marcar todas como leídas</button>
+        </form>
+    {% endif %}
+</header>
+{% endwith %}
+
+<section class="section" aria-label="Notificaciones">
+    {% if notifications %}
+        <div class="notification-list">
+            {% for notification in notifications %}
+                <article class="notification-item{% if not notification.is_read %} unread{% endif %}">
+                    <div class="notification-content">
+                        <div class="cluster">
+                            <strong>{{ notification.title }}</strong>
+                            {% if not notification.is_read %}<span class="status info">Nueva</span>{% endif %}
+                            {% if notification.resolution_label %}
+                                <span class="status {% if notification.resolution == 'restored' %}success{% elif notification.resolution == 'purged' %}neutral{% else %}warning{% endif %}">{{ notification.resolution_label }}</span>
+                            {% endif %}
+                        </div>
+                        <p>{{ notification.message }}</p>
+                        <small>{{ notification.created_at|date:"d/m/Y H:i" }}{% if notification.actor_name %} · {{ notification.actor_name }}{% endif %}</small>
+                    </div>
+                    {% if notification.has_movement_record or notification.url %}
+                        <div class="notification-actions cluster">
+                            {% if notification.has_movement_record %}
+                                <a class="button small" href="{% url 'notification_detail' notification.pk %}">Ver detalles</a>
+                            {% else %}
+                                <a class="button small" href="{{ notification.url }}">Ver</a>
+                            {% endif %}
+                            {% if notification.can_manage_deleted_movement %}
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Más acciones: {{ notification.title }}">Más acciones</summary>
+                                    <div class="row-menu-panel">
+                                        <form method="post" action="{% url 'notification_restore_movement' notification.pk %}" data-confirm="Vuelve a aparecer en el historial y en los reportes." data-confirm-title="¿Restaurar este movimiento?" data-confirm-label="Restaurar">
+                                            {% csrf_token %}
+                                            <button class="button small" type="submit">Restaurar</button>
+                                        </form>
+                                        <form method="post" action="{% url 'notification_purge_movement' notification.pk %}" data-confirm="Se borra del registro para siempre. Esta acción no se puede deshacer." data-confirm-title="¿Eliminar definitivamente este movimiento?" data-confirm-label="Eliminar definitivamente">
+                                            {% csrf_token %}
+                                            <button class="button small danger-outline" type="submit">Eliminar definitivamente</button>
+                                        </form>
+                                    </div>
+                                </details>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="No tenés notificaciones" text="Acá vas a ver los movimientos que se editen o se borren desde la garita." %}
+    {% endif %}
+    {% include "flota/_pagination.html" %}
+</section>
+{% endblock %}

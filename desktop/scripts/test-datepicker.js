@@ -1,0 +1,7 @@
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../../flota/static/flota/datepicker.js'),'utf8');
+const helpers=source.slice(source.indexOf('    const months ='),source.indexOf('    const node ='));
+const context={window:{},Date,module:{exports:{}}};vm.runInNewContext(helpers+';module.exports={parse,iso,makeDate,allowed};',context);const {parse,iso,makeDate,allowed}=context.module.exports;
+test('fechas ISO se conservan sin conversiones de zona ni días inválidos',()=>{assert.equal(iso(parse('2026-11-06')),'2026-11-06');assert.equal(parse('2026-02-30'),null);assert.equal(parse('2025-02-29'),null);assert.equal(iso(parse('2024-02-29')),'2024-02-29');assert.equal(iso(makeDate(2026,10,31)),'2026-12-01');});
+test('límites mínimo y máximo son inclusivos',()=>{const input={min:'2026-11-01',max:'2026-11-07'};assert.equal(allowed(input,parse('2026-11-01')),true);assert.equal(allowed(input,parse('2026-11-07')),true);assert.equal(allowed(input,parse('2026-10-31')),false);assert.equal(allowed(input,parse('2026-11-08')),false);});
+test('navegación por semanas y cambios de mes mantienen fecha natural',()=>{assert.equal(iso(makeDate(2026,10,6+7)),'2026-11-13');assert.equal(iso(makeDate(2026,10,1-1)),'2026-10-31');assert.equal(iso(makeDate(2026,12,1)),'2027-01-01');});

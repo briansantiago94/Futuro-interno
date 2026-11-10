@@ -1,0 +1,152 @@
+{% extends "flota/base.html" %}
+{% block title %}Importar historial de Excel | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'spreadsheet_list' as list_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ list_url }}">Archivos Excel</a>
+        <h1>Importar historial de Excel</h1>
+        <p class="page-subtitle">Revisá lo que se detectó en las planillas antes de crear los movimientos.</p>
+    </div>
+    <div class="actions">
+        <a class="button" href="{% url 'spreadsheet_review_candidates' %}">Revisar coincidencias</a>
+    </div>
+</header>
+
+<section class="metrics" aria-label="Resumen de la importación">
+    <div class="metric success"><span>Listos para importar</span><strong>{{ summary.safe }}</strong><small>Coincidencias seguras</small></div>
+    <div class="metric{% if summary.review %} warning{% endif %}"><span>Para revisar</span><strong>{{ summary.review }}</strong><small>Necesitan elegir vehículo</small></div>
+    <div class="metric"><span>Externos ignorados</span><strong>{{ summary.ignored }}</strong><small>No son de la flota</small></div>
+    <div class="metric"><span>Ya importados</span><strong>{{ summary.imported }}</strong><small>Filas que ya están en el historial</small></div>
+</section>
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>Coincidencias seguras</h2>
+            <p class="muted text-sm">Vehículo reconocido sin dudas. Los duplicados se omiten solos.</p>
+        </div>
+        <form method="post" data-confirm-title="Importar coincidencias seguras" data-confirm="Se van a crear hasta {{ summary.safe }} movimientos a partir de las planillas. Los que ya existan se omiten." data-confirm-label="Importar">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="import_safe">
+            <button class="button primary" type="submit" data-processing-label="Importando…" {% if not summary.safe %}disabled{% endif %}>Importar coincidencias seguras</button>
+        </form>
+    </div>
+    {% if safe_candidates %}
+        <div class="table-wrap table-stack" data-label="Coincidencias seguras">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Archivo</th>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Chofer</th>
+                        <th scope="col">Vehículo en Excel</th>
+                        <th scope="col">Vehículo en el sistema</th>
+                        <th scope="col" class="num">KM salida / entrada</th>
+                        <th scope="col">Remito</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in safe_candidates %}
+                        <tr>
+                            <td data-label="Archivo"><div><span class="text-clip" title="{{ row.archive_name }}">{{ row.archive_name }}</span><small class="cell-subtext">Hoja {{ row.sheet_name }}, fila {{ row.row_number }}</small></div></td>
+                            <td class="nowrap" data-label="Fecha"><div>{{ row.departure_label }}<small class="cell-subtext">{{ row.return_label }}</small></div></td>
+                            <td data-label="Chofer"><span class="text-clip" title="{{ row.driver_name }}">{{ row.driver_name|default:"—" }}</span></td>
+                            <td data-label="Vehículo en Excel"><span class="text-clip" title="{{ row.raw_vehicle }}">{{ row.raw_vehicle }}</span></td>
+                            <td data-label="Vehículo en el sistema"><span class="text-clip" title="{{ row.vehicle_label }}">{{ row.vehicle_label }}</span></td>
+                            <td class="num" data-label="KM salida / entrada">{{ row.departure_km|default:"—" }} / {{ row.return_km|default:"—" }}</td>
+                            <td data-label="Remito">{{ row.remittance|default:"—" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if summary.safe > safe_candidates|length %}<p class="helper-text">Se muestran {{ safe_candidates|length }} de {{ summary.safe }}. El botón importa todas las coincidencias seguras pendientes.</p>{% endif %}
+    {% else %}
+        {% include "flota/_empty.html" with title="No hay coincidencias seguras pendientes" text="Todo lo reconocido ya se importó, o las planillas todavía no tienen movimientos detectables." %}
+    {% endif %}
+</section>
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>Revisar manualmente</h2>
+            <p class="muted text-sm">Elegí el vehículo correcto en cada fila. Las que queden en «No importar» se omiten.</p>
+        </div>
+        {% if review_total > review_display_count %}<span class="helper-text">Mostrando {{ review_display_count }} de {{ review_total }} filas.</span>{% endif %}
+    </div>
+    {% if review_candidates %}
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="import_manual">
+            <div class="table-wrap table-stack" data-label="Filas para revisar">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Archivo</th>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Chofer</th>
+                            <th scope="col">Vehículo en Excel</th>
+                            <th scope="col">Sugerencia</th>
+                            <th scope="col">Motivo</th>
+                            <th scope="col">Usar vehículo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in review_candidates %}
+                            <tr>
+                                <td data-label="Archivo"><div><span class="text-clip" title="{{ row.archive_name }}">{{ row.archive_name }}</span><small class="cell-subtext">Hoja {{ row.sheet_name }}, fila {{ row.row_number }}</small></div></td>
+                                <td class="nowrap" data-label="Fecha"><div>{{ row.departure_label }}<small class="cell-subtext">{{ row.return_label }}</small></div></td>
+                                <td data-label="Chofer"><span class="text-clip" title="{{ row.driver_name }}">{{ row.driver_name|default:"—" }}</span></td>
+                                <td data-label="Vehículo en Excel"><span class="text-clip" title="{{ row.raw_vehicle }}">{{ row.raw_vehicle }}</span></td>
+                                <td data-label="Sugerencia"><div>{% if row.vehicle_label %}<span class="text-clip" title="{{ row.vehicle_label }}">{{ row.vehicle_label }}</span>{% else %}<span class="muted">—</span>{% endif %}{% if row.score %}<small class="cell-subtext">{{ row.score }}% de coincidencia</small>{% endif %}</div></td>
+                                <td data-label="Motivo">{{ row.reason }}</td>
+                                <td data-label="Usar vehículo">
+                                    <div>
+                                        <select name="vehicle_{{ row.key }}" aria-label="Vehículo para {{ row.archive_name }}, hoja {{ row.sheet_name }}, fila {{ row.row_number }}">
+                                            <option value="">No importar</option>
+                                            {% for vehicle in vehicles %}<option value="{{ vehicle.pk }}" {% if row.vehicle_id == vehicle.pk %}selected{% endif %}>{{ vehicle.display_name }}</option>{% endfor %}
+                                        </select>
+                                        {% if row.time_is_uncertain %}<small class="cell-subtext">Sin horario exacto: se importa como uso del día.</small>{% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="form-actions import-actions">
+                <button class="button primary" type="submit" data-processing-label="Importando…">Importar seleccionados</button>
+            </div>
+        </form>
+    {% else %}
+        {% include "flota/_empty.html" with title="No hay filas para revisar" text="Todas las filas detectadas se reconocieron o ya se importaron." %}
+    {% endif %}
+</section>
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>Vehículos ignorados</h2>
+            <p class="muted text-sm">Textos de las planillas que no corresponden a vehículos de la flota.</p>
+        </div>
+    </div>
+    {% if ignored_vehicles %}
+        <div class="table-wrap table-narrow table-stack" data-label="Vehículos ignorados">
+            <table>
+                <thead><tr><th scope="col">Texto en Excel</th><th scope="col" class="num">Filas</th></tr></thead>
+                <tbody>
+                    {% for name, count in ignored_vehicles %}
+                        <tr>
+                            <td data-label="Texto en Excel"><span class="text-clip" title="{{ name }}">{{ name }}</span></td>
+                            <td class="num" data-label="Filas">{{ count }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty">No se detectaron vehículos externos.</p>
+    {% endif %}
+</section>
+{% endblock %}

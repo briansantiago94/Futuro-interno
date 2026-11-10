@@ -1,0 +1,13 @@
+{% if page_obj.has_other_pages %}
+<nav class="pagination" aria-label="Páginas">
+    {% if page_obj.has_previous %}
+        {% if page_obj.previous_page_number > 1 %}<a class="button small" href="{% querystring pagina=1 %}">Primera</a>{% endif %}
+        <a class="button small" href="{% querystring pagina=page_obj.previous_page_number %}" rel="prev">Anterior</a>
+    {% endif %}
+    <span class="pagination-status">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} registros</span>
+    {% if page_obj.has_next %}
+        <a class="button small" href="{% querystring pagina=page_obj.next_page_number %}" rel="next">Siguiente</a>
+        {% if page_obj.next_page_number < page_obj.paginator.num_pages %}<a class="button small" href="{% querystring pagina=page_obj.paginator.num_pages %}">Última</a>{% endif %}
+    {% endif %}
+</nav>
+{% endif %}

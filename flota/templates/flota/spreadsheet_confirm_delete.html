@@ -1,0 +1,24 @@
+{% extends "flota/base.html" %}
+{% block title %}Eliminar archivo | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'spreadsheet_detail' archive.pk as detail_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ detail_url }}">{{ archive.display_title }}</a>
+        <h1>Eliminar archivo</h1>
+    </div>
+</header>
+
+<section class="form-panel">
+    <div class="alert danger" role="alert">
+        <strong class="alert-title">Esta acción no se puede deshacer</strong>
+        <p>Se va a eliminar «{{ archive.display_title }}» ({{ archive.original_name }}, {{ archive.size_label }}) de la app y también el archivo guardado.</p>
+        <p>Los movimientos que ya importaste desde este archivo se conservan.</p>
+    </div>
+    <form method="post" class="form-actions">
+        {% csrf_token %}
+        <button class="button danger" type="submit">Eliminar archivo</button>
+        <a class="button" href="{{ detail_url }}">Cancelar</a>
+    </form>
+</section>
+{% endblock %}

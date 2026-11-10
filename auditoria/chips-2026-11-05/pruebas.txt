@@ -1,0 +1,27 @@
+Creating test database for alias 'default'...
+
+..................................................................................F.....................................................................................................................................................................................................F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_web_improvements.py:277: UserWarning: Overriding setting DATABASES can lead to unexpected behavior.
+  WebBackupTests.setUp(self)
+...C:\Users\ruizb\AppData\Local\Programs\Python\Python312\Lib\unittest\case.py:586: UserWarning: Overriding setting DATABASES can lead to unexpected behavior.
+  self.setUp()
+......
+======================================================================
+FAIL: test_departure_to_a_toll_worksite_is_marked_automatically (flota.test_mejoras.WorkSiteTollRuleTests.test_departure_to_a_toll_worksite_is_marked_automatically)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_mejoras.py", line 420, in test_departure_to_a_toll_worksite_is_marked_automatically
+    self.assertEqual(movement.destination, "obra   CANNING")
+AssertionError: 'obra CANNING' != 'obra   CANNING'
+- obra CANNING
++ obra   CANNING
+?     ++
+
+
+----------------------------------------------------------------------
+Ran 289 tests in 58.249s
+
+FAILED (failures=1)
+Destroying test database for alias 'default'...
+
+Found 289 test(s).
+System check identified no issues (0 silenced).

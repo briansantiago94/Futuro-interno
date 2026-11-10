@@ -1,0 +1,40 @@
+{% extends "flota/base.html" %}
+{% block title %}Editar carga | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'attendance_import_detail' attendance_import.pk as detail_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ detail_url }}">Carga</a>
+        <p class="eyebrow">Carga del fichador</p>
+        <h1>Editar carga</h1>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <label class="field">
+            <span>{{ form.original_name.label }}</span>
+            {{ form.original_name }}
+            <small class="field-help" id="{{ form.original_name.auto_id }}_helptext">{{ form.original_name.help_text }}</small>
+            {{ form.original_name.errors }}
+        </label>
+        <label class="field">
+            <span>{{ form.fallback_date.label }}</span>
+            {{ form.fallback_date }}
+            <small class="field-help" id="{{ form.fallback_date.auto_id }}_helptext">{{ form.fallback_date.help_text }}</small>
+            {{ form.fallback_date.errors }}
+        </label>
+        <label class="field">
+            <span>{{ form.notes.label }}</span>
+            {{ form.notes }}
+            {{ form.notes.errors }}
+        </label>
+        <div class="form-actions">
+            <button class="button primary" type="submit">Guardar cambios</button>
+            <a class="button" href="{{ detail_url }}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

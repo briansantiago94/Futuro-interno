@@ -1,0 +1,60 @@
+{% extends "flota/base.html" %}
+{% block title %}Editar movimiento | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ next_url }}">Volver</a>
+        <h1>Editar movimiento</h1>
+        <p class="page-subtitle">{{ form.movement.vehicle.display_name }} · salida del {{ form.movement.departure_at|date:"d/m/Y H:i" }}</p>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" class="form-grid cols-2">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+        {{ form.non_field_errors }}
+        {% for field in form.hidden_fields %}{{ field.errors }}{% endfor %}
+        {% for field in form.visible_fields %}
+            <label class="field{% if field.field.widget.input_type == 'checkbox' %} checkbox{% endif %}{% if field.name == 'destination' or field.name == 'remittances' or field.name == 'notes' %} span-all{% endif %}"{% if field.name == 'toll_load' %} data-toll-load-field{% endif %}>
+                <span>{{ field.label }}</span>
+                {{ field }}
+                {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% elif field.name == 'return_at' %}<small class="field-help">Dejala vacía si el viaje sigue abierto.</small>{% endif %}
+                {{ field.errors }}
+            </label>
+        {% endfor %}
+        <div class="form-actions">
+            <button class="button primary" type="submit">Guardar cambios</button>
+            <a class="button" href="{{ next_url }}" data-dialog-close>Cancelar</a>
+        </div>
+    </form>
+</section>
+{{ toll_rules|json_script:"edit-toll-rules" }}
+<script>
+(() => {
+    const tollCheck = document.getElementById("id_is_toll");
+    const tollLoad = document.querySelector("[data-toll-load-field]");
+    if (!tollCheck || !tollLoad) return;
+    const rules = JSON.parse(document.getElementById("edit-toll-rules").textContent);
+    const vehicle = document.getElementById("id_vehicle");
+    const destination = document.getElementById("id_destination");
+    const load = document.getElementById("id_toll_load");
+    const key = value => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+    const update = () => { tollLoad.hidden = !tollCheck.checked && !tollLoad.querySelector(".errorlist"); load.required = tollCheck.checked; };
+    const routeChanged = () => {
+        let values;
+        try { values = destination.value.startsWith("[") ? JSON.parse(destination.value) : destination.value.split(/\r?\n/); }
+        catch { values = []; }
+        const keys = values.map(key);
+        tollCheck.checked = (rules[vehicle.value] || []).some(name => keys.includes(key(name)));
+        if (!tollCheck.checked) load.value = "";
+        update();
+    };
+    vehicle.addEventListener("change", routeChanged);
+    destination.addEventListener("change", routeChanged);
+    tollCheck.addEventListener("change", update);
+    update();
+})();
+</script>
+{% endblock %}

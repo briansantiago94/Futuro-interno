@@ -1,0 +1,63 @@
+{% extends "flota/base.html" %}
+{% block title %}Grupos | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'staff_group_create' as group_create_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Asistencia y personal</p>
+        <h1>Grupos</h1>
+        <p class="page-subtitle">Ordenan al personal en la pantalla de asistencia y en los reportes.</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{{ group_create_url }}">Nuevo grupo</a>
+    </div>
+</header>
+
+{% include "flota/_attendance_tabs.html" with current="grupos" %}
+
+<section class="section" aria-label="Listado de grupos">
+    {% if groups %}
+        <div class="table-wrap table-narrow table-stack">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Grupo</th>
+                        <th class="num">Personas</th>
+                        <th>Estado</th>
+                        <th class="actions-col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for group in groups %}
+                        <tr>
+                            <td data-label="Grupo">
+                                <div>
+                                    <a href="{% url 'staff_group_detail' group.pk %}">{{ group.name }}</a>
+                                    {% if group.notes %}<span class="cell-subtext text-clip" title="{{ group.notes }}">{{ group.notes }}</span>{% endif %}
+                                </div>
+                            </td>
+                            <td class="num" data-label="Personas">{{ group.members_count }}</td>
+                            <td data-label="Estado"><span><span class="status {% if group.active %}success{% else %}neutral{% endif %}">{% if group.active %}Activo{% else %}Inactivo{% endif %}</span></span></td>
+                            <td class="actions-col">
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones del grupo {{ group.name }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        <a class="button small" href="{% url 'staff_group_detail' group.pk %}">Ver grupo</a>
+                                        <a class="button small" href="{% url 'staff_group_edit' group.pk %}">Editar</a>
+                                        <form method="post" action="{% url 'staff_group_toggle_active' group.pk %}">
+                                            {% csrf_token %}
+                                            <button class="button small" type="submit">{% if group.active %}Inactivar{% else %}Activar{% endif %}</button>
+                                        </form>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="Todavía no hay grupos" text="Creá grupos (por ejemplo, por oficio u obra) para ordenar al personal en la asistencia." action_url=group_create_url action_label="Nuevo grupo" action_primary=True %}
+    {% endif %}
+</section>
+{% endblock %}

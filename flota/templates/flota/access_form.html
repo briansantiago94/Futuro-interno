@@ -1,0 +1,39 @@
+{% extends "flota/base.html" %}
+{% block title %}Editar acceso externo | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ next_url }}">Volver</a>
+        <h1>Editar acceso externo</h1>
+        <p class="page-subtitle">{{ form.instance.vehicle_text|truncatechars:80 }}</p>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" class="form-grid cols-2">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+        {{ form.non_field_errors }}
+        {% for field in form.visible_fields %}{% if field.name != "external_confirmed" %}
+            <label class="field{% if field.name == 'notes' %} span-all{% endif %}">
+                <span>{{ field.label }}</span>
+                {{ field }}
+                {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% elif field.name == 'exited_at' %}<small class="field-help">Dejala vacía si todavía no salió.</small>{% endif %}
+                {{ field.errors }}
+            </label>
+        {% endif %}{% endfor %}
+        {% if form.internal_vehicle_match %}
+            <label class="field checkbox span-all">
+                <span>{{ form.external_confirmed.label }}</span>
+                {{ form.external_confirmed }}
+                <small class="field-help">Marcalo si no es {{ form.internal_vehicle_match.0.display_name }} y el acceso se guarda como externo.</small>
+            </label>
+        {% endif %}
+        <div class="form-actions">
+            <button class="button primary" type="submit">Guardar cambios</button>
+            <a class="button" href="{{ next_url }}" data-dialog-close>Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,35 @@
+{
+  "scenario": "Garita tiene app y DB anteriores; Santiago no tiene app ni DB",
+  "test_type": "simulacion aislada; dos motores compilados sobre una carpeta temporal compartida",
+  "initial_copy_matches_all_tables": true,
+  "original_garita_database_unchanged": true,
+  "attachments_and_configuration_preserved": true,
+  "concurrent_workers": 2,
+  "both_workers_detected_changes": true,
+  "shared_records_after_restart": [
+    [
+      "Garita",
+      "Registro anterior a la instalacion global"
+    ],
+    [
+      "Garita",
+      "Guardado despues de migrar"
+    ],
+    [
+      "Santiago",
+      "Guardado despues de migrar"
+    ]
+  ],
+  "legacy_records": [
+    [
+      "Garita",
+      "Registro anterior a la instalacion global"
+    ]
+  ],
+  "journal_mode": "wal",
+  "integrity_check": "ok",
+  "production_data_touched": false,
+  "program_location": "C:\\Program Files\\Futuro Construcciones",
+  "business_data_location": "C:\\ProgramData\\FuturoConstrucciones",
+  "second_start_did_not_recopy": true
+}

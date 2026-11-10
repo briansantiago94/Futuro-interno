@@ -1,0 +1,7 @@
+{
+  "anonymous_media_status_default_debug": 200,
+  "zip_bytes": 1256,
+  "decoded_characters": 1048576,
+  "out_of_range_column_index_without_allocation": 321272405,
+  "non_image_jpg_accepted": true
+}

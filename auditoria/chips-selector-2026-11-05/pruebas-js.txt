@@ -1,0 +1,20 @@
+✔ remitos: Enter agrega sin enviar; + abre otra entrada y × elimina (2.8001ms)
+✔ remitos: espacios/comas en teclado, pegado y entrada; máximo diez (2.0389ms)
+✔ choferes y destinos: conserva espacios, envía texto pendiente y no duplica al reinicializar (1.9337ms)
+✔ las etiquetas se insertan como texto, sin interpretar HTML (0.6471ms)
+✔ choferes y obras usan el selector compartido y Enter confirma la sugerencia completa (0.7238ms)
+✔ el campo oculto de obra no bloquea el KM automático (2.5604ms)
+✔ varios destinos con peaje solicitan una sola carga y quitar todos la limpia (1.1314ms)
+✔ una navegación recibe el documento que completa la redirección (6.0234ms)
+✔ un fetch de app.js recibe el destino sin script (0.4502ms)
+✔ Sec-Fetch-Mode, si llega, decide antes que X-Requested-With (0.387ms)
+✔ los GET y las respuestas sin redirección pasan sin cambios (0.6034ms)
+✔ app.js marca sus fetch y reconoce la cabecera y el meta de main.js (0.3684ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 140.1363

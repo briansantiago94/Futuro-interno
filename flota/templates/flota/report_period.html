@@ -1,0 +1,124 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ title }} · {{ period_label }} | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'vehicle_usage_pdf_export' as export_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{% url 'reports_dashboard' %}">Reportes</a>
+        <p class="eyebrow">{{ title }} de vehículos</p>
+        <h1>{{ period_label }}</h1>
+        <p class="page-subtitle">{% if rows %}{{ rows|length }} vehículo{{ rows|length|pluralize }} con uso{% else %}Sin uso de vehículos registrado{% endif %}</p>
+    </div>
+    <div class="actions">
+        <form class="inline-export-form" method="get" action="{{ export_url }}">
+            <input type="hidden" name="period" value="monthly">
+            <input type="hidden" name="month" value="{% if kind == 'monthly' %}{{ selected_month }}{% endif %}">
+            <input type="hidden" name="year" value="{{ selected_year }}">
+            {% include "flota/_export_controls.html" with export_url=export_url submit_export=True %}
+        </form>
+    </div>
+</header>
+
+<section class="filters" aria-label="Período">
+    <form method="get" class="filter-form" action="{% url 'report_monthly' %}">
+        <label>
+            Mes
+            <select name="month">
+                <option value="" {% if kind == "yearly" %}selected{% endif %}>Todos los meses</option>
+                {% for value, label in months %}<option value="{{ value }}" {% if kind == "monthly" and value == selected_month %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>
+            Año
+            <select name="year">{% include "flota/_year_options.html" with selected=selected_year %}</select>
+        </label>
+        <div class="filter-actions"><a class="button" href="{% url 'report_current_month' %}">Mes actual</a></div>
+    </form>
+</section>
+
+{% if rows %}
+<section class="section">
+    <div class="section-title"><h2>Por vehículo</h2></div>
+    <div class="table-wrap table-stack" data-label="Uso por vehículo">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Vehículo</th>
+                    <th scope="col">Destinos</th>
+                    <th scope="col" class="num">Viajes finalizados</th>
+                    <th scope="col" class="num">Viajes abiertos</th>
+                    <th scope="col" class="num">KM recorridos</th>
+                    <th scope="col" class="num">KM por viaje</th>
+                    <th scope="col" class="num">{% if kind == "monthly" %}Días con uso{% else %}Meses con uso{% endif %}</th>
+                    <th scope="col" class="actions-col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td data-label="Vehículo">
+                            <div><a class="cell-link" href="{% url 'report_vehicle' row.vehicle.pk %}?kind={{ kind }}&amp;year={{ selected_year }}{% if kind == 'monthly' %}&amp;month={{ selected_month }}{% endif %}">{{ row.vehicle.name }}</a>{% if row.vehicle.identifier %}<span class="cell-subtext">{{ row.vehicle.identifier }}</span>{% endif %}</div>
+                        </td>
+                        <td data-label="Destinos">
+                            <div>
+                                {% for destination in row.destinations %}
+                                    <span class="tag neutral">{{ destination.destination }}: {{ destination.movement_count }}</span>
+                                {% empty %}
+                                    <span class="muted">Sin destino</span>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td class="num" data-label="Viajes finalizados">{{ row.finished_count }}</td>
+                        <td class="num" data-label="Viajes abiertos">{{ row.open_count }}</td>
+                        <td class="num" data-label="KM recorridos">{{ row.km_total }}</td>
+                        <td class="num" data-label="KM por viaje">{{ row.average_km|floatformat:1 }}</td>
+                        <td class="num" data-label="{% if kind == 'monthly' %}Días con uso{% else %}Meses con uso{% endif %}">{% if kind == "monthly" %}{{ row.days_with_usage }}{% else %}{{ row.months_with_usage }}{% endif %}</td>
+                        <td class="actions-col">
+                            <details class="row-menu">
+                                <summary class="action-dot-button" aria-label="Acciones de {{ row.vehicle.display_name }}">Acciones</summary>
+                                <div class="row-menu-panel">
+                                    <a class="button small" href="{% url 'report_vehicle' row.vehicle.pk %}?kind={{ kind }}&amp;year={{ selected_year }}{% if kind == 'monthly' %}&amp;month={{ selected_month }}{% endif %}">Ver resumen del vehículo</a>
+                                    <a class="button small" href="{% url 'history' %}?vehicle={{ row.vehicle.pk }}&amp;year={{ selected_year }}{% if kind == 'monthly' %}&amp;month={{ selected_month }}{% endif %}">Ver movimientos</a>
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if destination_rows %}
+<section class="section">
+    <div class="section-title"><h2>Por obra o destino</h2></div>
+    <div class="table-wrap table-narrow table-stack" data-label="Uso por destino">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Obra / destino</th>
+                    <th scope="col" class="num">Viajes finalizados</th>
+                    <th scope="col" class="num">Viajes abiertos</th>
+                    <th scope="col" class="num">KM recorridos</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for destination in destination_rows %}
+                    <tr>
+                        <td data-label="Obra / destino"><span class="text-clip" title="{{ destination.destination }}">{{ destination.destination }}</span></td>
+                        <td class="num" data-label="Viajes finalizados">{{ destination.finished_count }}</td>
+                        <td class="num" data-label="Viajes abiertos">{{ destination.open_count }}</td>
+                        <td class="num" data-label="KM recorridos">{{ destination.km_total }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% else %}
+<section class="section">
+    {% include "flota/_empty.html" with title="Sin uso de vehículos" text="No hay viajes registrados en este período. Elegí otro mes o año." %}
+</section>
+{% endif %}
+{% endblock %}

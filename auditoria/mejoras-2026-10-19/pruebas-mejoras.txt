@@ -1,0 +1,13 @@
+Creating test database for alias 'default'...
+
+..........................F:\Futuro interno - Claudio Mejorado\Futuro interno\flota\test_web_improvements.py:256: UserWarning: Overriding setting DATABASES can lead to unexpected behavior.
+  WebBackupTests.setUp(self)
+...
+----------------------------------------------------------------------
+Ran 29 tests in 6.860s
+Found 29 test(s).
+System check identified no issues (0 silenced).
+
+OK
+Destroying test database for alias 'default'...
+

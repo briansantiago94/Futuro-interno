@@ -1,0 +1,256 @@
+{% extends "flota/base.html" %}
+{% block title %}Registrar salida | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{% url 'index' %}">Portería</a>
+        <h1>Registrar salida</h1>
+        <p class="page-subtitle">Completá patente, chofer, destino y remitos. Podés cargar varios con el botón +.</p>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" class="form-grid cols-2 quick-departure">
+        {% csrf_token %}
+        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+        {% if form.toll_load.errors %}
+            <div class="alert warning" role="alert" data-page-error>
+                <strong class="alert-title">Falta la carga del peaje</strong>
+                <p>{{ form.toll_load.errors|striptags }}</p>
+            </div>
+        {% endif %}
+        {% if form.mileage_warning %}
+            <div class="warning-strong" role="alert">
+                <strong>Revisá el kilometraje</strong>
+                <p>{{ form.mileage_warning }}</p>
+            </div>
+        {% endif %}
+        {{ form.non_field_errors }}
+        {% for field in form.visible_fields %}
+            {% if field.name == "departure_km" %}
+                <label class="field" id="departure-km-field">
+                    <span>{{ field.label }}</span>
+                    <div class="km-stepper">
+                        {{ field }}
+                        <div class="stepper-buttons">
+                            <button class="button icon" type="button" data-step-km="-1" aria-label="Restar un kilómetro" title="Restar un kilómetro">−</button>
+                            <button class="button icon" type="button" data-step-km="1" aria-label="Sumar un kilómetro" title="Sumar un kilómetro">+</button>
+                        </div>
+                    </div>
+                    <small class="field-help" id="departure-km-mode" aria-live="polite">{{ field.help_text }}</small>
+                    {{ field.errors }}
+                </label>
+                <p class="alert info" id="toll-rule-notice" role="status" hidden></p>
+            {% elif field.name == "notes" %}
+                <details class="quick-notes"><summary>Agregar una observación (opcional)</summary><label class="field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label></details>
+            {% else %}
+                <label class="field{% if field.name == 'driver_custom' %} required{% endif %}">
+                    <span>{{ field.label }}</span>
+                    {{ field }}
+                    {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+                    {{ field.errors }}
+                    {% if field.name == "driver_custom" %}{{ form.driver_choice.errors }}{% elif field.name == "destination_custom" %}{{ form.worksite_choice.errors }}{% endif %}
+                </label>
+            {% endif %}
+        {% endfor %}
+        <div class="form-actions">
+            {% if form.mileage_warning %}
+                <button class="button primary" type="submit" name="confirm_mileage" value="1">Confirmar kilometraje</button>
+                <label class="button" for="id_departure_km">Corregir kilometraje</label>
+            {% else %}
+                <button class="button primary" type="submit">Guardar salida</button>
+            {% endif %}
+            <a class="button" href="{% url 'index' %}" data-dialog-close>Cancelar</a>
+        </div>
+        <dialog class="app-dialog toll-load-dialog" id="toll-load-dialog" aria-labelledby="toll-load-dialog-title">
+            <h2 id="toll-load-dialog-title">Carga asociada al peaje</h2>
+            <p>Esta salida corresponde a un peaje configurado.</p>
+            <div class="detail-grid">
+                <div><span>Vehículo</span><strong id="toll-dialog-vehicle">-</strong></div>
+                <div><span>Obra</span><strong id="toll-dialog-worksite">-</strong></div>
+            </div>
+            <label class="field">
+                <span>Carga</span>
+                <input id="toll-load-dialog-input" type="text" maxlength="240" autocomplete="off" placeholder="Ej.: vacío, busca bobina">
+                <small class="field-help">Este dato se guarda junto con la salida y después se puede editar desde Peajes.</small>
+            </label>
+            <div class="alert warning dialog-error" id="toll-load-dialog-error" role="alert" hidden>
+                <strong class="alert-title">Completá la carga</strong>
+                <p>No se puede registrar esta salida sin la carga del peaje.</p>
+            </div>
+            <div class="dialog-actions">
+                <button class="button" type="button" id="toll-load-back">Volver</button>
+                <button class="button primary" type="button" id="toll-load-accept">Aceptar</button>
+            </div>
+        </dialog>
+    </form>
+</section>
+{{ vehicle_km_data|json_script:"vehicle-km-data" }}
+{{ toll_rules|json_script:"toll-rules-data" }}
+<script>
+(() => {
+    const vehicleKmData = JSON.parse(document.getElementById("vehicle-km-data").textContent);
+    const tollRules = JSON.parse(document.getElementById("toll-rules-data").textContent);
+    const form = document.querySelector(".form-panel form");
+    const vehicleSelect = document.getElementById("id_vehicle");
+    const worksiteSelect = document.getElementById("id_worksite_choice");
+    const destinationInput = document.getElementById("id_destination_custom");
+    const tollLoadInput = document.getElementById("id_toll_load");
+    const tollNotice = document.getElementById("toll-rule-notice");
+    const tollDialog = document.getElementById("toll-load-dialog");
+    const tollDialogVehicle = document.getElementById("toll-dialog-vehicle");
+    const tollDialogWorksite = document.getElementById("toll-dialog-worksite");
+    const tollDialogInput = document.getElementById("toll-load-dialog-input");
+    const tollDialogError = document.getElementById("toll-load-dialog-error");
+    const tollDialogAccept = document.getElementById("toll-load-accept");
+    const tollDialogBack = document.getElementById("toll-load-back");
+    const departureKmInput = document.getElementById("id_departure_km");
+    const departureKmField = document.getElementById("departure-km-field");
+    const departureKmMode = document.getElementById("departure-km-mode");
+    const departureKmHelp = departureKmMode ? departureKmMode.textContent : "";
+    let departureKmEdited = false;
+    let activeTollKey = "";
+    let dismissedTollKey = "";
+
+    function fillDepartureKm(forceFill) {
+        const data = vehicleKmData[vehicleSelect.value];
+        if (!data) {
+            departureKmInput.disabled = false;
+            departureKmField.classList.remove("muted-field");
+            departureKmMode.textContent = departureKmHelp;
+            return;
+        }
+        if (!data.tracks_mileage || data.uses_estimated_distance) {
+            departureKmInput.value = "";
+            departureKmInput.disabled = true;
+            departureKmField.classList.add("muted-field");
+            departureKmMode.textContent = data.uses_estimated_distance
+                ? "Este vehículo carga los KM recorridos al registrar la entrada."
+                : "Este vehículo no controla KM.";
+            return;
+        }
+        departureKmInput.disabled = false;
+        departureKmField.classList.remove("muted-field");
+        departureKmMode.textContent = "Se completa con el último KM registrado. Corregilo si no coincide con el tablero.";
+        if ((forceFill || !departureKmInput.value) && data.current_km !== null) {
+            departureKmInput.value = data.current_km;
+        }
+    }
+
+    // Misma comparación que el servidor: sin espacios sobrantes ni mayúsculas.
+    const worksiteKey = (value) => (value || "").trim().split(/\s+/).join(" ").toLocaleLowerCase();
+
+    function selectedDestination() {
+        const custom = destinationInput?.value.trim();
+        if (custom) return custom;
+        const selected = worksiteSelect?.selectedOptions?.[0];
+        return selected && selected.value ? selected.textContent.trim() : "";
+    }
+
+    function currentTollMatch() {
+        const raw = selectedDestination();
+        let destinations;
+        try { destinations = raw.startsWith("[") ? JSON.parse(raw) : raw.split(/\r?\n/); }
+        catch { destinations = []; }
+        const keys = Array.isArray(destinations) ? destinations.map(worksiteKey) : [];
+        const worksite = (tollRules[vehicleSelect.value] || []).find(name => keys.includes(worksiteKey(name)));
+        if (!worksite) return null;
+        const vehicleLabel = vehicleSelect.selectedOptions[0]?.textContent.trim() || "este vehículo";
+        return { key: `${vehicleSelect.value}:toll`, vehicleLabel, worksite };
+    }
+
+    function clearTemporaryTollLoad() {
+        if (tollLoadInput) tollLoadInput.value = "";
+        if (tollDialogInput) tollDialogInput.value = "";
+    }
+
+    function updateTollNotice({ openPrompt = false } = {}) {
+        const match = currentTollMatch();
+        if (!match) {
+            tollNotice.hidden = true;
+            activeTollKey = "";
+            dismissedTollKey = "";
+            clearTemporaryTollLoad();
+            return null;
+        }
+        if (activeTollKey && activeTollKey !== match.key) clearTemporaryTollLoad();
+        activeTollKey = match.key;
+        tollNotice.hidden = false;
+        tollNotice.textContent = `Esta salida se va a marcar como peaje: en la obra ${match.worksite}, ${match.vehicleLabel} paga peaje.`;
+        if (openPrompt && tollDialog && !tollLoadInput.value && dismissedTollKey !== match.key) openTollDialog();
+        return match;
+    }
+
+    function openTollDialog() {
+        const match = updateTollNotice();
+        if (!match || !tollDialog) return;
+        tollDialogVehicle.textContent = match.vehicleLabel;
+        tollDialogWorksite.textContent = match.worksite;
+        tollDialogInput.value = tollLoadInput.value;
+        tollDialogError.hidden = true;
+        tollDialog.showModal();
+        tollDialogInput.focus();
+    }
+
+    function acceptTollLoad() {
+        const value = tollDialogInput.value.trim();
+        if (!value) {
+            tollDialogError.hidden = false;
+            tollDialogInput.focus();
+            return;
+        }
+        tollLoadInput.value = value;
+        dismissedTollKey = "";
+        tollDialog.close("accepted");
+    }
+
+    if (vehicleSelect && destinationInput && tollNotice) {
+        vehicleSelect.addEventListener("change", () => updateTollNotice({ openPrompt: true }));
+        worksiteSelect?.addEventListener("change", () => updateTollNotice({ openPrompt: true }));
+        destinationInput.addEventListener("input", () => updateTollNotice({ openPrompt: true }));
+        destinationInput.addEventListener("change", () => updateTollNotice({ openPrompt: true }));
+        updateTollNotice({ openPrompt: Boolean(tollLoadInput?.closest("form")?.querySelector("[data-page-error]")) });
+    }
+
+    tollDialogAccept?.addEventListener("click", acceptTollLoad);
+    tollDialogInput?.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            acceptTollLoad();
+        }
+    });
+    tollDialogBack?.addEventListener("click", () => {
+        dismissedTollKey = activeTollKey;
+        tollDialog.close("back");
+    });
+    form?.addEventListener("submit", (event) => {
+        if (!departureKmEdited) fillDepartureKm(false);
+        const match = updateTollNotice();
+        if (!match || tollLoadInput.value.trim()) return;
+        event.preventDefault();
+        openTollDialog();
+    });
+
+    if (vehicleSelect && departureKmInput && departureKmField && departureKmMode) {
+        vehicleSelect.addEventListener("change", () => {
+            departureKmEdited = false;
+            fillDepartureKm(true);
+        });
+        departureKmInput.addEventListener("input", () => { departureKmEdited = true; });
+        const syncInitialKm = () => {
+            if (!departureKmEdited) fillDepartureKm(false);
+        };
+        window.addEventListener("load", syncInitialKm);
+        window.addEventListener("pageshow", syncInitialKm);
+        fillDepartureKm(false);
+        document.querySelectorAll("[data-step-km]").forEach((button) => {
+            button.addEventListener("click", () => {
+                if (departureKmInput.disabled) return;
+                const current = Number(departureKmInput.value || 0);
+                departureKmInput.value = Math.max(0, current + Number(button.dataset.stepKm));
+            });
+        });
+    }
+})();
+</script>
+{% endblock %}

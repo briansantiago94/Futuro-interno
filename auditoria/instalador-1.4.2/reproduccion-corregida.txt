@@ -1,0 +1,1 @@
+{"status": "backed_up", "path": "C:\\Users\\ruizb\\AppData\\Local\\Temp\\futuro-upgrade-real-142-k1i3pe07\\datos\\backups\\pre-upgrade\\1.4.0--20261107-150828-397574"}

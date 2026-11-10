@@ -1,0 +1,9 @@
+{
+  "Version": "1.2.1",
+  "Path": "F:\\Futuro interno - Claudio Mejorado\\Futuro interno\\desktop\\release\\Futuro-Construcciones-Setup-1.2.1.exe",
+  "Bytes": 146387540,
+  "SHA256": "2F67501D967E003FE5254D3279934DBFB36E8A1FC57BC2DDC880E5C50A5341D3",
+  "Signature": "NotSigned",
+  "PackagedWorkerTest": "passed",
+  "Migration0046TemporaryDatabase": "passed"
+}

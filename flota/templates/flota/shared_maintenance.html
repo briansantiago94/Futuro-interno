@@ -1,0 +1,10 @@
+{% extends 'flota/base.html' %}
+{% block title %}Restauración de datos compartidos{% endblock %}
+{% block content %}
+<section class="card">
+    <h1>Restauración de datos compartidos</h1>
+    <p>Para restaurar una base compartida, cerrá Futuro Construcciones en todas las cuentas de Windows y pedile al administrador que use el procedimiento de mantenimiento local.</p>
+    <p>Esto evita reemplazar datos mientras otra persona está trabajando. Podés seguir creando respaldos desde Configuración.</p>
+    <a class="button" href="{% url 'database_export' %}">Volver a respaldos</a>
+</section>
+{% endblock %}

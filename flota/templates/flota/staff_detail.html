@@ -1,0 +1,112 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ member.full_name }} | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        {% if request.GET.origen == "asistencia" %}
+            <a class="back-link" href="{% url 'attendance_dashboard' %}{% if request.GET.fecha %}?fecha={{ request.GET.fecha|urlencode }}{% endif %}">Asistencia</a>
+        {% else %}
+            <a class="back-link" href="{% url 'staff_list' %}">Personal</a>
+        {% endif %}
+        <p class="eyebrow">Persona</p>
+        <h1>{{ member.full_name }}</h1>
+        <p class="page-subtitle">{{ page_obj.paginator.count }} día{{ page_obj.paginator.count|pluralize }} con asistencia registrada</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{% url 'staff_edit' member.pk %}">Editar datos</a>
+    </div>
+</header>
+
+<section class="summary-strip" aria-label="Datos de la persona">
+    <div><span>ID fichador</span><strong>{{ member.dni }}</strong></div>
+    <div><span>DNI real</span><strong>{{ member.document_number|default:"—" }}</strong></div>
+    <div><span>Grupo</span><strong>{% if member.group %}<a href="{% url 'staff_group_detail' member.group.pk %}">{{ member.group.name }}</a>{% else %}Sin grupo{% endif %}</strong></div>
+    <div><span>Jornada</span><strong>{{ member.get_work_schedule_display }}</strong>{% if member.weekend_guard %}<small>Guardia 24 hs los sábados y domingos</small>{% endif %}</div>
+    <div><span>Estado</span><strong>{% if member.active %}Activo{% else %}Inactivo{% endif %}</strong>{% if not member.active %}<small>No aparece en la pantalla de asistencia</small>{% endif %}</div>
+    <div class="staff-late-summary"><span>Minutos de tardanza acumulados</span><strong>{{ late_minutes }} min{% if late_minutes >= 60 %} ({{ late_hours }} h {{ late_remainder }} min){% endif %}</strong><small>{% if full_history %}Todo el historial{% else %}Período seleccionado{% endif %} · Se cuentan solo las llegadas fuera de tolerancia.</small></div>
+    {% if member.notes %}<div class="detail-wide"><span>Observación</span><strong>{{ member.notes|linebreaksbr }}</strong></div>{% endif %}
+</section>
+
+<section class="section" aria-labelledby="staff-days-title">
+    <div class="section-title">
+        <h2 id="staff-days-title">Historial de asistencia</h2>
+    </div>
+    <section class="filters" aria-label="Período del historial de asistencia">
+        <form method="get" class="filter-form">
+            {% if request.GET.origen %}<input type="hidden" name="origen" value="{{ request.GET.origen }}">{% endif %}
+            {% if request.GET.fecha %}<input type="hidden" name="fecha" value="{{ request.GET.fecha }}">{% endif %}
+            <label>Desde <input type="date" name="date_from" value="{{ date_from }}"></label>
+            <label>Hasta <input type="date" name="date_to" value="{{ date_to }}"></label>
+            <button class="button" type="submit">Filtrar</button>
+            <a class="button" href="{% url 'staff_detail' member.pk %}{% if clear_query %}?{{ clear_query }}{% endif %}">Limpiar / Ver histórico completo</a>
+        </form>
+        <p class="filter-note">{% if full_history %}Todo el historial registrado.{% else %}El acumulado y los días de asistencia corresponden al rango elegido, incluidas ambas fechas.{% endif %} Las fichadas originales de abajo conservan sus 120 registros más recientes.</p>
+    </section>
+    {% if range_error %}<p class="alert warning" role="alert">{{ range_error }}</p>{% endif %}
+    {% if days %}
+        <div class="table-wrap table-medium table-stack">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Día</th>
+                        <th class="num">Entrada</th>
+                        <th class="num">Salida</th>
+                        <th class="num">Total</th>
+                        <th>Estado</th>
+                        <th>Observación</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for day in days %}
+                        <tr>
+                            <td class="nowrap" data-label="Día"><span>{{ day.work_date|date:"d/m/Y" }} <span class="compact-meta">{{ day.work_date|date:"D" }}</span></span></td>
+                            <td class="num" data-label="Entrada">{{ day.entry_at|date:"H:i"|default:"—" }}</td>
+                            <td class="num" data-label="Salida">{{ day.exit_at|date:"H:i"|default:"—" }}</td>
+                            <td class="num" data-label="Total">{{ day.worked_label }}</td>
+                            <td data-label="Estado"><span><span class="status {% if day.status == 'complete' %}success{% elif day.status == 'unknown_person' %}danger{% else %}warning{% endif %}">{{ day.status_label }}</span></span></td>
+                            <td data-label="Observación"{% if not day.notes %} class="is-empty"{% endif %}>{% if day.notes %}{{ day.notes }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include "flota/_pagination.html" %}
+    {% else %}
+        {% url 'attendance_upload' as upload_url %}
+        {% include "flota/_empty.html" with title="Todavía no hay asistencia" text="Cuando importes un archivo del fichador con el ID de esta persona, sus días aparecen acá." action_url=upload_url action_label="Importar fichadas" %}
+    {% endif %}
+</section>
+
+<section class="section" aria-labelledby="staff-punches-title">
+    <div class="section-title">
+        <h2 id="staff-punches-title">Fichadas originales</h2>
+        {% if punches|length == 120 %}<span class="muted text-sm">Se muestran las 120 más recientes</span>{% endif %}
+    </div>
+    {% if punches %}
+        <div class="table-wrap table-narrow table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha y hora</th>
+                        <th>Tipo</th>
+                        <th>Carga</th>
+                        <th class="num">Línea</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for punch in punches %}
+                        <tr>
+                            <td class="nowrap">{{ punch.punched_at|date:"d/m/Y H:i" }}</td>
+                            <td>{{ punch.type_label }}</td>
+                            <td>{% if punch.source_import %}<a class="text-clip" href="{% url 'attendance_import_detail' punch.source_import.pk %}" title="{{ punch.source_import.original_name }}">{{ punch.source_import.original_name }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+                            <td class="num">{{ punch.source_line|default:"—" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty">No hay fichadas originales para mostrar.</p>
+    {% endif %}
+</section>
+{% endblock %}

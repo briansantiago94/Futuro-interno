@@ -1,0 +1,135 @@
+{% extends "flota/base.html" %}
+{% block title %}Personal | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'staff_list' as staff_list_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Asistencia y personal</p>
+        <h1>Personal</h1>
+        <p class="page-subtitle">{% if query %}{{ staff|length }} resultado{{ staff|length|pluralize }} para “{{ query }}”{% else %}{{ staff|length }} persona{{ staff|length|pluralize }} cargada{{ staff|length|pluralize }}{% endif %}</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{% url 'staff_create' %}">Nuevo personal</a>
+        <div class="secondary-actions"><a class="button" href="{% url 'staff_upload' %}">Importar lista</a></div>
+    </div>
+</header>
+
+{% include "flota/_attendance_tabs.html" with current="personal" %}
+
+<section class="filters">
+    <form method="get" action="{{ staff_list_url }}" class="filter-form" role="search">
+        <label class="grow">Buscar <input type="search" name="q" value="{{ query }}" placeholder="Nombre, ID del fichador, DNI o grupo" autocomplete="off"></label>
+        {% if query %}<div class="filter-actions"><a class="button" href="{{ staff_list_url }}">Limpiar</a></div>{% endif %}
+    </form>
+</section>
+
+{% if unknown_dnis %}
+    <section class="section" aria-labelledby="unknown-dnis-title">
+        <div class="alert warning">
+            <strong class="alert-title" id="unknown-dnis-title">{{ unknown_dnis|length }} ID del fichador sin nombre</strong>
+            <p>Tienen fichadas guardadas pero no están en Personal. Poneles nombre para que su asistencia aparezca en los listados y reportes.</p>
+        </div>
+        <div class="table-wrap table-narrow table-stack">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID fichador</th>
+                        <th class="num">Días con fichadas</th>
+                        <th>Último día</th>
+                        <th class="actions-col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in unknown_dnis %}
+                        <tr>
+                            <td data-label="ID fichador"><strong>{{ item.dni }}</strong></td>
+                            <td class="num" data-label="Días con fichadas">{{ item.days_count }}</td>
+                            <td class="nowrap" data-label="Último día">{{ item.last_day|date:"d/m/Y" }}</td>
+                            <td class="actions-col">
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones del ID {{ item.dni }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        <a class="button small" href="{% url 'staff_create' %}?dni={{ item.dni }}">Poner nombre</a>
+                                        <form method="post" action="{{ staff_list_url }}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_dni">
+                                            <input type="hidden" name="dni" value="{{ item.dni }}">
+                                            <button class="button small danger-outline" type="submit" data-confirm="Se borran todas las fichadas y los días de asistencia del ID {{ item.dni }}. No se puede deshacer." data-confirm-title="¿Eliminar el ID {{ item.dni }}?" data-confirm-label="Eliminar ID">Eliminar ID</button>
+                                        </form>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}
+
+<section class="section" aria-label="Listado de personal">
+    {% if staff %}
+        <div class="table-wrap table-stack">
+            <table data-sort-table>
+                <thead>
+                    <tr>
+                        <th>
+                            <button class="sort-button" type="button" data-sort-key="name" aria-label="Ordenar personal por nombre">
+                                <span>Nombre</span>
+                                <span class="sort-indicator" data-sort-indicator>↕</span>
+                            </button>
+                        </th>
+                        <th class="num">ID fichador</th>
+                        <th class="num">DNI real</th>
+                        <th>Grupo</th>
+                        <th>Jornada</th>
+                        <th>
+                            <button class="sort-button" type="button" data-sort-key="status" data-sort-type="number" aria-label="Ordenar personal por estado">
+                                <span>Estado</span>
+                                <span class="sort-indicator" data-sort-indicator>↕</span>
+                            </button>
+                        </th>
+                        <th class="actions-col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="sortable-body">
+                    {% for member in staff %}
+                        <tr data-sort-name="{{ member.full_name|lower }}" data-sort-status="{% if member.active %}0{% else %}1{% endif %}">
+                            <td class="nowrap" data-label="Nombre"><a href="{% url 'staff_detail' member.pk %}">{{ member.full_name }}</a></td>
+                            <td class="num" data-label="ID fichador">{{ member.dni }}</td>
+                            <td class="num{% if not member.document_number %} is-empty{% endif %}" data-label="DNI real">{{ member.document_number|default:"—" }}</td>
+                            <td class="nowrap" data-label="Grupo">{% if member.group %}<a href="{% url 'staff_group_detail' member.group.pk %}">{{ member.group.name }}</a>{% else %}<span class="muted">Sin grupo</span>{% endif %}</td>
+                            <td class="nowrap" data-label="Jornada"><span>{{ member.get_work_schedule_display }}{% if member.weekend_guard %} <span class="tag" title="Guardia 24 hs los sábados y domingos">Guardia 24 hs</span>{% endif %}</span></td>
+                            <td data-label="Estado"><span><span class="status {% if member.active %}success{% else %}neutral{% endif %}">{% if member.active %}Activo{% else %}Inactivo{% endif %}</span></span></td>
+                            <td class="actions-col">
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ member.full_name }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        <a class="button small" href="{% url 'staff_detail' member.pk %}">Ver asistencia</a>
+                                        <a class="button small" href="{% url 'staff_edit' member.pk %}">Editar</a>
+                                        <form method="post" action="{% url 'staff_toggle_active' member.pk %}">
+                                            {% csrf_token %}
+                                            <button class="button small" type="submit">{% if member.active %}Inactivar{% else %}Activar{% endif %}</button>
+                                        </form>
+                                        <form method="post" action="{{ staff_list_url }}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_dni">
+                                            <input type="hidden" name="dni" value="{{ member.dni }}">
+                                            <button class="button small danger-outline" type="submit" data-confirm="Se borran {{ member.full_name }} (ID {{ member.dni }}) y todas sus fichadas y días de asistencia. No se puede deshacer. Si solo dejó de trabajar, inactivalo: así se conserva su historial." data-confirm-title="¿Eliminar a {{ member.full_name }}?" data-confirm-label="Eliminar">Eliminar</button>
+                                        </form>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% elif query %}
+        {% include "flota/_empty.html" with title="Sin resultados" text="No hay personal que coincida con la búsqueda. Probá con parte del nombre, el ID del fichador o el DNI." action_url=staff_list_url action_label="Limpiar búsqueda" %}
+    {% else %}
+        {% url 'staff_create' as staff_create_url %}
+        {% include "flota/_empty.html" with title="Todavía no hay personal cargado" text="Agregá a cada persona con su ID del fichador o importá la lista completa con “Importar lista”." action_url=staff_create_url action_label="Nuevo personal" action_primary=True %}
+    {% endif %}
+</section>
+{% endblock %}

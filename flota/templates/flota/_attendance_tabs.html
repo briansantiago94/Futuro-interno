@@ -1,0 +1,6 @@
+<nav class="tabs" aria-label="Secciones de asistencia y personal">
+    <a class="tab" href="{% url 'attendance_dashboard' %}"{% if current == "asistencia" %} aria-current="page"{% endif %}>Asistencia</a>
+    <a class="tab" href="{% url 'staff_list' %}"{% if current == "personal" %} aria-current="page"{% endif %}>Personal</a>
+    <a class="tab" href="{% url 'staff_group_list' %}"{% if current == "grupos" %} aria-current="page"{% endif %}>Grupos</a>
+    <a class="tab" href="{% url 'attendance_import_list' %}"{% if current == "cargas" %} aria-current="page"{% endif %}>Cargas</a>
+</nav>

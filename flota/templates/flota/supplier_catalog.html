@@ -1,0 +1,77 @@
+{% extends "flota/base.html" %}
+{% block title %}Proveedores habituales | Futuro Construcciones{% endblock %}
+{% block page_class %} is-narrow{% endblock %}
+{% block content %}
+{% url 'supplier_create_catalog' as create_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Configuración</p>
+        <h1>Proveedores habituales</h1>
+        <p class="page-subtitle">Se sugieren al registrar un ingreso de proveedor. Solo aparecen los activos.</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{{ create_url }}">Nuevo proveedor</a>
+    </div>
+</header>
+
+{% if supplier_suggestions %}
+    <div class="suggestion-panel">
+        <div>
+            <strong>Proveedores frecuentes sin cargar</strong>
+            <small>Aparecen seguido en los ingresos. Agregalos a la lista habitual.</small>
+        </div>
+        <div class="suggestion-list">
+            {% for suggestion in supplier_suggestions %}
+                <form method="post" action="{{ create_url }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="suggested_name" value="{{ suggestion.name }}">
+                    <button class="button small" type="submit">Agregar {{ suggestion.name }} · {{ suggestion.count }} ingreso{{ suggestion.count|pluralize }}</button>
+                </form>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+
+<section class="section" aria-label="Lista de proveedores habituales">
+    {% if suppliers %}
+        <div class="table-wrap table-narrow table-stack">
+            <table data-sort-table>
+                <thead>
+                    <tr>
+                        <th scope="col"><button class="sort-button" type="button" data-sort-key="name">Proveedor <span class="sort-indicator" data-sort-indicator aria-hidden="true">↕</span></button></th>
+                        <th scope="col"><button class="sort-button" type="button" data-sort-key="status" data-sort-type="number">Estado <span class="sort-indicator" data-sort-indicator aria-hidden="true">↕</span></button></th>
+                        <th scope="col" class="actions-col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="sortable-body">
+                    {% for supplier in suppliers %}
+                        <tr data-sort-name="{{ supplier.name|lower }}" data-sort-status="{% if supplier.active %}0{% else %}1{% endif %}">
+                            <td><span class="text-clip" title="{{ supplier.name }}">{{ supplier.name }}</span></td>
+                            <td data-label="Estado">
+                                <form class="status-toggle-form" method="post" action="{% url 'supplier_toggle_active' supplier.pk %}">
+                                    {% csrf_token %}
+                                    <button class="status-toggle {% if supplier.active %}closed{% else %}inactive{% endif %}" type="submit" title="{% if supplier.active %}Cambiar a Inactivo{% else %}Cambiar a Activo{% endif %}" aria-label="Estado de {{ supplier.name }}: {% if supplier.active %}Activo. Cambiar a Inactivo{% else %}Inactivo. Cambiar a Activo{% endif %}">{% if supplier.active %}Activo{% else %}Inactivo{% endif %}</button>
+                                </form>
+                            </td>
+                            <td class="actions-col">
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ supplier.name }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        <a class="button small" href="{% url 'supplier_edit_catalog' supplier.pk %}">Editar</a>
+                                        <form method="post" action="{% url 'supplier_delete_catalog' supplier.pk %}" data-confirm="Se quitará «{{ supplier.name }}» de la lista habitual. Los ingresos ya registrados conservan el nombre." data-confirm-title="¿Eliminar proveedor habitual?" data-confirm-label="Eliminar">
+                                            {% csrf_token %}
+                                            <button class="button small danger-outline" type="submit">Eliminar</button>
+                                        </form>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="Todavía no hay proveedores habituales" text="Cargalos para elegirlos rápido al registrar un ingreso." action_url=create_url action_label="Nuevo proveedor" action_primary=True %}
+    {% endif %}
+</section>
+{% endblock %}

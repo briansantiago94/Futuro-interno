@@ -1,0 +1,131 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ page_title }} | Futuro Construcciones{% endblock %}
+{% block page_class %} is-narrow{% endblock %}
+{% block content %}
+{% url 'database_export' as backup_url %}
+<header class="page-heading">
+    <div class="page-title">
+        {% if mode != "backup" %}<a class="back-link" href="{{ backup_url }}">Respaldo</a>{% endif %}
+        <p class="eyebrow">Configuración</p>
+        <h1>{{ page_title }}</h1>
+        <p class="page-subtitle">{% if mode == "backup" %}Copias de seguridad y limpieza de datos.{% elif mode == "import" %}Reemplazá los datos actuales por los de un archivo de respaldo.{% else %}Volvé los datos al estado del último respaldo guardado.{% endif %}</p>
+    </div>
+</header>
+
+{% if mode == "backup" %}
+    <div class="panel-grid">
+        <section class="card" aria-labelledby="manual-title">
+            <h2 id="manual-title">Respaldo manual</h2>
+            <p>Guardá una copia completa antes de una acción importante.</p>
+            <p class="muted text-sm">{% if backup.exists %}Último respaldo: {{ backup.created_at|date:"d/m/Y H:i" }}.{% else %}Todavía no hay respaldos guardados.{% endif %}</p>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="backup">
+                <button class="button primary" type="submit" data-processing-label="Guardando respaldo…">Guardar respaldo ahora</button>
+            </form>
+            <div class="form-actions">
+                <a class="button" href="{% url 'database_import' %}">Importar un respaldo</a>
+                <a class="button" href="{% url 'database_restore' %}">Restaurar el último</a>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="drive-title">
+            <h2 id="drive-title">Copia automática local</h2>
+            <p>Cada 5 minutos, si hubo cambios, se actualiza una única copia segura dentro de la carpeta <strong>backups</strong>. También se actualiza al cerrar la aplicación.</p>
+            {% if drive_backup.exists %}
+                <p class="cluster">
+                    {% if drive_backup.valid %}<span class="status success">Verificada</span>{% else %}<span class="status danger">Con errores</span>{% endif %}
+                    <span class="muted text-sm">Última copia: {{ drive_backup.created_at|date:"d/m/Y H:i" }}</span>
+                </p>
+                {% if not drive_backup.valid %}
+                    <div class="alert danger" role="alert"><p>La última copia automática no supera la verificación de integridad. Guardá un respaldo manual.</p></div>
+                {% endif %}
+            {% else %}
+                <p class="cluster"><span class="status neutral">Pendiente</span><span class="muted text-sm">Se genera después del próximo cambio o al cerrar la aplicación.</span></p>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="section" aria-labelledby="danger-title">
+        <div class="section-title">
+            <div>
+                <h2 id="danger-title">Borrar datos</h2>
+                <p class="muted text-sm">Antes de borrar se guarda un respaldo automáticamente. Escribí la palabra pedida para habilitar cada acción.</p>
+            </div>
+        </div>
+        <div class="panel-grid">
+            <section class="card" aria-labelledby="clear-history-title">
+                <h3 id="clear-history-title">Limpiar historial operativo</h3>
+                <p>Elimina asistencia, movimientos, peajes, hormigón y accesos externos. Conserva personal, IDs, vehículos, obras y choferes.</p>
+                <form method="post" data-confirm="Se eliminarán asistencia, movimientos, peajes, hormigón y accesos externos." data-confirm-title="¿Limpiar el historial operativo?" data-confirm-label="Borrar historial">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="clear_history">
+                    <label class="field">
+                        <span>Escribí BORRAR para confirmar</span>
+                        <input name="confirmation" required autocomplete="off" spellcheck="false" pattern="BORRAR" title="Escribí BORRAR en mayúsculas">
+                    </label>
+                    <button class="button danger-outline" type="submit">Borrar historial operativo</button>
+                </form>
+            </section>
+            <section class="card" aria-labelledby="clear-all-title">
+                <h3 id="clear-all-title">Borrar todo</h3>
+                <p>Elimina archivos, vehículos, personal, asistencia, obras y choferes. Conserva usuarios y configuración para poder volver a ingresar.</p>
+                <form method="post" data-confirm="Se eliminarán archivos, vehículos, personal, asistencia, obras y choferes. Solo quedan los usuarios y la configuración." data-confirm-title="¿Borrar todos los datos?" data-confirm-label="Borrar todo">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="clear_all">
+                    <label class="field">
+                        <span>Escribí BORRAR TODO para confirmar</span>
+                        <input name="confirmation" required autocomplete="off" spellcheck="false" pattern="BORRAR TODO" title="Escribí BORRAR TODO en mayúsculas">
+                    </label>
+                    <button class="button danger" type="submit">Borrar todos los datos</button>
+                </form>
+            </section>
+        </div>
+    </section>
+{% elif mode == "import" %}
+    <section class="form-panel">
+        <form method="post" enctype="multipart/form-data" class="form-grid" data-confirm="Los datos actuales se reemplazarán por los del archivo. Antes se guarda una copia local y después vas a tener que volver a ingresar." data-confirm-title="¿Importar este respaldo?" data-confirm-label="Importar" data-confirm-tone="danger">
+            {% csrf_token %}
+            <div class="alert warning">
+                <strong class="alert-title">Reemplaza todos los datos</strong>
+                <p>Antes de importar se guarda una copia de la información actual. Al terminar vas a tener que volver a ingresar.</p>
+            </div>
+            <div class="field">
+                <label for="database_file">Archivo de respaldo (.db)</label>
+                <input id="database_file" name="database_file" type="file" accept=".db,.sqlite,.sqlite3" required>
+                <small class="field-help">Un respaldo guardado por Futuro Construcciones (.db, .sqlite o .sqlite3).</small>
+            </div>
+            <div class="form-actions">
+                <button class="button primary" type="submit" data-processing-label="Importando…">Importar respaldo</button>
+                <a class="button" href="{{ backup_url }}">Cancelar</a>
+            </div>
+        </form>
+    </section>
+{% else %}
+    <section class="form-panel">
+        {% if backup.exists %}
+            <div class="detail-grid">
+                <div><span>Respaldo disponible</span><strong>{{ backup.created_at|date:"d/m/Y H:i:s" }}</strong></div>
+                <div><span>Integridad</span><strong>{% if backup.valid %}<span class="status success">Verificada</span>{% else %}<span class="status danger">Con errores</span>{% endif %}</strong></div>
+            </div>
+            {% if backup.valid %}
+                <form method="post" data-confirm="Los datos actuales se reemplazarán por los del respaldo del {{ backup.created_at|date:'d/m/Y H:i' }}. Después vas a tener que volver a ingresar." data-confirm-title="¿Restaurar este respaldo?" data-confirm-label="Restaurar" data-confirm-tone="danger">
+                    {% csrf_token %}
+                    <p class="helper-text">Al restaurar se conserva temporalmente una copia de la base actual.</p>
+                    <div class="form-actions">
+                        <button class="button primary" type="submit" data-processing-label="Restaurando…">Restaurar este respaldo</button>
+                        <a class="button" href="{{ backup_url }}">Cancelar</a>
+                    </div>
+                </form>
+            {% else %}
+                <div class="alert danger" role="alert">
+                    <strong class="alert-title">No se puede restaurar</strong>
+                    <p>El respaldo no supera la verificación de integridad: {{ backup.detail }}</p>
+                </div>
+            {% endif %}
+        {% else %}
+            {% include "flota/_empty.html" with title="Todavía no hay un respaldo" text="Guardá uno desde la pantalla de respaldo para poder restaurarlo después." action_url=backup_url action_label="Ir a Respaldo" %}
+        {% endif %}
+    </section>
+{% endif %}
+{% endblock %}

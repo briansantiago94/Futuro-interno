@@ -1,0 +1,19 @@
+{% extends 'flota/base.html' %}
+{% block title %}Restauración de Emergencia{% endblock %}
+{% block content %}
+<section class="form-panel">
+    <h1>Restauración de Emergencia</h1>
+    <p>Los respaldos se crean automáticamente. Para restaurar, cerrá la aplicación en la otra cuenta de Windows.</p>
+    {% if copies %}
+    <form method="post" action="{% url 'database_restore' %}" class="form-grid" data-confirm="Se reemplazarán los datos actuales por la copia seleccionada." data-confirm-title="¿Restaurar esta copia?" data-confirm-label="Restaurar" data-confirm-tone="danger">
+        {% csrf_token %}
+        <label class="field" for="restore-copy"><span>Copia disponible</span>
+            <select id="restore-copy" name="backup_id" required>
+                {% for copy in copies %}<option value="{{ copy.id }}">{{ copy.label }}</option>{% endfor %}
+            </select>
+        </label>
+        <div class="form-actions"><button class="button primary" type="submit">Restaurar</button></div>
+    </form>
+    {% else %}<p>Todavía no hay copias disponibles.</p>{% endif %}
+</section>
+{% endblock %}

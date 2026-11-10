@@ -1,0 +1,15 @@
+const {spawn}=require('node:child_process');
+const fs=require('node:fs'), os=require('node:os'), path=require('node:path'), crypto=require('node:crypto');
+const root=process.cwd();
+const info=require(path.join(root,'desktop/backend/runtime/build-info.json'));
+if(info.sources!==require(path.join(root,'desktop/scripts/backend-sources')).backendSourcesHash()) throw Error('Motor desactualizado');
+const data=fs.mkdtempSync(path.join(os.tmpdir(),'futuro-packaged-audit-'));
+const exe=path.join(root,'desktop/release/win-unpacked/resources/backend/runtime/futuro-backend/futuro-backend.exe');
+const child=spawn(exe,['--worker'],{windowsHide:true,stdio:['pipe','pipe','pipe'],env:{...process.env,FUTURO_DATA_DIR:data,FUTURO_APP_VERSION:'1.2.0',DJANGO_SETTINGS_MODULE:'porteria.settings',DJANGO_DEBUG:'0',DJANGO_ALLOWED_HOSTS:'app.local',DJANGO_SECRET_KEY:crypto.randomBytes(48).toString('base64url'),PYTHONIOENCODING:'utf-8'}});
+const routes=['/ingresar/','/analisis-ia/','/analisis-ia/chat/iniciar/','/analisis-ia/chat/00000000-0000-0000-0000-000000000001/estado/'];
+let buffer='', count=0, failed=false;
+const timer=setTimeout(()=>{failed=true;child.kill();},180000);
+child.stderr.on('data',()=>{});
+child.stdout.on('data',chunk=>{buffer+=chunk.toString('utf8'); let i;while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i).trim(); buffer=buffer.slice(i+1);if(!line)continue;const m=JSON.parse(line);if(m.type==='ready') routes.forEach((route,index)=>child.stdin.write(JSON.stringify({id:index+1,type:'request',method:'GET',path:route,query:'',headers:{},body:''})+'\n'));else if(m.id){const status=m.ok?m.result.status:null;console.log(routes[m.id-1]+': '+status);if(status!==(m.id===1?200:404))failed=true;if(++count===routes.length)child.stdin.end();}}});
+child.on('error',()=>{failed=true;});
+child.on('close',()=>{clearTimeout(timer);const resolved=fs.realpathSync(data);if(path.dirname(resolved).toLowerCase()!==fs.realpathSync(os.tmpdir()).toLowerCase()||!path.basename(resolved).startsWith('futuro-packaged-audit-'))throw Error('Temporal fuera de alcance');fs.rmSync(resolved,{recursive:true,force:true});console.log('Huella de fuentes: coincide. Prueba: '+(!failed&&count===routes.length?'APROBADA':'FALLIDA'));process.exitCode=failed||count!==routes.length?1:0;});

@@ -1,0 +1,68 @@
+{% extends "flota/base.html" %}
+{% block title %}Movimientos de vehículos | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'history' as clear_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Portería</p>
+        <h1>Movimientos de vehículos</h1>
+        <p class="page-subtitle">{% if period_label %}{{ period_label }}{% else %}Salidas y entradas de los vehículos de la empresa.{% endif %}</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{% url 'departure_create' %}">Registrar salida</a>
+    </div>
+</header>
+
+<nav class="tabs" aria-label="Historiales">
+    <a class="tab" href="{% url 'full_history' %}">Todo</a>
+    <a class="tab" href="{{ clear_url }}" aria-current="page">Flota propia</a>
+    {% if request.app_user.can_open_menus %}<a class="tab" href="{% url 'access_history' %}">Accesos externos</a>{% endif %}
+</nav>
+
+<section class="filters" aria-label="Filtros">
+    <form method="get" class="filter-form">
+        <label>Año
+            <select name="year">
+                <option value="">Todos los años</option>
+                {% for value in years %}<option value="{{ value }}"{% if year == value|stringformat:"s" %} selected{% endif %}>{{ value }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Mes
+            <select name="month">
+                <option value="">Todos los meses</option>
+                {% for value, label in months %}<option value="{{ value }}"{% if month == value|stringformat:"s" %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Vehículo
+            <select name="vehicle">
+                <option value="">Todos los vehículos</option>
+                {% for vehicle in vehicles %}<option value="{{ vehicle.pk }}"{% if selected_vehicle == vehicle.pk|stringformat:"s" %} selected{% endif %}>{{ vehicle.display_name }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Estado
+            <select name="status">
+                <option value="">Todos</option>
+                <option value="open"{% if selected_status == "open" %} selected{% endif %}>Abiertos</option>
+                <option value="closed"{% if selected_status == "closed" %} selected{% endif %}>Finalizados</option>
+                <option value="deleted"{% if selected_status == "deleted" %} selected{% endif %}>Borrados</option>
+            </select>
+        </label>
+        {% if selected_vehicle or selected_status or year or month %}
+            <div class="filter-actions"><a class="button" href="{{ clear_url }}">Limpiar</a></div>
+        {% endif %}
+    </form>
+    <p class="filter-note">
+        {% if month and not year %}<strong>Elegí también el año</strong> para filtrar por mes. {% endif %}
+        {{ page_obj.paginator.count }} movimiento{{ page_obj.paginator.count|pluralize }}.
+    </p>
+</section>
+
+<section class="section" aria-label="Movimientos">
+    {% if selected_vehicle or selected_status or year %}
+        {% include "flota/movement_table.html" with movements=movements empty_title="No hay movimientos con estos filtros" empty_text="Probá con otro período, vehículo o estado." empty_action_url=clear_url empty_action_label="Limpiar filtros" %}
+    {% else %}
+        {% include "flota/movement_table.html" with movements=movements empty_title="Todavía no hay movimientos" empty_text="Las salidas y entradas de los vehículos de la empresa van a aparecer acá." %}
+    {% endif %}
+    {% include "flota/_pagination.html" %}
+</section>
+{% endblock %}

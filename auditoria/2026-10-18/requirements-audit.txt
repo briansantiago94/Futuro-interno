@@ -1,0 +1,7 @@
+Django==5.2.18
+reportlab==5.0.1
+asgiref==3.12.1
+pillow==13.0.0
+sqlparse==0.6.0
+charset-normalizer==3.5.2
+tzdata==2026.5

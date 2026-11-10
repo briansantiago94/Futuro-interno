@@ -1,0 +1,16 @@
+<label class="export-format">Formato
+    <select name="format" data-export-format aria-label="Formato de exportación">
+        <option value="xlsx">Excel (.xlsx)</option>
+        <option value="pdf">PDF</option>
+        <option value="docx">Word (.docx)</option>
+    </select>
+</label>
+{% if submit_export %}
+    <button class="button export-action" type="submit" data-export-link><span data-export-label>Exportar Excel</span></button>
+{% else %}
+    <a class="button export-action" href="{{ export_url }}{% if export_query %}?{{ export_query }}{% endif %}" data-sync-query data-export-link><span data-export-label>Exportar Excel</span></a>
+{% endif %}
+<button class="button" type="button" data-print-report data-print-source="{{ export_url }}" title="Imprimir">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V4h10v4"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v6H7z"/><path d="M17 12h.01"/></svg>
+    <span>Imprimir</span>
+</button>

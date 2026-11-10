@@ -1,0 +1,50 @@
+{% extends "flota/base.html" %}
+{% block title %}Registrar entrada de {{ movement.vehicle.display_name }} | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{% url 'entry_list' %}">Registrar entrada</a>
+        <h1>Entrada de {{ movement.vehicle.display_name }}</h1>
+        <p class="page-subtitle">Completá los datos del regreso para cerrar el viaje.</p>
+    </div>
+</header>
+
+<section class="summary-strip" aria-label="Datos de la salida">
+    <div><span>Salida</span><strong>{{ movement.departure_at|date:"d/m/Y H:i" }}</strong><small>Hace {{ movement.departure_at|timesince }}</small></div>
+    <div><span>Chofer</span><strong>{{ movement.driver_name|linebreaksbr }}</strong></div>
+    <div><span>Destino</span><strong>{{ movement.destination|default:"Sin destino" }}</strong></div>
+    <div><span>KM de salida</span><strong>{% if movement.departure_km is not None %}{{ movement.departure_km|floatformat:"0g" }}{% elif movement.vehicle.tracks_mileage and movement.vehicle.uses_estimated_distance %}Recorrido estimado{% else %}No controla{% endif %}</strong></div>
+</section>
+
+<section class="form-panel">
+    <form method="post" class="form-grid cols-2">
+        {% csrf_token %}
+        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+        {% if form.mileage_warning %}
+            <div class="warning-strong" role="alert">
+                <strong>Revisá el kilometraje</strong>
+                <p>{{ form.mileage_warning }}</p>
+            </div>
+        {% endif %}
+        {{ form.non_field_errors }}
+        {% for field in form.hidden_fields %}{{ field.errors }}{% endfor %}
+        {% for field in form.visible_fields %}
+            <label class="field{% if field.name == 'return_km' %} row-alone{% endif %}">
+                <span>{{ field.label }}</span>
+                {{ field }}
+                {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+                {{ field.errors }}
+            </label>
+        {% endfor %}
+        <div class="form-actions">
+            {% if form.mileage_warning %}
+                <button class="button primary" type="submit" name="confirm_mileage" value="1">Confirmar kilometraje</button>
+                <label class="button" for="id_return_km">Corregir kilometraje</label>
+            {% else %}
+                <button class="button primary" type="submit">Guardar entrada</button>
+            {% endif %}
+            <a class="button" href="{% url 'entry_list' %}" data-dialog-close>Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

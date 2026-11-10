@@ -1,0 +1,13 @@
+{
+  "version": "1.4.3",
+  "instalador": "G:\\Futuro interno - Claudio Mejorado\\Futuro interno\\desktop\\release\\Futuro-Construcciones-Setup-1.4.3.exe",
+  "bytes": 143354854,
+  "sha256": "A2FC4A247654029E6BE8EFF3F3940B72E8A263B831BD574BF9FA35EBAF5F2C96",
+  "arranqueVerificado": true,
+  "actualizacionDesde": "1.4.2",
+  "indiceVerificado": true,
+  "asistenciaPreservada": true,
+  "respaldoPrevioVerificado": true,
+  "pruebasDjango": 286,
+  "datosAislados": true
+}

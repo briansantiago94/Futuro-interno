@@ -1,0 +1,35 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ title }} | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ next_url }}">Volver</a>
+        <p class="eyebrow">Proveedores</p>
+        <h1>{{ title }}</h1>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" class="form-grid cols-2">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        {{ form.non_field_errors }}
+        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+        {% if not form.fields.entered_at %}
+            <p class="form-note span-all">La hora de ingreso se registra sola al guardar.</p>
+        {% endif %}
+        {% for field in form.visible_fields %}
+            <label class="field{% if field.name == 'merchandise' %} span-all{% endif %}">
+                <span>{{ field.label }}</span>
+                {{ field }}
+                {% if field.help_text %}<small class="field-help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% elif field.name == "exited_at" %}<small class="field-help">{% if form.fields.entered_at %}Dejala vacía si el proveedor sigue en la obra.{% else %}Completala solo si ya se retiró. Si no, registrala después desde la lista.{% endif %}</small>{% endif %}
+                {{ field.errors }}
+            </label>
+        {% endfor %}
+        <div class="form-actions">
+            <button class="button primary" type="submit">{{ submit_label }}</button>
+            <a class="button" href="{{ next_url }}" data-dialog-close>Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

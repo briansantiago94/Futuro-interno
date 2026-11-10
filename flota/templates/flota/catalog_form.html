@@ -1,0 +1,49 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ title }} | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'catalog_list' as back_url %}
+{% with is_worksite=form.fields.toll_vehicles %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ back_url }}">Choferes y obras</a>
+        <h1>{{ title }}</h1>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+        <label class="field">
+            <span>{{ form.name.label }}</span>
+            {{ form.name }}
+            <small class="field-help">{% if is_worksite %}Así se ofrece como destino al registrar una salida.{% else %}Nombre y apellido, como se ofrece al registrar una salida.{% endif %}</small>
+            {{ form.name.errors }}
+        </label>
+        {% if is_worksite %}
+            <fieldset class="check-grid">
+                <legend>{{ form.toll_vehicles.label }}</legend>
+                {% if form.toll_vehicles.field.queryset.exists %}
+                    {{ form.toll_vehicles }}
+                {% else %}
+                    <p class="muted">No hay vehículos activos. Cargalos en Configuración › Vehículos.</p>
+                {% endif %}
+                {% if form.toll_vehicles.help_text %}<small id="{{ form.toll_vehicles.auto_id }}_helptext">{{ form.toll_vehicles.help_text }}</small>{% endif %}
+                {{ form.toll_vehicles.errors }}
+            </fieldset>
+        {% endif %}
+        <label class="field checkbox">
+            <span>{% if is_worksite %}Activa{% else %}{{ form.active.label }}{% endif %}</span>
+            {{ form.active }}
+            <small class="field-help">Si {% if is_worksite %}la{% else %}lo{% endif %} desactivás, deja de ofrecerse al registrar salidas.</small>
+            {{ form.active.errors }}
+        </label>
+        <div class="form-actions">
+            <button class="button primary" type="submit">{% if is_worksite %}Guardar obra{% else %}Guardar chofer{% endif %}</button>
+            <a class="button" href="{{ back_url }}" data-dialog-close>Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endwith %}
+{% endblock %}

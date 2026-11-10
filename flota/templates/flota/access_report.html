@@ -1,0 +1,111 @@
+{% extends "flota/base.html" %}
+{% block title %}Accesos externos · {{ period_label }} | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'access_history' as access_history_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Reporte de accesos externos</p>
+        <h1>{{ period_label }}</h1>
+        <p class="page-subtitle">Entradas de vehículos y personas que no son de la flota.</p>
+    </div>
+    <div class="actions">
+        <a class="button" href="{{ access_history_url }}">Ver accesos cargados</a>
+    </div>
+</header>
+
+<nav class="tabs" aria-label="Tipo de reporte">
+    <a class="tab" href="{% url 'reports_dashboard' %}">Vehículos</a>
+    <a class="tab" href="{% url 'reports_dashboard' %}?section=asistencia">Asistencia</a>
+    <a class="tab" href="{% url 'access_report_monthly' %}" aria-current="page">Accesos externos</a>
+</nav>
+
+<section class="filters" aria-label="Período">
+    <form method="get" class="filter-form" action="{% url 'access_report_monthly' %}">
+        <label>
+            Mes
+            <select name="month">
+                <option value="" {% if kind == "yearly" %}selected{% endif %}>Todos los meses</option>
+                {% for value, label in months %}<option value="{{ value }}" {% if kind == "monthly" and value == selected_month %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>
+            Año
+            <select name="year">{% include "flota/_year_options.html" with selected=selected_year %}</select>
+        </label>
+    </form>
+</section>
+
+{% if report.total_entries %}
+<section class="metrics" aria-label="Resumen de {{ period_label }}">
+    <div class="metric info"><span>Entradas</span><strong>{{ report.total_entries }}</strong></div>
+    <div class="metric"><span>Vehículos externos</span><strong>{{ report.vehicle_count }}</strong></div>
+    <div class="metric"><span>Choferes</span><strong>{{ report.driver_count }}</strong></div>
+    <div class="metric"><span>Días con accesos</span><strong>{{ report.days_with_entries }}</strong></div>
+</section>
+
+<div class="panel-grid">
+    <section>
+        <div class="section-title"><h2>Por vehículo externo</h2></div>
+        <div class="table-wrap table-narrow table-stack" data-label="Entradas por vehículo externo">
+            <table>
+                <thead><tr><th scope="col">Vehículo</th><th scope="col" class="num">Entradas</th></tr></thead>
+                <tbody>
+                    {% for vehicle, count in report.vehicles %}
+                        <tr>
+                            <td data-label="Vehículo"><span class="text-clip wide" title="{{ vehicle }}">{{ vehicle }}</span></td>
+                            <td class="num" data-label="Entradas">{{ count }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section>
+        <div class="section-title"><h2>Por chofer</h2></div>
+        <div class="table-wrap table-narrow table-stack" data-label="Entradas por chofer">
+            <table>
+                <thead><tr><th scope="col">Chofer</th><th scope="col" class="num">Entradas</th></tr></thead>
+                <tbody>
+                    {% for driver, count in report.drivers %}
+                        <tr>
+                            <td data-label="Chofer"><span class="text-clip" title="{{ driver }}">{{ driver }}</span></td>
+                            <td class="num" data-label="Entradas">{{ count }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="section">
+    <div class="section-title"><h2>Detalle de entradas</h2></div>
+    <div class="table-wrap table-medium table-stack" data-label="Detalle de entradas">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Entrada</th>
+                    <th scope="col">Chofer</th>
+                    <th scope="col">Vehículo externo</th>
+                    <th scope="col">Observación</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in report.entries %}
+                    <tr>
+                        <td class="nowrap" data-label="Entrada">{{ entry.entered_at|date:"d/m/Y H:i" }}</td>
+                        <td data-label="Chofer"><span class="text-clip" title="{{ entry.driver_name }}">{{ entry.driver_name }}</span></td>
+                        <td data-label="Vehículo externo"><span class="text-clip wide" title="{{ entry.vehicle_text }}">{{ entry.vehicle_text }}</span></td>
+                        <td data-label="Observación"{% if not entry.notes %} class="is-empty"{% endif %}>{% if entry.notes %}<span class="text-clip" title="{{ entry.notes }}">{{ entry.notes }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% else %}
+<section class="section">
+    {% include "flota/_empty.html" with title="Sin accesos en este período" text="No se registraron entradas de vehículos externos. Elegí otro mes o año." action_url=access_history_url action_label="Ver accesos cargados" %}
+</section>
+{% endif %}
+{% endblock %}

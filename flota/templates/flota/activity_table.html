@@ -1,0 +1,125 @@
+{% comment %}Movimientos de la flota y accesos externos juntos. Opcional: empty_title, empty_text, empty_action_url, empty_action_label.{% endcomment %}
+{% if activity_items %}
+    <div class="table-wrap table-wide table-stack" data-label="Movimientos y accesos">
+        <table>
+            <thead>
+                <tr>
+                    <th>Tipo</th>
+                    <th>Fecha y horario</th>
+                    <th>Vehículo</th>
+                    <th>Chofer</th>
+                    <th>Destino</th>
+                    <th class="num">KM</th>
+                    <th>Remitos</th>
+                    <th>Estado</th>
+                    <th class="actions-col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in activity_items %}
+                    <tr{% if item.is_deleted %} class="deleted-row"{% endif %}>
+                        <td data-label="Tipo">
+                            <div>{% if item.kind == "access" %}<span class="status info" title="{{ item.type_label }}">Externo</span>{% else %}<span class="status neutral" title="{{ item.type_label }}">Empresa</span>{% endif %}</div>
+                        </td>
+                        <td data-label="Fecha y horario" class="nowrap">
+                            <div>
+                                {{ item.event_at|date:"d/m/Y" }}
+                                <span class="cell-subtext">
+                                    {% if item.kind == "movement" %}
+                                        {% if item.time_is_uncertain %}
+                                            Uso del día · sin horario exacto
+                                        {% else %}
+                                            {{ item.departure_at|date:"H:i" }} → {% if item.return_at %}{{ item.return_at|date:"H:i" }}{% else %}pendiente{% endif %}
+                                        {% endif %}
+                                    {% else %}
+                                        <span title="Entrada: {{ item.departure_at|date:'d/m/Y H:i' }}{% if item.return_at %} · Salida: {{ item.return_at|date:'d/m/Y H:i' }}{% endif %}">{{ item.departure_at|date:"H:i" }} → {% if item.return_at %}{{ item.return_at|date:"H:i" }}{% else %}pendiente{% endif %}</span>{% if item.created_by_name %} · <span title="Cargado por {{ item.created_by_name }}">{{ item.created_by_name }}</span>{% endif %}
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </td>
+                        {% if item.kind == "access" %}
+                            <td data-label="Vehículo"><strong class="text-clip wide" title="{{ item.vehicle_label }}">{{ item.vehicle_label }}</strong></td>
+                        {% else %}
+                            <td data-label="Vehículo" class="nowrap"><strong>{{ item.vehicle_label }}</strong></td>
+                        {% endif %}
+                        <td data-label="Chofer"><span class="text-clip" title="{{ item.driver_name }}">{{ item.driver_name|linebreaksbr }}</span></td>
+                        <td data-label="Destino">
+                            {% if item.kind != "movement" %}—{% elif item.destination %}<span class="text-clip" title="{{ item.destination }}">{{ item.destination|linebreaksbr }}</span>{% else %}<span class="muted">Sin destino</span>{% endif %}
+                        </td>
+                        <td data-label="KM" class="num">
+                            <div>
+                                {% if item.kind == "access" %}
+                                    —
+                                {% elif item.distance_is_estimated %}
+                                    {% if item.distance_km is not None %}{{ item.distance_km|floatformat:"0g" }} km <span class="compact-meta">· Estimado</span>{% else %}<span class="compact-meta">Sin kilometraje</span>{% endif %}
+                                {% elif item.tracks_mileage or item.departure_km is not None or item.distance_km is not None %}
+                                    {{ item.departure_km|floatformat:"0g"|default:"—" }} → {{ item.return_km|floatformat:"0g"|default:"—" }}
+                                    {% if item.distance_km is not None %}<span class="compact-meta">· {{ item.distance_km|floatformat:"0g" }} km</span>{% endif %}
+                                {% else %}
+                                    <span class="muted">No controla</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td data-label="Remitos">
+                            <div>{% for remittance in item.remittances %}<span class="tag">{{ remittance.number }}</span>{% empty %}—{% endfor %}</div>
+                        </td>
+                        <td data-label="Estado">
+                            <div>
+                                <span class="status {% if item.is_deleted %}deleted{% elif item.is_open %}open{% else %}closed{% endif %}">{{ item.status_label }}</span>
+                                {% if item.is_deleted %}<span class="cell-subtext">{{ item.deleted_at|date:"d/m/Y H:i" }}{% if item.deleted_by_name %} · {{ item.deleted_by_name }}{% endif %}</span>{% endif %}
+                            </div>
+                        </td>
+                        <td class="actions-col">
+                            {% if item.kind == "movement" %}
+                                {% if not item.is_deleted %}
+                                    <details class="row-menu">
+                                        <summary class="action-dot-button" aria-label="Acciones de {{ item.vehicle_label }}">Acciones</summary>
+                                        <div class="row-menu-panel">
+                                            {% if item.is_open %}
+                                                <a class="button small" href="{% url 'entry_close' item.pk %}">Registrar entrada</a>
+                                            {% endif %}
+                                            <a class="button small" href="{% url 'movement_edit' item.pk %}?next={{ request.get_full_path|urlencode }}">Editar</a>
+                                            <a class="button small danger-outline" href="{% url 'movement_delete' item.pk %}?next={{ request.get_full_path|urlencode }}">Eliminar</a>
+                                        </div>
+                                    </details>
+                                {% endif %}
+                            {% elif request.app_user.can_manage_all %}
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ item.vehicle_label|truncatechars:40 }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        {% if item.is_open %}
+                                            <form method="post" action="{% url 'access_close' item.pk %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                <button class="button small" type="submit">Registrar salida</button>
+                                            </form>
+                                        {% endif %}
+                                        <a class="button small" href="{% url 'access_edit' item.pk %}?next={{ request.get_full_path|urlencode }}">Editar</a>
+                                        <form method="post" action="{% url 'access_delete' item.pk %}" data-confirm="Se elimina el acceso de {{ item.vehicle_label|truncatechars:60 }}. Esta acción no se puede deshacer." data-confirm-title="¿Eliminar este acceso externo?" data-confirm-label="Eliminar acceso">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <button class="button small danger-outline" type="submit">Eliminar</button>
+                                        </form>
+                                    </div>
+                                </details>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% if item.notes or item.delete_reason or item.last_edited_by_name %}
+                        <tr class="note-row">
+                            <td colspan="9">
+                                <div class="note-inline">
+                                    {% if item.notes %}<span><strong>Observación:</strong> {{ item.notes }}</span>{% endif %}
+                                    {% if item.delete_reason %}<span><strong>Motivo del borrado:</strong> {{ item.delete_reason }}</span>{% endif %}
+                                    {% if item.last_edited_by_name %}<span><strong>Editado:</strong> {{ item.last_edited_by_name }}{% if item.last_edited_at %} · {{ item.last_edited_at|date:"d/m/Y H:i" }}{% endif %}</span>{% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    {% include "flota/_empty.html" with title=empty_title|default:"No hay movimientos para mostrar" text=empty_text action_url=empty_action_url action_label=empty_action_label %}
+{% endif %}

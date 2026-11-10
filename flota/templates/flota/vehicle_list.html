@@ -1,0 +1,76 @@
+{% extends "flota/base.html" %}
+{% block title %}Vehículos | Futuro Construcciones{% endblock %}
+{% block page_class %} is-narrow{% endblock %}
+{% block content %}
+{% url 'vehicle_create' as create_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Configuración</p>
+        <h1>Vehículos</h1>
+        <p class="page-subtitle">Flota propia{% if vehicles %} · {{ vehicles|length }} vehículo{{ vehicles|length|pluralize }}{% endif %}</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{{ create_url }}">Nuevo vehículo</a>
+    </div>
+</header>
+
+<section class="section">
+    {% if vehicles %}
+        <div class="table-wrap table-medium table-stack">
+            <table data-sort-table>
+                <thead>
+                    <tr>
+                        <th scope="col"><button class="sort-button" type="button" data-sort-key="name">Vehículo <span class="sort-indicator" data-sort-indicator aria-hidden="true">↕</span></button></th>
+                        <th scope="col">Patente / ID</th>
+                        <th scope="col">Control de KM</th>
+                        <th scope="col" class="num"><button class="sort-button" type="button" data-sort-key="km" data-sort-type="number">Último KM <span class="sort-indicator" data-sort-indicator aria-hidden="true">↕</span></button></th>
+                        <th scope="col"><button class="sort-button" type="button" data-sort-key="status" data-sort-type="number">Estado <span class="sort-indicator" data-sort-indicator aria-hidden="true">↕</span></button></th>
+                        <th scope="col" class="actions-col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="sortable-body">
+                    {% for vehicle in vehicles %}
+                        <tr data-sort-name="{{ vehicle.name|lower }}" data-sort-status="{% if vehicle.active %}0{% else %}1{% endif %}" data-sort-km="{% if not vehicle.uses_estimated_distance %}{{ vehicle.current_km|default_if_none:'' }}{% endif %}">
+                            <td><span class="text-clip" title="{{ vehicle.name }}">{{ vehicle.name }}</span></td>
+                            <td data-label="Patente / ID"><div>{% if vehicle.identifier %}<span class="tag">{{ vehicle.identifier }}</span>{% else %}<span class="muted">Sin patente</span>{% endif %}</div></td>
+                            <td data-label="Control de KM">
+                                <form class="status-toggle-form" method="post" action="{% url 'vehicle_cycle_mileage_mode' vehicle.pk %}">
+                                    {% csrf_token %}
+                                    <button class="status-toggle mileage-toggle {% if vehicle.uses_estimated_distance %}estimated{% elif vehicle.tracks_mileage %}closed{% else %}inactive{% endif %}" type="submit" title="{% if vehicle.uses_estimated_distance %}Cambiar a No{% elif vehicle.tracks_mileage %}Cambiar a Estimado{% else %}Cambiar a Sí{% endif %}" aria-label="Control de KM de {{ vehicle.name }}: {% if vehicle.uses_estimated_distance %}Estimado. Cambiar a No{% elif vehicle.tracks_mileage %}Sí. Cambiar a Estimado{% else %}No. Cambiar a Sí{% endif %}">{% if vehicle.uses_estimated_distance %}Estimado{% elif vehicle.tracks_mileage %}Sí{% else %}No{% endif %}</button>
+                                </form>
+                            </td>
+                            <td data-label="Último KM" class="num{% if vehicle.uses_estimated_distance or vehicle.current_km is None %} is-empty{% endif %}">{% if vehicle.uses_estimated_distance or vehicle.current_km is None %}<span class="muted">—</span>{% else %}{{ vehicle.current_km|floatformat:"0g" }}{% endif %}</td>
+                            <td data-label="Estado">
+                                <div class="cluster">
+                                    <form class="status-toggle-form" method="post" action="{% url 'vehicle_toggle_active' vehicle.pk %}">
+                                        {% csrf_token %}
+                                        <button class="status-toggle {% if vehicle.active %}closed{% else %}inactive{% endif %}" type="submit" title="{% if vehicle.active %}Cambiar a Inactivo{% else %}Cambiar a Activo{% endif %}" aria-label="Estado de {{ vehicle.name }}: {% if vehicle.active %}Activo. Cambiar a Inactivo{% else %}Inactivo. Cambiar a Activo{% endif %}">{% if vehicle.active %}Activo{% else %}Inactivo{% endif %}</button>
+                                    </form>
+                                    {% if vehicle.id in open_vehicle_ids %}<span class="status warning">En viaje</span>{% endif %}
+                                </div>
+                            </td>
+                            <td class="actions-col">
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ vehicle.name }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        <a class="button small" href="{% url 'vehicle_edit' vehicle.pk %}">Editar</a>
+                                        <a class="button small" href="{% url 'report_vehicle' vehicle.pk %}">Reporte del mes</a>
+                                        <a class="button small" href="{% url 'history' %}?vehicle={{ vehicle.pk }}">Ver movimientos</a>
+                                        <form method="post" action="{% url 'vehicle_delete' vehicle.pk %}" data-confirm="Solo se puede eliminar si no tiene movimientos. Si ya los tiene, inactivalo: deja de ofrecerse en las salidas y el historial se conserva." data-confirm-title="¿Eliminar {{ vehicle.name }}?" data-confirm-label="Eliminar">
+                                            {% csrf_token %}
+                                            <button class="button small danger-outline" type="submit">Eliminar</button>
+                                        </form>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="helper-text">Tocá «Control de KM» o «Estado» para cambiarlos. Control de KM: <strong>Sí</strong> pide el kilometraje del odómetro, <strong>Estimado</strong> pide el recorrido del viaje y <strong>No</strong> no pide kilometraje.</p>
+    {% else %}
+        {% include "flota/_empty.html" with title="Todavía no hay vehículos" text="Cargá los vehículos de la flota propia para registrar sus salidas y entradas." action_url=create_url action_label="Nuevo vehículo" action_primary=True %}
+    {% endif %}
+</section>
+{% endblock %}

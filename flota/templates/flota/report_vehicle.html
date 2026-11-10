@@ -1,0 +1,87 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ vehicle.display_name }} · {{ period_label }} | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ back_url }}">{% if kind == "yearly" %}Resumen anual{% else %}Resumen mensual{% endif %}</a>
+        <p class="eyebrow">Resumen del vehículo</p>
+        <h1>{{ vehicle.display_name }}</h1>
+        <p class="page-subtitle">{{ period_label }}</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{{ details_url }}">Ver movimientos</a>
+    </div>
+</header>
+
+<section class="metrics" aria-label="Resumen de {{ period_label }}">
+    <div class="metric success"><span>Viajes finalizados</span><strong>{{ stats.finished_count }}</strong></div>
+    <div class="metric{% if stats.open_count %} warning{% endif %}"><span>Viajes abiertos</span><strong>{{ stats.open_count }}</strong>{% if stats.open_count %}<small>Todavía sin entrada</small>{% endif %}</div>
+    <div class="metric"><span>KM recorridos</span><strong>{{ stats.km_total }}</strong><small>En viajes finalizados</small></div>
+    <div class="metric"><span>KM por viaje</span><strong>{{ stats.average_km|floatformat:1 }}</strong><small>Promedio</small></div>
+    <div class="metric"><span>{% if kind == "yearly" %}Meses con uso{% else %}Días con uso{% endif %}</span><strong>{% if kind == "yearly" %}{{ stats.months_with_usage }}{% else %}{{ stats.days_with_usage }}{% endif %}</strong></div>
+</section>
+
+<section class="section">
+    <div class="section-title"><h2>Por obra o destino</h2></div>
+    {% if stats.destinations %}
+        <div class="table-wrap table-narrow table-stack" data-label="Uso por destino">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Obra / destino</th>
+                        <th scope="col" class="num">Viajes finalizados</th>
+                        <th scope="col" class="num">Viajes abiertos</th>
+                        <th scope="col" class="num">KM recorridos</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for destination in stats.destinations %}
+                        <tr>
+                            <td data-label="Obra / destino"><span class="text-clip" title="{{ destination.destination }}">{{ destination.destination }}</span></td>
+                            <td class="num" data-label="Viajes finalizados">{{ destination.finished_count }}</td>
+                            <td class="num" data-label="Viajes abiertos">{{ destination.open_count }}</td>
+                            <td class="num" data-label="KM recorridos">{{ destination.km_total }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="Sin viajes en el período" text="Este vehículo no tiene viajes registrados en el período elegido." %}
+    {% endif %}
+</section>
+
+{% if kind == "yearly" %}
+<section class="section">
+    <div class="section-title"><h2>Detalle mensual</h2></div>
+    {% if breakdown %}
+        <div class="table-wrap table-narrow table-stack" data-label="Detalle mensual">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Mes</th>
+                        <th scope="col" class="num">Viajes finalizados</th>
+                        <th scope="col" class="num">Viajes abiertos</th>
+                        <th scope="col" class="num">KM recorridos</th>
+                        <th scope="col" class="num">KM por viaje</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in breakdown %}
+                        <tr>
+                            <td data-label="Mes">{{ row.label }}</td>
+                            <td class="num" data-label="Viajes finalizados">{{ row.finished_count }}</td>
+                            <td class="num" data-label="Viajes abiertos">{{ row.open_count }}</td>
+                            <td class="num" data-label="KM recorridos">{{ row.km_total }}</td>
+                            <td class="num" data-label="KM por viaje">{{ row.average_km|floatformat:1 }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="Sin uso en el año" text="Este vehículo no tuvo viajes en el año elegido." %}
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}

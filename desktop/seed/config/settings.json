@@ -1,0 +1,40 @@
+{
+  "application_name": "Futuro Construcciones",
+  "database_file": "futuro_construcciones.db",
+  "backup_file": "ultimo_respaldo.db",
+  "automatic_backup_file": "ultimo_respaldo_automatico.db",
+  "drive_backup_file": "respaldo_drive.db",
+  "log_file": "futuro_construcciones.log",
+  "attendance_schedules": {
+    "morning": {
+      "horaSalida": "16:00",
+      "toleranciaEntrada": 10,
+      "horaEntrada": "07:30",
+      "toleranciaSalida": 5
+    },
+    "afternoon": {
+      "horaSalida": "22:00",
+      "toleranciaEntrada": 5,
+      "horaEntrada": "16:00",
+      "toleranciaSalida": 5
+    },
+    "night_0710": {
+      "horaSalida": "07:10",
+      "toleranciaEntrada": 5,
+      "horaEntrada": "22:00",
+      "toleranciaSalida": 5
+    },
+    "night_0720": {
+      "horaSalida": "07:20",
+      "toleranciaEntrada": 5,
+      "horaEntrada": "22:00",
+      "toleranciaSalida": 5
+    },
+    "weekend_guard": {
+      "horaSalida": "06:00",
+      "toleranciaEntrada": 10,
+      "horaEntrada": "06:00",
+      "toleranciaSalida": 5
+    }
+  }
+}

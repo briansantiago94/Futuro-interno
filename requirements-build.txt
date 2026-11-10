@@ -1,0 +1,3 @@
+# Solo para generar el instalador de escritorio (python tareas.py instalador).
+-r requirements-lock.txt
+pyinstaller==6.22.3

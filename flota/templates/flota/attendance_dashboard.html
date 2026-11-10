@@ -1,0 +1,137 @@
+{% extends "flota/base.html" %}
+{% block title %}Asistencia | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'attendance_dashboard' as dashboard_url %}
+{% url 'attendance_upload' as upload_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Asistencia y personal</p>
+        <h1>Asistencia</h1>
+        <p class="page-subtitle">{% if general_view %}Última asistencia de cada persona activa · {{ displayed_people_count }} persona{{ displayed_people_count|pluralize }}{% else %}{{ selected_date|date:"l j \d\e F \d\e Y"|capfirst }} · {{ displayed_people_count }} persona{{ displayed_people_count|pluralize }} con fichadas{% endif %}</p>
+    </div>
+    <div class="actions">
+        <a class="button primary attendance-import-button" href="{{ upload_url }}"><svg class="attendance-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Importar fichadas</a>
+        <div class="secondary-actions"><a class="button" href="{% url 'reports_dashboard' %}?section=asistencia">Reporte</a></div>
+    </div>
+</header>
+
+{% include "flota/_attendance_tabs.html" with current="asistencia" %}
+<section class="attendance-daily-summary" aria-label="Resumen diario de asistencia">
+    <div class="attendance-summary-caption"><strong>Resumen del {{ selected_date|date:"d/m/Y" }}</strong><span>Personal activo · Tardanzas incluidas en presentes</span></div>
+    <div class="attendance-kpis">
+        <div class="attendance-kpi"><span>Total personal</span><strong>{{ daily_summary.total }}</strong><small>personal activo registrado</small></div>
+        <div class="attendance-kpi kpi-present"><span>Presentes</span><strong>{{ daily_summary.present }}</strong><small>con fichadas en esta fecha</small></div>
+        <div class="attendance-kpi kpi-late"><span>Tardanzas</span><strong>{{ daily_summary.late }}</strong><small>según jornada y tolerancia actuales</small></div>
+        <div class="attendance-kpi kpi-missing"><span>Ausencias</span><strong>{{ daily_summary.absent }}</strong><small>sin fichada · pendientes de verificar</small></div>
+    </div>
+    <p class="filter-note">Las personas sin fichada no tienen una ausencia confirmada. Verificá que el archivo incluya toda la jornada.</p>
+</section>
+
+
+<section class="filters">
+    <form method="get" action="{{ dashboard_url }}" class="filter-form">
+        <label>Día <input type="date" name="fecha" value="{% if not general_view %}{{ selected_date|date:'Y-m-d' }}{% endif %}" max="{% now 'Y-m-d' %}"></label>
+        <div class="filter-actions attendance-date-shortcuts">
+            <a class="button small" href="{{ dashboard_url }}?fecha={{ yesterday|date:'Y-m-d' }}"{% if not general_view and selected_date == yesterday %} aria-current="date"{% endif %}>Ayer</a>
+            <a class="button small" href="{{ dashboard_url }}?fecha={{ today|date:'Y-m-d' }}"{% if not general_view and selected_date == today %} aria-current="date"{% endif %}>Hoy</a>
+            {% if not general_view %}
+                <a class="button" href="{{ dashboard_url }}">Ver resumen general</a>
+            {% endif %}
+        </div>
+    </form>
+    <p class="filter-note">{% if general_view %}Sin día elegido se ve la última asistencia registrada de cada persona. Elegí un día para ver quién fichó.{% else %}Se muestran solo las personas que ficharon ese día. Tocá un nombre para ver el detalle.{% endif %}</p>
+</section>
+
+{% if unknown_dnis %}
+    <details class="attendance-secondary-tools">
+        <summary>ID del fichador sin nombre <span>{{ unknown_dnis|length }}{% if unknown_dnis|length == 8 %}+{% endif %}</span></summary>
+        <div class="attendance-secondary-content">
+            <p class="attendance-unknown-row muted">Sus fichadas están guardadas, pero no aparecen en el listado hasta que les pongas nombre.</p>
+            {% for item in unknown_dnis %}
+                <div class="attendance-unknown-row">
+                    <div><strong>ID {{ item.dni }}</strong><span>{{ item.days_count }} día{{ item.days_count|pluralize }} con fichadas · último: {{ item.last_day|date:"d/m/Y" }}</span></div>
+                    <div class="row-actions">
+                        <a class="button small" href="{% url 'staff_create' %}?dni={{ item.dni }}">Poner nombre</a>
+                        <form method="post" action="{{ dashboard_url }}">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_dni">
+                            <input type="hidden" name="dni" value="{{ item.dni }}">
+                            <button class="button small danger-outline" type="submit" data-confirm="Se borran todas las fichadas y los días de asistencia del ID {{ item.dni }}. No se puede deshacer." data-confirm-title="¿Eliminar el ID {{ item.dni }}?" data-confirm-label="Eliminar ID">Eliminar ID</button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+            {% if unknown_dnis|length == 8 %}<p class="attendance-unknown-row"><a href="{% url 'staff_list' %}">Ver todos los ID sin nombre en Personal</a></p>{% endif %}
+        </div>
+    </details>
+{% endif %}
+
+{% if missing_members %}
+<details class="attendance-missing-list">
+    <summary>Sin fichada el {{ selected_date|date:"d/m/Y" }} · {{ daily_summary.absent }} persona{{ daily_summary.absent|pluralize }}</summary>
+    <ul>{% for member in missing_members %}<li><span>{{ member.full_name }}</span><span class="attendance-status-badge attendance-status-missing">Sin fichada</span></li>{% endfor %}</ul>
+</details>
+{% endif %}
+<section class="attendance-roster" aria-label="Personal por grupo">
+    {% for group in attendance_groups %}
+        <section class="attendance-group" aria-labelledby="attendance-group-{{ forloop.counter }}">
+            <header class="attendance-group-heading">
+                <h2 id="attendance-group-{{ forloop.counter }}">{{ group.name }}</h2>
+                <span>{{ group.members|length }}<span class="sr-only"> persona{{ group.members|length|pluralize }}</span></span>
+            </header>
+            <div class="attendance-employee-list">
+                {% for item in group.members %}
+                    {% with day=item.day entry=item.day.entry_at|date:"H:i" exit=item.day.exit_at|date:"H:i" %}
+                    <article class="attendance-employee" data-attendance-employee>
+                        <div class="attendance-employee-main">
+                            <button class="attendance-employee-toggle" type="button" data-attendance-employee-toggle aria-expanded="false" aria-controls="attendance-detail-{{ item.member.pk }}">
+                                <span>{{ item.member.full_name }}</span>
+                                <span class="cell-subtext text-clip" title="{% if day %}{% if general_view %}Última: {{ day.work_date|date:'d/m/Y' }} · {% endif %}{% if entry and exit %}{{ entry }} a {{ exit }}{% elif entry %}Entrada {{ entry }} · sin salida{% elif exit %}Sin entrada · salida {{ exit }}{% else %}Sin horarios{% endif %}{% if not general_view %} · {{ item.evaluation.status }}{% endif %}{% else %}Sin asistencias registradas{% endif %}">{% if day %}{% if general_view %}Última: {{ day.work_date|date:"d/m" }} · {% endif %}{% if entry and exit %}{{ entry }} a {{ exit }}{% elif entry %}Entrada {{ entry }} · sin salida{% elif exit %}Sin entrada · salida {{ exit }}{% else %}Sin horarios{% endif %}{% if not general_view %} · {{ item.evaluation.status }}{% endif %}{% else %}Sin asistencias registradas{% endif %}</span>
+                            </button>
+                            <span class="attendance-status-badge attendance-status-{{ item.badge_kind }}">{{ item.badge_label }}</span>
+                            <details class="row-menu attendance-employee-menu">
+                                <summary class="action-dot-button" aria-label="Acciones de {{ item.member.full_name }}">Acciones</summary>
+                                <div class="row-menu-panel">
+                                    <a class="button small" href="{% url 'staff_detail' item.member.pk %}?origen=asistencia{% if not general_view %}&amp;fecha={{ selected_date|date:'Y-m-d' }}{% endif %}">Ver historial</a>
+                                    <a class="button small" href="{% url 'staff_edit' item.member.pk %}">Editar datos</a>
+                                    {% if item.member.group %}<a class="button small" href="{% url 'staff_group_detail' item.member.group.pk %}">Ver grupo</a>{% endif %}
+                                </div>
+                            </details>
+                        </div>
+                        <div class="attendance-employee-detail" id="attendance-detail-{{ item.member.pk }}" data-attendance-employee-detail aria-hidden="true">
+                            <div class="attendance-employee-detail-inner attendance-last-attendance">
+                                <div>
+                                    <span>{% if general_view %}Última asistencia{% if day %} · {{ day.work_date|date:"l d/m/Y"|capfirst }}{% endif %}{% else %}Asistencia del día{% endif %}</span>
+                                    {% if day %}
+                                        <strong>Entrada: {% if entry %}{{ entry }} hs{% else %}sin fichar{% endif %} · Salida: {% if exit %}{{ exit }} hs{% else %}sin fichar{% endif %}</strong>
+                                        <small>{{ item.evaluation.status }} · Jornada: {{ item.evaluation.schedule_label }}</small>
+                                        {% if item.evaluation.warnings %}
+                                            <div class="attendance-warnings">
+                                                {% for warning in item.evaluation.warnings %}
+                                                    <button type="button" class="attendance-warning attendance-warning-{{ warning.kind }}" data-attendance-tooltip aria-label="{{ warning.message }}. Registrada {{ warning.registered }}, esperada {{ warning.expected }}, diferencia {{ warning.minutes }} minutos."><span aria-hidden="true">!</span><span class="attendance-tooltip" role="tooltip"><strong>{{ warning.message }}</strong><br>Registrada: {{ warning.registered }}<br>Esperada: {{ warning.expected }}<br>Diferencia: {{ warning.minutes }} min</span></button>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    {% else %}
+                                        <strong>Sin asistencias registradas</strong>
+                                        <small>Jornada: {{ item.member.get_work_schedule_display }}</small>
+                                    {% endif %}
+                                </div>
+                                <a href="{% url 'staff_detail' item.member.pk %}?origen=asistencia{% if not general_view %}&amp;fecha={{ selected_date|date:'Y-m-d' }}{% endif %}">Ver historial de asistencia</a>
+                            </div>
+                        </div>
+                    </article>
+                    {% endwith %}
+                {% endfor %}
+            </div>
+        </section>
+    {% empty %}
+        {% if general_view %}
+            {% url 'staff_create' as staff_create_url %}
+            {% include "flota/_empty.html" with title="No hay personal activo" text="Cargá a cada persona con su ID del fichador (o importá la lista desde Personal) para ver su asistencia por grupo." action_url=staff_create_url action_label="Nuevo personal" action_primary=True %}
+        {% else %}
+            {% include "flota/_empty.html" with title="Nadie fichó ese día" text="Elegí otro día o importá el archivo del fichador que incluya esa fecha." action_url=upload_url action_label="Importar fichadas" %}
+        {% endif %}
+    {% endfor %}
+</section>
+{% endblock %}

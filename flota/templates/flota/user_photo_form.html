@@ -1,0 +1,46 @@
+{% extends "flota/base.html" %}
+{% block title %}Mi foto | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'index' as back_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Mi usuario</p>
+        <h1>Mi foto</h1>
+        <p class="page-subtitle">Se muestra en la pantalla de ingreso y en la cabecera.</p>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" enctype="multipart/form-data" class="form-grid">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="profile-preview span-all">
+            {% if request.app_user.photo %}
+                <img class="avatar xlarge" src="{{ request.app_user.photo.url }}" alt="Foto actual">
+            {% else %}
+                <span class="avatar xlarge" aria-hidden="true">{{ request.app_user.initials }}</span>
+            {% endif %}
+            <div>
+                <strong>{{ request.app_user.name }}</strong>
+                <span class="muted">{% if request.app_user.photo %}Foto actual{% else %}Todavía no cargaste una foto{% endif %}</span>
+            </div>
+        </div>
+        <div class="field">
+            <label for="{{ form.photo.auto_id }}">{% if request.app_user.photo %}Nueva foto{% else %}{{ form.photo.label }}{% endif %}</label>
+            <input type="file" name="{{ form.photo.html_name }}" id="{{ form.photo.auto_id }}" accept="{{ form.photo.field.widget.attrs.accept }}"{% if form.photo.errors %} aria-invalid="true" aria-describedby="{{ form.photo.auto_id }}_error"{% endif %}>
+            <small class="field-help">JPG, PNG o WEBP, hasta 4 MB.</small>
+            {% if request.app_user.photo %}
+                <label class="field checkbox">
+                    <span>Quitar la foto actual</span>
+                    <input type="checkbox" name="{{ form.photo.html_name }}-clear" id="{{ form.photo.html_name }}-clear_id">
+                </label>
+            {% endif %}
+            {{ form.photo.errors }}
+        </div>
+        <div class="form-actions">
+            <button class="button primary" type="submit">Guardar foto</button>
+            <a class="button" href="{{ back_url }}" data-dialog-close>Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

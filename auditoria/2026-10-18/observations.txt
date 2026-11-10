@@ -1,0 +1,12 @@
+Creating test database for alias 'default'...
+
+........
+----------------------------------------------------------------------
+Ran 8 tests in 3.101s
+
+OK
+Destroying test database for alias 'default'...
+
+Found 8 test(s).
+System check identified no issues (0 silenced).
+SYNTHETIC_REPORT_QUERIES vehicles=1 queries=3; vehicles=20 queries=41

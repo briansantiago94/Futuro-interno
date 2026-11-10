@@ -1,0 +1,45 @@
+{% extends "flota/base.html" %}
+{% block title %}Importar fichadas | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{% url 'attendance_dashboard' %}">Asistencia</a>
+        <p class="eyebrow">Asistencia y personal</p>
+        <h1>Importar fichadas</h1>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" enctype="multipart/form-data" class="form-grid">
+        {% csrf_token %}
+        <div class="alert info">
+            <strong class="alert-title">Archivo del fichador</strong>
+            <p>Subí el archivo que exporta el reloj. Las fichadas que ya estaban cargadas se ignoran, así que podés volver a subir un archivo sin duplicar datos.</p>
+            <p>Los ID que no estén en Personal quedan como “ID sin nombre” hasta que les pongas nombre.</p>
+        </div>
+        {{ form.non_field_errors }}
+        <label class="field">
+            <span>{{ form.file.label }}</span>
+            {{ form.file }}
+            {% if form.file.help_text %}<small class="field-help" id="{{ form.file.auto_id }}_helptext">{{ form.file.help_text }}</small>{% endif %}
+            {{ form.file.errors }}
+        </label>
+        <label class="field">
+            <span>{{ form.fallback_date.label }}</span>
+            {{ form.fallback_date }}
+            <small class="field-help" id="{{ form.fallback_date.auto_id }}_helptext">{{ form.fallback_date.help_text }}</small>
+            {{ form.fallback_date.errors }}
+        </label>
+        <label class="field">
+            <span>{{ form.notes.label }}</span>
+            {{ form.notes }}
+            <small class="field-help" id="{{ form.notes.auto_id }}_helptext">{{ form.notes.help_text }}</small>
+            {{ form.notes.errors }}
+        </label>
+        <div class="form-actions">
+            <button class="button primary attendance-import-button" type="submit" data-processing-label="Procesando archivo…"><svg class="attendance-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Importar fichadas</button>
+            <a class="button" href="{% url 'attendance_dashboard' %}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,23 @@
+const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path');
+app.setPath('userData',path.join(require('node:os').tmpdir(),'futuro-row-colors-'+Date.now()));
+let win;const timeout=setTimeout(()=>app.exit(1),30000);
+app.whenReady().then(async()=>{
+ win=new BrowserWindow({show:false,width:1300,height:500,webPreferences:{offscreen:true,backgroundThrottling:false,contextIsolation:true,nodeIntegration:false}});
+ await win.loadFile(path.join(__dirname,'vista-prueba.html'));
+ const inspect=()=>win.webContents.executeJavaScript(`(()=>{const color=id=>Array.from(document.querySelectorAll('#'+id+' > td')).map(td=>getComputedStyle(td).backgroundColor);return {row:color('movement'),note:color('note'),deleted:color('deleted')};})()`);
+ const base=await inspect();win.webContents.debugger.attach('1.3');
+ await win.webContents.debugger.sendCommand('DOM.enable');await win.webContents.debugger.sendCommand('CSS.enable');
+ const {root}=await win.webContents.debugger.sendCommand('DOM.getDocument');
+ const query=async selector=>(await win.webContents.debugger.sendCommand('DOM.querySelector',{nodeId:root.nodeId,selector})).nodeId;
+ const movement=await query('#movement');
+ await win.webContents.debugger.sendCommand('CSS.forcePseudoState',{nodeId:movement,forcedPseudoClasses:['hover']});
+ const hover=await inspect();fs.writeFileSync(path.join(__dirname,"diagnostico.json"),JSON.stringify({base,hover},null,2));
+ if(new Set(hover.row).size!==1||hover.row[0]===base.row[0]||hover.note[0]!==base.note[0]||hover.row[0]===hover.note[0])throw Error('Colores de hover inconsistentes');
+ await win.webContents.debugger.sendCommand('CSS.forcePseudoState',{nodeId:movement,forcedPseudoClasses:[]});
+ await win.webContents.executeJavaScript("document.getElementById('action').focus()");const focus=await inspect();
+ if(new Set(focus.row).size!==1||focus.row[0]!==hover.row[0]||focus.note[0]!==base.note[0])throw Error('Foco inconsistente');
+ await win.webContents.debugger.sendCommand('CSS.forcePseudoState',{nodeId:await query('#deleted'),forcedPseudoClasses:['hover']});const deleted=await inspect();
+ if(JSON.stringify(deleted.deleted)!==JSON.stringify(base.deleted))throw Error('Cambió el estado eliminado');
+ fs.writeFileSync(path.join(__dirname,'verificacion.json'),JSON.stringify({base,hover,focus,deleted,passed:true},null,2));
+ clearTimeout(timeout);console.log('Colores verificados en Chromium: fila uniforme, observación estable y borrados preservados.');app.quit();
+}).catch(error=>{fs.writeFileSync(path.join(__dirname,'error.txt'),error.stack);app.exit(1);});

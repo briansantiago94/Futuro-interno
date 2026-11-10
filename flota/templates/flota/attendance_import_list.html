@@ -1,0 +1,74 @@
+{% extends "flota/base.html" %}
+{% block title %}Cargas de asistencia | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'attendance_upload' as upload_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Asistencia y personal</p>
+        <h1>Cargas</h1>
+        <p class="page-subtitle">Archivos del fichador importados. Eliminar una carga no borra la asistencia registrada.</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" href="{{ upload_url }}">Importar fichadas</a>
+    </div>
+</header>
+
+{% include "flota/_attendance_tabs.html" with current="cargas" %}
+
+<section class="section" aria-label="Listado de cargas">
+    {% if imports %}
+        <div class="table-wrap table-stack">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Archivo</th>
+                        <th>Subido</th>
+                        <th>Usuario</th>
+                        <th class="num">Leídas</th>
+                        <th class="num">Nuevas</th>
+                        <th class="num">Ya existentes</th>
+                        <th class="num">Ignoradas</th>
+                        <th class="num">ID sin nombre</th>
+                        <th class="actions-col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in imports %}
+                        <tr>
+                            <td data-label="Archivo">
+                                <div>
+                                    <a class="text-clip" href="{% url 'attendance_import_detail' item.pk %}" title="{{ item.original_name }}">{{ item.original_name }}</a>
+                                    {% if item.notes %}<span class="cell-subtext text-clip" title="{{ item.notes }}">{{ item.notes }}</span>{% endif %}
+                                </div>
+                            </td>
+                            <td class="nowrap" data-label="Subido">{{ item.uploaded_at|date:"d/m/Y H:i" }}</td>
+                            <td class="nowrap" data-label="Usuario">{{ item.imported_by_name|default:"—" }}</td>
+                            <td class="num" data-label="Leídas">{{ item.parsed_punches }}</td>
+                            <td class="num" data-label="Nuevas">{{ item.imported_punches }}</td>
+                            <td class="num" data-label="Ya existentes">{{ item.duplicate_punches }}</td>
+                            <td class="num" data-label="Ignoradas">{{ item.skipped_lines }}</td>
+                            <td class="num" data-label="ID sin nombre">{% if item.unknown_people %}<span><span class="status warning">{{ item.unknown_people }}</span></span>{% else %}0{% endif %}</td>
+                            <td class="actions-col">
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones de la carga {{ item.original_name }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        <a class="button small" href="{% url 'attendance_import_detail' item.pk %}">Ver detalle</a>
+                                        <a class="button small" href="{% url 'attendance_import_edit' item.pk %}">Editar</a>
+                                        <form method="post" action="{% url 'attendance_import_delete' item.pk %}">
+                                            {% csrf_token %}
+                                            <button class="button small danger-outline" type="submit" data-confirm="La carga sale del listado y se borra el archivo guardado. Las fichadas y la asistencia que se importaron con ella se conservan." data-confirm-title="¿Eliminar la carga {{ item.original_name }}?" data-confirm-label="Eliminar carga">Eliminar</button>
+                                        </form>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include "flota/_pagination.html" %}
+    {% else %}
+        {% include "flota/_empty.html" with title="Todavía no hay cargas" text="Importá el archivo del fichador para registrar la asistencia del personal." action_url=upload_url action_label="Importar fichadas" action_primary=True %}
+    {% endif %}
+</section>
+{% endblock %}

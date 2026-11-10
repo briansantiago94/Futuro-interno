@@ -1,0 +1,23 @@
+{% extends "flota/base.html" %}
+{% block title %}Acceso denegado | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Permisos</p>
+        <h1>Acceso denegado</h1>
+    </div>
+</header>
+
+<section class="form-panel">
+    <div class="alert danger" role="alert">
+        <strong class="alert-title">No podés entrar a esta sección</strong>
+        <p data-page-error>Tu usuario no tiene permiso para esta sección. Si lo necesitás, pedíselo a un administrador.</p>
+    </div>
+    <div class="form-actions">
+        <a class="button primary" href="{% url 'index' %}">Ir al inicio</a>
+        <a class="button" href="{% url 'departure_create' %}">Registrar salida</a>
+        <a class="button" href="{% url 'entry_list' %}">Registrar entrada</a>
+        <a class="button ghost" href="{% url 'logout' %}">Cambiar usuario</a>
+    </div>
+</section>
+{% endblock %}

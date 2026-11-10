@@ -1,0 +1,41 @@
+✔ remitos: Enter agrega sin enviar; + abre otra entrada y × elimina (13.0456ms)
+✔ remitos: espacios/comas en teclado, pegado y entrada; máximo diez (1.953ms)
+✔ choferes y destinos: conserva espacios, envía texto pendiente y no duplica al reinicializar (1.7782ms)
+✔ las etiquetas se insertan como texto, sin interpretar HTML (0.7562ms)
+✔ choferes y obras usan el selector compartido y Enter confirma la sugerencia completa (0.8813ms)
+✔ el botón es hermano del cuadro; lista y entrada permanecen dentro del campo (0.7283ms)
+✔ el campo oculto de obra no bloquea el KM automático (3.9883ms)
+✔ varios destinos con peaje solicitan una sola carga y quitar todos la limpia (9.0505ms)
+✔ actualiza al minuto y conserva singular/plural (2.379ms)
+✔ horas, días y zona horaria se calculan por instante (0.7345ms)
+✔ fechas futuras o inválidas no muestran valores negativos (0.7563ms)
+✔ recupera el tiempo al volver a una pestaña en segundo plano (1.4204ms)
+✔ impresión carga en sesión aislada y conserva A4 horizontal (2.9756ms)
+✔ bloquea red, archivos, subrecursos y documentos de otras ventanas (0.5302ms)
+✔ cancelación y fallos cierran la ventana y revocan el documento (1.7743ms)
+✔ rechaza documentos vacíos o demasiado grandes antes de abrir ventanas (1.6244ms)
+✔ dos impresiones simultáneas mantienen sus permisos separados (0.3974ms)
+✔ una navegación recibe el documento que completa la redirección (5.0484ms)
+✔ un fetch de app.js recibe el destino sin script (0.6801ms)
+✔ Sec-Fetch-Mode, si llega, decide antes que X-Requested-With (0.6615ms)
+✔ los GET y las respuestas sin redirección pasan sin cambios (0.9371ms)
+✔ app.js marca sus fetch y reconoce la cabecera y el meta de main.js (0.5127ms)
+✔ Garita y Santiago comparten datos y conservan perfiles de sesión distintos (7.8688ms)
+✔ los cambios externos muestran un aviso y nunca recargan ni alteran el formulario (1.8736ms)
+✔ NSIS mantiene identidad, instala para todos y conserva instalaciones anteriores por usuario (0.5775ms)
+✔ todos inician cerrados; un clic abre y otro clic cierra (1.9391ms)
+✔ abrir un módulo cierra el anterior (1.287ms)
+✔ un clic fuera o en un enlace cierra todos (0.5762ms)
+✔ el contenido del módulo no cierra; salir con el mouse tampoco (1.3282ms)
+✔ préférence persistée avant DOMContentLoaded et libellés corrects (2.5452ms)
+✔ système sans préférence; stockage indisponible ne bloque pas le bouton (1.4325ms)
+✔ héritage iframe et propagation immédiate (1.3706ms)
+✔ synchronisation entre fenêtres après changement de préférence (0.6889ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 177.8451

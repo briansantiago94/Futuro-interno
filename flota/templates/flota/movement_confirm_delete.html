@@ -1,0 +1,42 @@
+{% extends "flota/base.html" %}
+{% block title %}Eliminar movimiento | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ next_url }}">Volver</a>
+        <h1>¿Eliminar este movimiento?</h1>
+        <p class="page-subtitle">{{ movement.vehicle.display_name }} · salida del {% if movement.time_is_uncertain %}{{ movement.departure_at|date:"d/m/Y" }}{% else %}{{ movement.departure_at|date:"d/m/Y H:i" }}{% endif %}</p>
+    </div>
+</header>
+
+<section class="form-panel">
+    <div class="alert warning" role="status">
+        <strong class="alert-title">Queda marcado como borrado</strong>
+        <p>No desaparece del registro: se muestra en rojo en el historial, deja de contar en los reportes y los administradores lo revisan desde Notificaciones, donde pueden restaurarlo.</p>
+    </div>
+
+    <div class="detail-grid">
+        <div><span>Vehículo</span><strong>{{ movement.vehicle.display_name }}</strong></div>
+        <div><span>Chofer</span><strong>{{ movement.driver_name|linebreaksbr }}</strong></div>
+        <div><span>Destino</span><strong>{{ movement.destination|default:"Sin destino" }}</strong></div>
+        <div><span>Salida</span><strong>{% if movement.time_is_uncertain %}{{ movement.departure_at|date:"d/m/Y" }}{% else %}{{ movement.departure_at|date:"d/m/Y H:i" }}{% endif %}</strong></div>
+        <div><span>Entrada</span><strong>{% if movement.time_is_uncertain %}Uso del día{% else %}{{ movement.return_at|date:"d/m/Y H:i"|default:"Viaje abierto" }}{% endif %}</strong></div>
+    </div>
+
+    <hr>
+
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <label class="field">
+            <span>Motivo</span>
+            <textarea name="delete_reason" rows="3" placeholder="Por ejemplo: salida cargada dos veces"></textarea>
+            <small class="field-help">Opcional. Ayuda a quien revise el borrado.</small>
+        </label>
+        <div class="form-actions">
+            <button class="button danger" type="submit">Eliminar movimiento</button>
+            <a class="button" href="{{ next_url }}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

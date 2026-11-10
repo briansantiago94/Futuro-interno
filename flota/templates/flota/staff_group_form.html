@@ -1,0 +1,31 @@
+{% extends "flota/base.html" %}
+{% block title %}{{ title }} | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{% url 'staff_group_list' %}">Grupos</a>
+        <p class="eyebrow">Asistencia y personal</p>
+        <h1>{{ title }}</h1>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form %}
+            <label class="field{% if field.field.widget.input_type == 'checkbox' %} checkbox{% endif %}">
+                <span>{{ field.label }}</span>
+                {{ field }}
+                {% if field.help_text %}<small class="field-help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+                {{ field.errors }}
+            </label>
+        {% endfor %}
+        <p class="form-note">Las personas se asignan al grupo desde su ficha en Personal.</p>
+        <div class="form-actions">
+            <button class="button primary" type="submit">{% if form.instance.pk %}Guardar cambios{% else %}Guardar grupo{% endif %}</button>
+            <a class="button" href="{% url 'staff_group_list' %}" data-dialog-close>Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

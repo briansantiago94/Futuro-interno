@@ -1,0 +1,2 @@
+0046_movement_multiple_names: registros y remitos preservados
+0045_operation_json_response: registros y remitos preservados

@@ -1,0 +1,141 @@
+{% load static tz %}{% get_current_timezone as TIME_ZONE %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>{% block title %}Futuro Construcciones{% endblock %}</title>
+    <link rel="icon" href="{% static 'flota/brand-logo.png' %}">
+    <script src="{% static 'flota/theme.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=1.4.4">
+</head>
+<body data-page="{{ request.resolver_match.url_name }}" data-time-zone="{{ TIME_ZONE }}" data-server-time="{% now 'U' %}">
+    {% include "flota/_desktop_titlebar.html" %}
+    <a class="skip-link" href="#main-content">Ir al contenido</a>
+    <header class="app-header" data-app-header>
+        <div class="topbar">
+            <button class="header-icon nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav" data-nav-toggle>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                <span class="sr-only">Menú</span>
+            </button>
+            <a class="brand" href="{% url 'index' %}">
+                <span class="brand-mark" aria-hidden="true"><img class="brand-logo-image" src="{% static 'flota/brand-logo.png' %}" alt=""></span>
+                <span class="brand-name">Futuro Construcciones</span>
+            </a>
+            <div class="live-clock" data-live-clock>
+                <span class="live-clock-date" data-clock-date></span>
+                <time class="live-clock-time" data-clock-time>--:--:--</time>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="header-icon theme-toggle" data-theme-toggle aria-label="Cambiar a modo oscuro" title="Cambiar tema" aria-pressed="false">
+                    <svg class="icon-moon" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"/></svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+                </button>
+                {% if request.app_user.can_open_menus %}
+                    {% with unread=request.app_user.unread_notification_count %}
+                    <a class="header-icon" href="{% url 'notifications' %}" aria-label="Notificaciones{% if unread %}: {{ unread }} sin leer{% endif %}" title="Notificaciones">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 5.5 2.5 7 2.5 7H4s2.5-1.5 2.5-7Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
+                        {% if unread %}<span class="count-badge" aria-hidden="true">{{ unread }}</span>{% endif %}
+                    </a>
+                    {% endwith %}
+                    <details class="header-menu settings-menu" data-hide-if-empty>
+                        <summary class="header-icon" aria-label="Configuración" title="Configuración">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 3-.6 2.3-1.6.9L5 5.6 2.5 10l1.7 1.7v1.8L2.5 15 5 19.4l2.3-.6 1.6.9.6 2.3h5l.6-2.3 1.6-.9 2.3.6 2.5-4.4-1.7-1.5v-1.8l1.7-1.7L19 5.6l-2.3.6-1.6-.9L14.5 3z"/><circle cx="12" cy="12.5" r="3.2"/></svg>
+                        </summary>
+                        <div class="menu-panel">
+                            <p class="menu-heading">Configuración</p>
+                            <a href="{% url 'vehicle_list' %}">Vehículos</a>
+                            <a href="{% url 'catalog_list' %}" data-nav-match="/choferes/ /obras/">Choferes y obras</a>
+                            <a href="{% url 'supplier_catalog' %}">Proveedores habituales</a>
+                            <a href="{% url 'user_list' %}">Usuarios</a>
+                            <a href="{% url 'spreadsheet_list' %}">Archivos</a>
+                            <a href="{% url 'database_export' %}" data-nav-match="/configuracion/importar-base/ /configuracion/restaurar-respaldo/">Restauración de Emergencia</a>
+                        </div>
+                    </details>
+                {% endif %}
+                <details class="header-menu user-menu">
+                    <summary class="user-trigger" aria-label="Usuario: {{ request.app_user.display_name|default:'Usuario' }}">
+                        {% if request.app_user.photo %}
+                            <img class="avatar small" src="{{ request.app_user.photo.url }}" alt="">
+                        {% else %}
+                            <span class="avatar small" aria-hidden="true">{{ request.app_user.initials|default:"U" }}</span>
+                        {% endif %}
+                        <span class="user-name">{{ request.app_user.display_name|default:"Usuario" }}</span>
+                    </summary>
+                    <div class="menu-panel">
+                        <p class="menu-heading">{{ request.app_user.display_name|default:"Usuario" }}</p>
+                        {% if request.app_user.can_open_menus %}
+                            <a href="{% url 'user_photo_change' %}">Mi foto</a>
+                            <a href="{% url 'password_change' %}">Mi contraseña</a>
+                        {% endif %}
+                        <a href="{% url 'logout' %}">Cambiar usuario</a>
+                    </div>
+                </details>
+            </div>
+        </div>
+        <nav class="nav" id="main-nav" aria-label="Navegación principal" data-nav>
+            <a class="nav-link nav-home" href="{% url 'index' %}" aria-label="Inicio"><svg class="rail-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg><span>Inicio</span></a>
+            <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
+                <summary class="module-heading" id="nav-porteria"><svg class="module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7h12v10H3z M15 10h4l2 3v4h-6 M6 17a2 2 0 1 0 0 .1 M18 17a2 2 0 1 0 0 .1"/></svg><span>Flota<span class="module-description">Salidas, entradas y peajes</span></span></summary>
+                <div class="module-links">
+                    <a class="nav-link" href="{% url 'departure_create' %}">Registrar salida</a>
+                    <a class="nav-link" href="{% url 'entry_list' %}">Registrar entrada</a>
+                    <a class="nav-link" href="{% url 'full_history' %}" data-nav-match="/historial/ /movimientos/">Historial de movimientos</a>
+                    {% if request.app_user.can_open_menus %}
+                    <a class="nav-link" href="{% url 'toll_dashboard' %}">Peajes y cargas</a>
+                    <a class="nav-link" id="nav-reportes" href="{% url 'reports_dashboard' %}">Reportes de vehículos</a>
+                    {% endif %}
+                </div>
+            </details>
+            {% if request.app_user.can_open_menus %}
+            <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
+                <summary class="module-heading" id="nav-obras"><svg class="module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 21V8l9-5 9 5v13 M9 21v-8h6v8"/></svg><span>Recepción<span class="module-description">Visitas y entregas de materiales</span></span></summary>
+                <div class="module-links">
+                    <a class="nav-link" href="{% url 'access_history' %}">Accesos externos</a>
+                    <a class="nav-link" href="{% url 'concrete_dashboard' %}">Entregas de hormigón</a>
+                    <a class="nav-link" href="{% url 'supplier_dashboard' %}">Entregas de proveedores</a>
+                    <a class="nav-link" href="{% url 'access_report_monthly' %}">Reporte mensual de accesos</a>
+                    <a class="nav-link" href="{% url 'access_report_yearly' %}">Reporte anual de accesos</a>
+                </div>
+            </details>
+            <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
+                <summary class="module-heading" id="nav-personal"><svg class="module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M20 8v6 M17 11h6"/></svg><span>Personal<span class="module-description">Asistencia y horas trabajadas</span></span></summary>
+                <div class="module-links">
+                    <a class="nav-link" href="{% url 'attendance_dashboard' %}">Control de asistencia</a>
+                    <a class="nav-link" href="{% url 'reports_dashboard' %}?section=asistencia">Reportes de asistencia</a>
+                </div>
+            </details>
+            <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
+                <summary class="module-heading" id="nav-configuracion"><svg class="module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16 M4 17h16 M8 4v6 M16 14v6"/></svg><span>Administración<span class="module-description">Catálogos y configuración</span></span></summary>
+                <div class="module-links">
+                    <a class="nav-link" href="{% url 'vehicle_list' %}">Catálogo de vehículos</a>
+                    <a class="nav-link" href="{% url 'catalog_list' %}" data-nav-match="/choferes/ /obras/">Choferes y obras</a>
+                    <a class="nav-link" href="{% url 'supplier_catalog' %}">Proveedores habituales</a>
+                    <a class="nav-link" href="{% url 'user_list' %}">Usuarios y permisos</a>
+                    <a class="nav-link" href="{% url 'spreadsheet_list' %}">Planillas e importaciones</a>
+                    <a class="nav-link" href="{% url 'database_export' %}" data-nav-match="/configuracion/importar-base/ /configuracion/restaurar-respaldo/">Restauración de Emergencia</a>
+                </div>
+            </details>
+            {% endif %}
+        </nav>
+    </header>
+
+    {% include "flota/_messages.html" %}
+    <div class="update-indicator" role="status" aria-live="polite" hidden><span class="loading-spinner" aria-hidden="true"></span><span>Actualizando…</span></div>
+    <main class="page{% block page_class %}{% endblock %}" id="main-content" tabindex="-1">
+        {% block content %}{% endblock %}
+    </main>
+    <div class="sr-only" aria-live="polite" data-live-announcer></div>
+    <script src="{% static 'flota/quick-entry.js' %}"></script>
+    <script src="{% static 'flota/controls.js' %}"></script>
+    {{ permission_routes|json_script:"user-permission-routes" }}
+    <script src="{% static 'flota/permissions.js' %}"></script>
+    <script src="{% static 'flota/app.js' %}?v=1.4.4"></script>
+    <script src="{% static 'flota/full-history.js' %}"></script>
+    <script src="{% static 'flota/desktop-shell.js' %}"></script>
+    <script src="{% static 'flota/keyboard.js' %}"></script>
+    <script src="{% static 'flota/exports.js' %}"></script>
+    <script src="{% static 'flota/datepicker.js' %}"></script>
+</body>
+</html>
