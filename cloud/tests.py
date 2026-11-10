@@ -61,6 +61,27 @@ class CloudAuthTests(TestCase):
     def test_login_requires_csrf(self):
         self.assertEqual(self.client.post('/api/auth/login', {'username':'Garita'}).status_code, 403)
 
+    def test_login_picker_shows_only_enabled_password_accounts(self):
+        AppUser.objects.create(name='Sin acceso', active=False, requires_password=True)
+        AppUser.objects.create(name='Sin clave', active=True, requires_password=False)
+        response = self.client.get('/ingresar/')
+        self.assertContains(response, 'type="radio" name="username" value="Garita" required')
+        self.assertNotContains(response, 'value="Sin acceso"')
+        self.assertNotContains(response, 'value="Sin clave"')
+        self.assertNotContains(response, ' checked')
+        self.assertNotContains(response, self.user.password_hash)
+        self.assertIn('no-store', response['Cache-Control'])
+
+    def test_login_picker_preserves_choice_after_wrong_password(self):
+        response = self.client.post('/ingresar/', {'username': 'Garita', 'password': 'wrong',
+            'csrfmiddlewaretoken': self.token()})
+        self.assertEqual(response.status_code, 401)
+        self.assertContains(response, 'value="Garita" required checked', status_code=401)
+        self.assertNotContains(response, 'value="wrong"', status_code=401)
+        response = self.client.post('/ingresar/', {'username': 'Garita',
+            'password': 'Test-only-secret-2847', 'csrfmiddlewaretoken': self.token()})
+        self.assertRedirects(response, '/')
+
     def test_uninitialized_database_refuses_legacy_seed_passwords(self):
         Provision.objects.all().delete()
         self.assertEqual(self.login().status_code, 503)
