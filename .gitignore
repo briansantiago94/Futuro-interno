@@ -31,3 +31,9 @@ desktop/backend/runtime
 
 # Carpetas pesadas fuera de la sincronización de iCloud (el nombre de siempre es un enlace)
 *.nosync
+
+# Secretos de despliegue
+.env
+.env.*
+!.env.example
+.vercel/

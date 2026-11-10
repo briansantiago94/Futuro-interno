@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "django",
+  "buildCommand": "python manage_cloud.py collectstatic --noinput",
+  "functions": {
+    "porteria/wsgi_cloud.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{desktop/**,auditoria/**,.claude/**,**/test_*.py,**/tests/**,**/__pycache__/**,**/*.db,**/*.sqlite3,backups/**,config/**,logs/**,media/**,.env*}"
+    }
+  }
+}

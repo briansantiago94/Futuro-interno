@@ -1,4 +1,5 @@
 import logging
+from django.conf import settings
 import os
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
@@ -9,6 +10,10 @@ from .paths import load_local_settings, logs_dir
 def get_logger():
     logger = logging.getLogger("futuro_construcciones")
     if logger.handlers:
+        return logger
+    if getattr(settings, "CLOUD_MODE", False):
+        logger.addHandler(logging.StreamHandler())
+        logger.setLevel(logging.INFO)
         return logger
     config = load_local_settings()
     handler = RotatingFileHandler(

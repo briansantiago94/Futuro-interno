@@ -25,6 +25,13 @@ class StrictWorkerRaceTests(TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             prepare_data(root, PROJECT / 'desktop/seed', profiles=[])
+            # Una copia Git limpia no incluye la semilla binaria ignorada.
+            # Crear el esquema de la prueba sin depender de archivos externos.
+            setup_env = {**os.environ, 'FUTURO_DATA_DIR': temp,
+                         'DJANGO_SETTINGS_MODULE': 'porteria.settings',
+                         'DJANGO_SECRET_KEY': (root / 'config/secret_key').read_text().strip()}
+            subprocess.run([sys.executable, str(PROJECT / 'manage.py'), 'migrate', '--noinput'],
+                           env=setup_env, cwd=PROJECT, check=True, capture_output=True)
             (root / '.app-version').write_text('1.3.0')
             legacy = root / 'backups/legacy'
             legacy.mkdir(parents=True)

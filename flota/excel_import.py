@@ -215,7 +215,7 @@ def parse_archive(archive, aliases=None, imported_keys=None):
         )
 
     try:
-        with zipfile.ZipFile(archive.file.path) as workbook:
+        with archive.file.open('rb') as source, zipfile.ZipFile(source) as workbook:
             shared_strings = read_shared_strings(workbook)
             rows = []
             for sheet_name, sheet_path in workbook_sheets(workbook):

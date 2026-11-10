@@ -2,6 +2,7 @@
 import json
 from datetime import datetime, timedelta
 
+from django.conf import settings
 from django.utils import timezone
 
 from .services.paths import settings_file
@@ -18,7 +19,8 @@ DEFAULT_SCHEDULES = {
 
 def schedules():
     try:
-        data = json.loads(settings_file().read_text(encoding="utf-8-sig"))
+        from .services.paths import load_local_settings
+        data = load_local_settings() if getattr(settings, "CLOUD_MODE", False) else json.loads(settings_file().read_text(encoding="utf-8-sig"))
         configured = data.get("attendance_schedules", {})
     except (OSError, json.JSONDecodeError):
         configured = {}
