@@ -431,6 +431,9 @@ def user_create(request):
     if request.method == "POST" and form.is_valid():
         user = form.save()
         messages.success(request, f"Usuario {user.name} creado.")
+        if getattr(settings, 'CLOUD_MODE', False):
+            from cloud.security import audit_user_change
+            audit_user_change(request, user)
         return redirect("user_list")
     return render(request, "flota/user_form.html", {"form": form, "title": "Nuevo usuario"})
 
@@ -450,6 +453,9 @@ def user_edit(request, pk):
         if user.pk == current_user.pk:
             request.app_user = user
         messages.success(request, f"Usuario {user.name} actualizado.")
+        if getattr(settings, 'CLOUD_MODE', False):
+            from cloud.security import audit_user_change
+            audit_user_change(request, user)
         return redirect("user_list")
     return render(
         request,
@@ -461,6 +467,8 @@ def user_edit(request, pk):
 @require_full_access
 def user_toggle_password_required(request, pk):
     user = get_object_or_404(AppUser, pk=pk)
+    if getattr(settings, 'CLOUD_MODE', False) and user.name.casefold() == 'santiago':
+        return HttpResponseBadRequest('Santiago debe conservar una contraseña de acceso.')
     if request.method == "POST":
         if user.requires_password:
             user.requires_password = False
@@ -474,6 +482,9 @@ def user_toggle_password_required(request, pk):
             messages.error(request, f"Primero cargá una contraseña para {user.name}.")
         if user.pk == current_app_user(request).pk:
             request.app_user = user
+        if getattr(settings, 'CLOUD_MODE', False):
+            from cloud.security import audit_user_change
+            audit_user_change(request, user)
     return redirect("user_list")
 
 

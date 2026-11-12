@@ -1,2 +1,0 @@
-Error: Colores de hover inconsistentes
-    at F:\Futuro interno - Claudio Mejorado\Futuro interno\auditoria\colores-filas-2026-11-05\verificar.cjs:15:127

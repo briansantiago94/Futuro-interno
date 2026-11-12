@@ -67,6 +67,7 @@ def export_sqlite():
                 editor.create_model(MigrationRecorder.Migration)
             target.disable_constraint_checking()
             with target.cursor() as output, connection.cursor() as source:
+                output.execute('BEGIN')
                 for model in apps.get_models(include_auto_created=True):
                     table = model._meta.db_table
                     columns = [field.column for field in model._meta.local_concrete_fields]
@@ -81,6 +82,7 @@ def export_sqlite():
                 migrations = MigrationRecorder(connection).migration_qs.values_list('app', 'name', 'applied')
                 output.executemany('INSERT INTO django_migrations (app, name, applied) VALUES (%s, %s, %s)',
                                    [(app, name, sqlite_value(applied)) for app, name, applied in migrations])
+                output.execute('COMMIT')
         target.check_constraints()
         target.close()
         with closing(sqlite3.connect(path)) as check:
@@ -186,6 +188,8 @@ def import_records(path):
                     counts[table] = counts.get(table, 0) + 1
         if not counts:
             raise ValueError('El archivo no contiene registros.')
+        from .security import restore_santiago_admin
+        restore_santiago_admin()
         connection.check_constraints()
         with connection.cursor() as cursor:
             for sql in connection.ops.sequence_reset_sql(no_style(), data_models()):

@@ -13,7 +13,7 @@
 (() => {
     const doc = document;
     const isTop = window.self === window.top;
-    const compactNav = window.matchMedia("(max-width: 1023px)");
+    const compactNav = window.matchMedia("(max-width: 980px)");
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let sequence = 0;
 

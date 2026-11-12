@@ -1,6 +1,0 @@
-test_two_stale_forms_allow_exactly_one_write_and_backup_committed_state (flota.test_strict_workers.StrictWorkerRaceTests.test_two_stale_forms_allow_exactly_one_write_and_backup_committed_state) ... ok
-
-----------------------------------------------------------------------
-Ran 1 test in 3.300s
-
-OK

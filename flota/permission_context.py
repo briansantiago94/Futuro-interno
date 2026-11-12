@@ -6,6 +6,9 @@ from django.conf import settings
 def user_permissions(request):
     user = current_app_user(request)
     flags = {'cloud_backup_admin': getattr(settings, 'CLOUD_MODE', False) and is_emergency_restore_internal_user(user)}
+    if getattr(settings, 'CLOUD_MODE', False):
+        from cloud.security import has_active_admin_session
+        flags.update(cloud_user_admin=True, google_admin_verified=bool(user and has_active_admin_session(request)))
     if not user or user.permissions is None:
         return {**flags, 'permission_routes': None}
     from .urls import urlpatterns

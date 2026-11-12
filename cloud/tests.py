@@ -289,7 +289,8 @@ class CloudAuthTests(TestCase):
         self.login()
         response=self.client.get('/usuarios/')
         self.assertEqual(response.status_code,200)
-        self.assertContains(response,'Crear usuario')
+        self.assertContains(response,'Lista de usuarios')
+        self.assertContains(response,'Verificar con Google')
 
     def test_bootstrap_sets_requested_hashes_once(self):
         Provision.objects.all().delete()

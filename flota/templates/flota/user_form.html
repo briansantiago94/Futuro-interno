@@ -10,6 +10,7 @@
 </header>
 
 <section class="form-panel">
+    {% if cloud_user_admin and not google_admin_verified %}<p class="alert warning">Antes de guardar, verificá tu identidad. <a href="{% url 'cloud_google_recovery' %}?next=/usuarios/" target="_top">Verificar con Google</a></p>{% endif %}
     <form method="post" enctype="multipart/form-data" class="form-grid cols-2">
         {% csrf_token %}
         {{ form.non_field_errors }}
@@ -44,7 +45,7 @@
         <div class="field">
             <label for="{{ form.photo.auto_id }}">{{ form.photo.label }}</label>
             <input type="file" name="{{ form.photo.html_name }}" id="{{ form.photo.auto_id }}" accept="{{ form.photo.field.widget.attrs.accept }}"{% if form.photo.errors %} aria-invalid="true" aria-describedby="{{ form.photo.auto_id }}_error"{% endif %}>
-            <small class="field-help">JPG, PNG o WEBP, hasta 4 MB. Opcional.</small>
+            <small class="field-help">JPG, PNG o WEBP, hasta {% if cloud_user_admin %}3{% else %}4{% endif %} MB. Opcional.</small>
             {% if edited_user.photo %}
                 <label class="field checkbox">
                     <span>Quitar la foto actual</span>
@@ -64,7 +65,7 @@
         <label class="field checkbox span-all">
             <span>{{ form.requires_password.label }}</span>
             {{ form.requires_password }}
-            <small class="field-help">Si no se pide, cualquiera puede entrar con este usuario desde la pantalla de ingreso.</small>
+            <small class="field-help">{% if cloud_user_admin %}En la web solo pueden ingresar perfiles con contraseña. Desmarcar esta opción impide su ingreso web.{% else %}Si no se pide, cualquiera puede entrar con este usuario desde la pantalla de ingreso.{% endif %}</small>
             {{ form.requires_password.errors }}
         </label>
         {% if form.fields.new_password %}
@@ -108,7 +109,7 @@
         </fieldset>
 
         <div class="form-actions">
-            <button class="button primary" type="submit">Guardar usuario</button>
+            <button class="button primary" type="submit" {% if cloud_user_admin and not google_admin_verified %}disabled{% endif %}>Guardar usuario</button>
             <a class="button" href="{{ back_url }}" data-dialog-close>Cancelar</a>
         </div>
     </form>
