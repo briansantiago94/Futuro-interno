@@ -76,7 +76,14 @@
         const rawOptions = isSelect
             ? Array.from(source.options).filter(option => option.value).map(option => ({ value: option.value, label: option.textContent.trim() }))
             : JSON.parse(source.dataset.suggestions || "[]").map(value => ({ value, label: value }));
-        const options = isSelect ? rawOptions : [...new Map(rawOptions.map(option => [canonical(option.label), option])).values()];
+        const deduplicated = new Map();
+        const punctuation = label => (label.match(/[.,\-_]/g) || []).length;
+        rawOptions.forEach(option => {
+            const key = canonical(option.label);
+            const previous = deduplicated.get(key);
+            if (!previous || punctuation(option.label) < punctuation(previous.label)) deduplicated.set(key, option);
+        });
+        const options = isSelect ? rawOptions : [...deduplicated.values()];
         const wrapper = element("span", "app-combo");
         source.before(wrapper);
         const input = isSelect ? element("input") : source;
