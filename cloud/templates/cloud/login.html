@@ -29,7 +29,7 @@
             {% for user in login_users %}
             <div class="user-card">
                 <div class="login-user-head">
-                    {% if user.photo %}<img class="avatar large" src="{{ user.photo.url }}" alt="">
+                    {% if user.photo_url %}<img class="avatar large" src="{{ user.photo_url }}" alt="">
                     {% else %}<span class="avatar large" aria-hidden="true">{{ user.initials }}</span>{% endif %}
                     <div class="login-user-copy"><h4>{{ user.name }}</h4><p>Con contraseña</p></div>
                 </div>

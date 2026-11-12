@@ -1,6 +1,7 @@
 from .constants import MONTHS
 from pathlib import Path
 import uuid
+import logging
 from django.conf import settings
 
 from django.core.exceptions import ValidationError
@@ -10,6 +11,7 @@ from django.db.models import Q
 from django.contrib.auth.hashers import check_password, make_password
 from django.utils.text import get_valid_filename
 from django.utils import timezone
+from django.utils.functional import cached_property
 
 
 def spreadsheet_upload_path(instance, filename):
@@ -85,6 +87,18 @@ class AppUser(models.Model):
     @property
     def display_name(self):
         return self.name
+
+    @cached_property
+    def photo_url(self):
+        """Una foto opcional ausente nunca bloquea el ingreso ni la navegación."""
+        if not self.photo:
+            return ''
+        try:
+            return self.photo.url
+        except Exception as error:
+            # No registrar URLs firmadas ni credenciales de almacenamiento.
+            logging.getLogger(__name__).warning('Foto no disponible para usuario %s (%s)', self.pk, type(error).__name__)
+            return ''
 
     @property
     def initials(self):

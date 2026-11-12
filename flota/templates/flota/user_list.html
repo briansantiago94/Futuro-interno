@@ -30,8 +30,8 @@
                     <tr>
                         <td>
                             <div class="user-cell">
-                                {% if user.photo %}
-                                    <img class="avatar medium" src="{{ user.photo.url }}" alt="">
+                                {% if user.photo_url %}
+                                    <img class="avatar medium" src="{{ user.photo_url }}" alt="">
                                 {% else %}
                                     <span class="avatar medium" aria-hidden="true">{{ user.initials }}</span>
                                 {% endif %}

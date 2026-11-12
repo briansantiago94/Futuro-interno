@@ -57,8 +57,8 @@
                 {% endif %}
                 <details class="header-menu user-menu">
                     <summary class="user-trigger" aria-label="Usuario: {{ request.app_user.display_name|default:'Usuario' }}">
-                        {% if request.app_user.photo %}
-                            <img class="avatar small" src="{{ request.app_user.photo.url }}" alt="">
+                        {% if request.app_user.photo_url %}
+                            <img class="avatar small" src="{{ request.app_user.photo_url }}" alt="">
                         {% else %}
                             <span class="avatar small" aria-hidden="true">{{ request.app_user.initials|default:"U" }}</span>
                         {% endif %}

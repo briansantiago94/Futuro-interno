@@ -38,8 +38,8 @@
                 {% for user in users %}
                     <div class="user-card">
                         <div class="login-user-head">
-                            {% if user.photo %}
-                                <img class="avatar large" src="{{ user.photo.url }}" alt="">
+                            {% if user.photo_url %}
+                                <img class="avatar large" src="{{ user.photo_url }}" alt="">
                             {% else %}
                                 <span class="avatar large" aria-hidden="true">{{ user.initials }}</span>
                             {% endif %}

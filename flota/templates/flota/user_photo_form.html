@@ -15,8 +15,8 @@
         {% csrf_token %}
         {{ form.non_field_errors }}
         <div class="profile-preview span-all">
-            {% if request.app_user.photo %}
-                <img class="avatar xlarge" src="{{ request.app_user.photo.url }}" alt="Foto actual">
+            {% if request.app_user.photo_url %}
+                <img class="avatar xlarge" src="{{ request.app_user.photo_url }}" alt="Foto actual">
             {% else %}
                 <span class="avatar xlarge" aria-hidden="true">{{ request.app_user.initials }}</span>
             {% endif %}

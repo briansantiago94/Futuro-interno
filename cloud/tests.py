@@ -84,6 +84,38 @@ class CloudAuthTests(TestCase):
             'password': 'Test-only-secret-2847', 'csrfmiddlewaretoken': self.token()})
         self.assertRedirects(response, '/')
 
+    def test_imported_missing_photo_does_not_block_login_page(self):
+        from requests import HTTPError
+        from unittest.mock import PropertyMock
+        AppUser.objects.filter(pk=self.user.pk).update(photo='usuarios/garita/missing.jpg')
+        with patch('django.db.models.fields.files.FieldFile.url', new_callable=PropertyMock,
+                   side_effect=HTTPError('Object not found')):
+            response = self.client.get('/ingresar/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Ingresar como Garita')
+        self.assertContains(response, 'class="avatar large"')
+        self.assertEqual(AppUser.objects.get(pk=self.user.pk).photo.name, 'usuarios/garita/missing.jpg')
+
+    def test_imported_missing_photo_does_not_block_authenticated_header(self):
+        from requests import HTTPError
+        from unittest.mock import PropertyMock
+        AppUser.objects.filter(pk=self.user.pk).update(photo='usuarios/garita/missing.jpg')
+        self.login()
+        with patch('django.db.models.fields.files.FieldFile.url', new_callable=PropertyMock,
+                   side_effect=HTTPError('Object not found')):
+            response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="avatar small"')
+
+    def test_available_photo_still_renders_and_is_signed_once(self):
+        from unittest.mock import PropertyMock
+        AppUser.objects.filter(pk=self.user.pk).update(photo='usuarios/garita/available.jpg')
+        with patch('django.db.models.fields.files.FieldFile.url', new_callable=PropertyMock,
+                   return_value='https://private.invalid/signed-avatar') as url:
+            response = self.client.get('/ingresar/')
+        self.assertContains(response, 'src="https://private.invalid/signed-avatar"')
+        url.assert_called_once()
+
     def test_uninitialized_database_refuses_legacy_seed_passwords(self):
         Provision.objects.all().delete()
         self.assertEqual(self.login().status_code, 503)
