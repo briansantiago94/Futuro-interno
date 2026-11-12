@@ -57,6 +57,8 @@ GOOGLE_ADMIN_SUB = os.environ.get('GOOGLE_ADMIN_SUB', '')
 GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
 GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
 MAX_UPLOAD_BYTES = 3 * 1024 * 1024
+# Deja margen al formulario multipart bajo el máximo de 4,5 MB de Vercel.
+MAX_BACKUP_UPLOAD_BYTES = 4 * 1024 * 1024
 MAX_REQUEST_BYTES = 4 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_REQUEST_BYTES
 MEDIA_CONFIGURED = all(os.environ.get(k) for k in (

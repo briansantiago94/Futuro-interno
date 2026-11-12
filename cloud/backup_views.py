@@ -67,7 +67,8 @@ def page_context(**extra):
     if latest:
         latest = dict(latest)
         latest['generated_at'] = datetime.fromisoformat(latest['generated_at'])
-    return {'cloud_backup': True, 'last_backup': latest, **extra}
+    return {'cloud_backup': True, 'last_backup': latest,
+            'max_backup_upload_mb': settings.MAX_BACKUP_UPLOAD_BYTES // (1024 * 1024), **extra}
 
 
 @require_http_methods(['GET', 'POST'])

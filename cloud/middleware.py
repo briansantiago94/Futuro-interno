@@ -47,6 +47,8 @@ class CloudGuard:
         if request.method not in ('GET', 'HEAD', 'OPTIONS') and request.FILES:
             if not is_backup and not getattr(settings, 'MEDIA_CONFIGURED', False):
                 return JsonResponse({'error': 'Falta configurar el almacenamiento de adjuntos.'}, status=503)
-            if sum(f.size for values in request.FILES.lists() for f in values[1]) > settings.MAX_UPLOAD_BYTES:
-                return JsonResponse({'error': 'El máximo total de adjuntos es 3 MB por solicitud.'}, status=413)
+            limit = settings.MAX_BACKUP_UPLOAD_BYTES if is_backup else settings.MAX_UPLOAD_BYTES
+            if sum(f.size for values in request.FILES.lists() for f in values[1]) > limit:
+                kind = 'respaldos' if is_backup else 'adjuntos'
+                return JsonResponse({'error': f'El máximo total de {kind} es {limit / (1024 * 1024):g} MB por solicitud.'}, status=413)
         return None

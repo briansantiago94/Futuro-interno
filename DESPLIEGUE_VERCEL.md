@@ -149,7 +149,7 @@ La comunicación S3 autenticada ocurre sólo en el servidor. Los enlaces de lect
 
 - `python manage_cloud.py migrate cloud 0002` aplica RLS y revoca PUBLIC, anon y authenticated; `hardening_db` permite repetir el endurecimiento. No cambia registros de negocio.
 - La descarga genera un snapshot PostgreSQL consistente con todas las tablas de modelos Django, índices y metadatos de migraciones. El SQLite se elimina al cerrar la respuesta. JSON comprimido contiene datos de flota compatibles con los serializadores de Django.
-- La importación exige a Santiago autenticado con administración, CSRF, confirmación IMPORTAR y almacenamiento privado para guardar una copia previa. Límite: 3 MB por solicitud; use JSON comprimido si corresponde.
+- La importación exige a Santiago autenticado con administración, CSRF, confirmación IMPORTAR y almacenamiento privado para guardar una copia previa. Límite de respaldos: 4 MB por solicitud (adjuntos comunes: 3 MB); use JSON comprimido si corresponde.
 - SQLite se abre solo para lectura, valida integridad, relaciones y esquema. Se importa por ID en una transacción con lotes de hasta 500 registros, conservando UUID, fechas UTC, decimales, booleanos y relaciones; al final se verifican FK y secuencias. Una incompatibilidad revierte la importación completa.
 - Los IDs coincidentes se actualizan; los registros cloud adicionales se conservan. No se importan sesiones Django, grants de Google ni configuración cloud. Los usuarios y sus credenciales de escritorio sí se copian: verificar antes de confirmar.
 - Los archivos adjuntos binarios no viven dentro de SQLite: deben estar disponibles en el bucket privado con los nombres referenciados.

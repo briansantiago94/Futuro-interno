@@ -16,6 +16,7 @@ GOOGLE_ADMIN_SUB = ''
 APP_ORIGIN = 'https://testserver'
 MEDIA_CONFIGURED = False
 MAX_UPLOAD_BYTES = 3 * 1024 * 1024
+MAX_BACKUP_UPLOAD_BYTES = 4 * 1024 * 1024
 STORAGES = {'default': {'BACKEND': 'cloud.storage.UnconfiguredMediaStorage'}, 'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'}}
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.PBKDF2PasswordHasher']
 

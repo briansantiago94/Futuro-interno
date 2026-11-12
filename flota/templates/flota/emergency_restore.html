@@ -19,7 +19,7 @@
     <p class="muted">SQLite y JSON conservan las referencias a adjuntos. Los archivos Excel, fotos y otros documentos requieren que sus archivos originales estén disponibles en el almacenamiento privado.</p>
     <form method="post" action="{% url 'database_import' %}" enctype="multipart/form-data" class="form-grid">
         {% csrf_token %}
-        <label class="field"><span>Backup-db o JSON</span><input type="file" name="database_file" accept=".db,.sqlite,.sqlite3,.json,.json.gz" required><small>Hasta 3 MB por solicitud.</small></label>
+        <label class="field"><span>Backup-db o JSON</span><input type="file" name="database_file" accept=".db,.sqlite,.sqlite3,.json,.json.gz" required><small>Hasta {{ max_backup_upload_mb }} MB por solicitud para respaldos.</small></label>
         <label class="field"><span>Escribí IMPORTAR para confirmar</span><input name="confirmation" required pattern="IMPORTAR" autocomplete="off"></label>
         <div class="form-actions"><button class="button primary" type="submit" data-processing-label="Importando…">Importar respaldo</button></div>
     </form>
