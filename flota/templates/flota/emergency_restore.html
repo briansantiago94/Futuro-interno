@@ -15,6 +15,7 @@
     {% if imported %}<p class="alert success" role="status">Importación completa: {{ imported.records }} registros en {{ imported.tables }} tablas. Se conservaron los IDs, las relaciones y las fechas.</p>{% endif %}
     <h2>Importar desde el escritorio</h2>
     <p>Los registros con el mismo ID se actualizan con los valores del archivo. Los registros adicionales de la web se conservan. Se guarda una copia privada antes de importar.</p>
+    <p>La importación incluye usuarios y contraseñas del respaldo. Después usá las credenciales del escritorio para volver a ingresar.</p>
     <p class="muted">SQLite y JSON conservan las referencias a adjuntos. Los archivos Excel, fotos y otros documentos requieren que sus archivos originales estén disponibles en el almacenamiento privado.</p>
     <form method="post" action="{% url 'database_import' %}" enctype="multipart/form-data" class="form-grid">
         {% csrf_token %}

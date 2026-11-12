@@ -4,7 +4,7 @@ Esta rama agrega un perfil web separado. La aplicación Electron, su instalador,
 
 ## Arquitectura y límites
 
-Django 5.2 conserva modelos, formularios y lógica de negocio. El cambio mínimo para la web es PostgreSQL remoto (Neon o Supabase), sesiones en PostgreSQL y almacenamiento privado S3 compatible para archivos. `/tmp` se usa únicamente para vistas previas descartables; jamás es la fuente de los datos. No se crean bases ni se ejecutan migraciones al atender solicitudes. Los respaldos SQLite del escritorio están deshabilitados en el perfil web: configure respaldos/PITR del proveedor de PostgreSQL y del bucket.
+Django 5.2 conserva modelos, formularios y lógica de negocio. El cambio mínimo para la web es PostgreSQL remoto (Neon o Supabase), sesiones en PostgreSQL y almacenamiento privado S3 compatible para archivos. `/tmp` contiene únicamente vistas previas y respaldos descargables temporales; PostgreSQL sigue siendo la fuente de los datos. No se crean bases ni se ejecutan migraciones al atender solicitudes. Santiago puede descargar respaldos SQLite/JSON e importar datos del escritorio desde Configuración. Mantenga además respaldos/PITR del proveedor de PostgreSQL y del bucket.
 
 Las pantallas y `/api/` se sirven en el mismo origen. No necesitan CORS. No habilite `*` con credenciales. Los accesos HTTPS salientes a PostgreSQL, Google y S3 se hacen desde el servidor; CORS no corrige contraseñas incorrectas, DNS, restricciones del proveedor o límites de conexión. Use la URL de conexión agrupada (pooler) del proveedor, SSL y una región cercana a Vercel. Las conexiones se cierran entre solicitudes y se desactivan cursores de servidor y sentencias preparadas para compatibilidad con poolers de transacciones.
 
@@ -43,7 +43,7 @@ Los cinco valores S3 se necesitan para subir y leer adjuntos; si faltan, las car
 4. Copie ID y secreto a Vercel. No envíe el secreto por chat. Para Preview use un origen fijo permitido y registre su callback correspondiente.
 5. Pruebe que la cuenta propietaria autorice y que cualquier otra cuenta sea rechazada. Cada operación inicia una nueva selección/verificación de cuenta y exige un ID token recién emitido y vinculado a esa solicitud. Google puede reutilizar su sesión ya iniciada; no se promete que vuelva a pedir la contraseña de Google en cada operación.
 
-El flujo utiliza código OAuth con PKCE, state/nonce de un uso, validación del token por el SDK oficial y correo verificado exacto; opcionalmente también `sub`. No se almacenan tokens de acceso ni de refresco de Google. La autorización se vincula al operador, sesión y acción, dura tres minutos y permite un solo guardado. Cambiar clave, estado o permisos revoca las sesiones anteriores del operador afectado. Un rol `admin` histórico no evita la autorización de Google. Las rutas antiguas de edición quedan bloqueadas y Django admin no se publica. Las bajas se realizan deshabilitando la cuenta para conservar referencias y auditoría.
+El flujo utiliza código OAuth con PKCE, state/nonce de un uso, validación del token por el SDK oficial y correo verificado exacto; opcionalmente también `sub`. No se almacenan tokens de acceso ni de refresco de Google. La autorización se vincula al operador y a la sesión, dura 12 horas y permite varios guardados del panel de usuarios. Cambiar de usuario o cerrar sesión la revoca. Cambiar clave, estado o permisos revoca las sesiones anteriores del operador afectado. Un rol `admin` histórico no evita la autorización de Google. Las rutas antiguas de edición quedan bloqueadas y Django admin no se publica. Las bajas se realizan deshabilitando la cuenta para conservar referencias y auditoría.
 
 ## Preparación inicial de una base nueva
 
@@ -84,7 +84,7 @@ Los archivos `.env` no se cargan automáticamente en PowerShell: el archivo priv
 | GET `/api/auth/session` | Usuario actual y token CSRF actualizado después del login |
 | POST `/api/auth/logout` | Cierra la sesión en el servidor; exige CSRF |
 | GET `/api/auth/google/start?action=...` | Inicia autorización de una acción de administración válida |
-| GET `/api/auth/google/callback` | Callback de Google; verifica propietario y entrega autorización de un uso |
+| GET `/api/auth/google/callback` | Callback de Google; verifica propietario y entrega autorización de administración por 12 horas |
 | POST `/api/admin/users` | Crear usuario; exige sesión, permiso, CSRF y autorización Google |
 | POST `/api/admin/users/<id>` | Cambiar clave, permisos o estado; mismas cuatro comprobaciones |
 
@@ -94,7 +94,7 @@ Comprobaciones antes de producción:
 
 - Ingresar con cada operador; contraseña incorrecta rechazada; ningún contenido interno accesible sin sesión.
 - Abrir otra pestaña/navegador: los datos guardados se conservan. Volver a desplegar y verificar el mismo registro y adjunto; esto prueba persistencia fuera de la función.
-- Cambiar permisos o contraseña exige Google propietario. Probar otra cuenta, callback repetido, autorización vencida y segundo guardado sin verificar: todos deben fallar.
+- Cambiar permisos o contraseña exige Google propietario. Otra cuenta, callback repetido y autorización vencida deben fallar. Varios guardados con la misma sesión verificada deben funcionar.
 - Mantener una sesión abierta en otro navegador y cambiar su contraseña: debe perder autorización en la siguiente solicitud.
 - Guardar datos desde dos navegadores y comprobar consistencia en PostgreSQL. No existe sincronización automática con el SQLite del escritorio.
 - Probar descarga firmada y planilla con vista previa. Un bucket privado no debe exponer archivos sin autorización.
@@ -144,3 +144,13 @@ Se admite `POSTGRES_URL`, inyectada por la integración, como alternativa a `DAT
 El bucket privado `futuro-adjuntos` está en la misma instancia gratuita. Si no se configuran claves S3 independientes, el perfil usa las variables que Vercel ya recibe de Supabase (`SUPABASE_URL`, `SUPABASE_ANON_KEY` o `NEXT_PUBLIC_SUPABASE_ANON_KEY`, y `SUPABASE_SERVICE_ROLE_KEY`). `SUPABASE_STORAGE_BUCKET` y `SUPABASE_STORAGE_REGION` son opcionales; sus valores predeterminados coinciden con el recurso creado. No hace falta introducir nuevas credenciales.
 
 La comunicación S3 autenticada ocurre sólo en el servidor. Los enlaces de lectura se solicitan a la API Storage y llevan tokens de objeto válidos por cinco minutos. No se envían al navegador URLs S3 que incluyan el token de servicio en su query. El bucket rechaza acceso público y archivos mayores de 3 MB. Se verifican carga, lectura, descarga firmada y rechazo de acceso anónimo antes de habilitarlo.
+
+## Respaldos web y endurecimiento (2026-11-12)
+
+- `python manage_cloud.py migrate cloud 0002` aplica RLS y revoca PUBLIC, anon y authenticated; `hardening_db` permite repetir el endurecimiento. No cambia registros de negocio.
+- La descarga genera un snapshot PostgreSQL consistente con todas las tablas de modelos Django, índices y metadatos de migraciones. El SQLite se elimina al cerrar la respuesta. JSON comprimido contiene datos de flota compatibles con los serializadores de Django.
+- La importación exige a Santiago autenticado con administración, CSRF, confirmación IMPORTAR y almacenamiento privado para guardar una copia previa. Límite: 3 MB por solicitud; use JSON comprimido si corresponde.
+- SQLite se abre solo para lectura, valida integridad, relaciones y esquema. Se importa por ID en una transacción con lotes de hasta 500 registros, conservando UUID, fechas UTC, decimales, booleanos y relaciones; al final se verifican FK y secuencias. Una incompatibilidad revierte la importación completa.
+- Los IDs coincidentes se actualizan; los registros cloud adicionales se conservan. No se importan sesiones Django, grants de Google ni configuración cloud. Los usuarios y sus credenciales de escritorio sí se copian: verificar antes de confirmar.
+- Los archivos adjuntos binarios no viven dentro de SQLite: deben estar disponibles en el bucket privado con los nombres referenciados.
+- Preview requiere variables propias, incluida DJANGO_SECRET_KEY. No copiar las credenciales de producción a Preview para resolver un build.

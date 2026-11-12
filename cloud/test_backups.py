@@ -4,7 +4,8 @@ from datetime import timedelta
 from unittest.mock import patch
 from django.test import TransactionTestCase, RequestFactory
 from django.utils import timezone
-from flota.models import AppUser, FrequentDriver
+from flota.models import AppUser, FrequentDriver, Vehicle, Movement, ConcreteDelivery, WorkSite
+from decimal import Decimal
 from flota.services.suggestions import canonical_key, ranked_suggestions
 from . import backups
 from .security import client_ip
@@ -54,6 +55,28 @@ class BackupRoundTripTests(TransactionTestCase):
             backups.import_records(path)
             driver.refresh_from_db()
             self.assertEqual(driver.name, 'José')
+        finally:
+            path.unlink(missing_ok=True)
+
+    def test_sqlite_preserves_relations_timestamps_booleans_and_decimals(self):
+        vehicle = Vehicle.objects.create(name='Unidad QA', identifier='QA123', tracks_mileage=False)
+        site = WorkSite.objects.create(name='Obra QA')
+        site.toll_vehicles.add(vehicle)
+        now = timezone.now()
+        movement = Movement.objects.create(vehicle=vehicle, driver_name='José P', destination='Obra QA',
+            departure_at=now-timedelta(hours=2), return_at=now, time_is_uncertain=True)
+        concrete = ConcreteDelivery.objects.create(remittance_number='R-123', cubic_meters=Decimal('12.35'), destination='Obra QA')
+        before = Movement.objects.filter(pk=movement.pk).values().get()
+        path, _ = backups.export_sqlite()
+        try:
+            site.toll_vehicles.clear()
+            Movement.objects.filter(pk=movement.pk).update(time_is_uncertain=False, departure_at=now)
+            ConcreteDelivery.objects.filter(pk=concrete.pk).update(cubic_meters=Decimal('1.00'))
+            backups.import_records(path)
+            self.assertEqual(Movement.objects.filter(pk=movement.pk).values().get(), before)
+            self.assertEqual(list(site.toll_vehicles.values_list('pk', flat=True)), [vehicle.pk])
+            concrete.refresh_from_db()
+            self.assertEqual(concrete.cubic_meters, Decimal('12.35'))
         finally:
             path.unlink(missing_ok=True)
 

@@ -9,6 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from contextlib import closing
+from itertools import groupby, islice
 
 from django.apps import apps
 from django.core import serializers
@@ -161,12 +162,19 @@ def import_records(path):
             with connection.cursor() as cursor:
                 cursor.execute('SET CONSTRAINTS ALL DEFERRED')
         if path.suffix.lower() in {'.db', '.sqlite', '.sqlite3'}:
-            for model, values in sqlite_records(path):
-                # QuerySet.update conserva auto_now y versiones de sesión exactamente.
-                if not model.objects.filter(pk=values[model._meta.pk.attname]).update(**values):
-                    instance = model(**values)
-                    instance.save_base(raw=True, force_insert=True)
-                counts[model._meta.db_table] = counts.get(model._meta.db_table, 0) + 1
+            for model, records in groupby(sqlite_records(path), key=lambda item: item[0]):
+                fields = model._meta.local_concrete_fields
+                quote = connection.ops.quote_name
+                columns = ', '.join(quote(field.column) for field in fields)
+                updates = ', '.join(f'{quote(field.column)} = EXCLUDED.{quote(field.column)}' for field in fields if not field.primary_key)
+                sql = (f'INSERT INTO {quote(model._meta.db_table)} ({columns}) '
+                       f'VALUES ({", ".join(["%s"] * len(fields))}) '
+                       f'ON CONFLICT ({quote(model._meta.pk.column)}) DO UPDATE SET {updates}')
+                with connection.cursor() as cursor:
+                    while batch := list(islice(records, 500)):
+                        cursor.executemany(sql, [[field.get_db_prep_save(values[field.attname], connection)
+                            for field in fields] for _, values in batch])
+                        counts[model._meta.db_table] = counts.get(model._meta.db_table, 0) + len(batch)
         else:
             opener = gzip.open if path.suffix == '.gz' else open
             with opener(path, 'rt', encoding='utf-8') as stream:
