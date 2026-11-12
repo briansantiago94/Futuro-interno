@@ -1,0 +1,15 @@
+# Futuro Construcciones Web
+
+- Repositorio: https://github.com/briansantiago94/Futuro-interno ; rama principal main.
+- Copia de trabajo web: C:/Codex/Futuro-web. C:/Codex/Futuro interno contiene otra versión de escritorio. Copias originales en G:/Futuro interno - Claudio Mejorado/.
+- Vercel: equipo brian-57b3, proyecto futurogaritapersonal; dominio canónico observado https://futurogarita.vercel.app.
+- Django 5.2, PostgreSQL Supabase, Vanilla JS/CSS. Autenticación propia flota.AppUser; no usar django.contrib.auth.User para operadores.
+- Cambio autorizado 2026-11-12: seis bloques del prompt maestro de Downloads, incluyendo despliegue. Instalar dependencias en .venv aislado fue autorizado explícitamente.
+- Implementado: RLS/PUBLIC/roles Supabase, IP confiable Vercel, bootstrap sin reset de claves existentes; logout directo; Google reutilizable 12h con revocación por sesión/fingerprint.
+- Respaldos: cloud/backups.py y backup_views.py; snapshot SQLite íntegro, JSON.gz, importación por ID en transacción con FK y secuencias. Rutas cloud sobrescriben las rutas de mantenimiento de escritorio. Acceso solo Santiago con administración.
+- Importar conserva filas adicionales cloud y actualiza IDs coincidentes exactamente, incluyendo credenciales del escritorio; no importa sesiones/grants/config cloud. SQLite/JSON solo guardan referencias a adjuntos, no los binarios. Límite de subida 3MB; nunca ejecutar replace_database en PostgreSQL.
+- UX: pastel oscuro, rail 64/260 sin desplazar main, modales móviles completos, normalización/deduplicación y selección por teclado, PWA también en login. Filtrar por prefijo de palabras evita que fer muestre Sin chofer.
+- Validado: 286 regresiones de flota, 45 pruebas cloud iniciales, CI PostgreSQL OK; seis pruebas focalizadas actuales de backup, incluidas relaciones, fechas, decimales e idempotencia. Playwright con Edge instalado pasó revisión desktop/móvil y descarga real. MCP Playwright falla porque falta Chrome.
+- Preview de Vercel no tiene DJANGO_SECRET_KEY; falla build por configuración del entorno, no por pruebas. No mezclar secretos de producción con Preview.
+- Respaldo de producción previo generado en carpeta privada de configuración: 35 tablas, 260 registros. No versionar credenciales ni copias de datos.
+- Pendiente en este punto: CI del último ajuste, migración cloud 0002 en producción, merge y verificación del despliegue.

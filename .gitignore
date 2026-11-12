@@ -37,3 +37,9 @@ desktop/backend/runtime
 .env.*
 !.env.example
 .vercel/
+
+auditoria/
+*.zip
+*.log
+.env*
+.qa-location

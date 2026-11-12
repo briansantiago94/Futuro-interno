@@ -277,18 +277,20 @@
 
 html[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #0b1116; --surface: #121a21; --surface-soft: #18232c;
-    --surface-muted: #1f2d38; --surface-hover: #1b2832;
-    --ink: #e6edf3; --ink-soft: #b6c4cf; --muted: #8496a5;
-    --line: #23313d; --line-strong: #384d5e; --line-button: #2f4252;
-    --brand: #56c23b; --brand-strong: #4cb332; --brand-stronger: #3e9827;
-    --brand-soft: rgba(86, 194, 59, 0.14); --brand-line: #2d5a24;
-    --brand-blue: #3898ec; --brand-blue-strong: #58a6ff; --brand-blue-soft: rgba(56, 152, 236, 0.15);
+    --bg: #0f172a; --surface: #1e293b; --surface-soft: #26334d;
+    --surface-muted: #26334d; --surface-hover: #2d3d5b;
+    --ink: #f1f5f9; --ink-soft: #cbd5e1; --muted: #94a3b8;
+    --line: #334155; --line-strong: #475569; --line-button: #475569;
+    --brand: #86efac; --brand-strong: #86efac; --brand-stronger: #4ade80;
+    --brand-soft: rgba(134, 239, 172, 0.14); --brand-line: #4b7768;
+    --brand-blue: #93c5fd; --brand-blue-strong: #93c5fd; --brand-blue-soft: rgba(147, 197, 253, 0.15);
     --success: #4ac26b; --success-bg: rgba(46, 160, 67, 0.15); --success-line: rgba(46, 160, 67, 0.4);
-    --warning: #e3b341; --warning-bg: rgba(187, 128, 9, 0.15); --warning-line: rgba(187, 128, 9, 0.4);
-    --danger: #f85149; --danger-strong: #ff6a63; --danger-bg: rgba(248, 81, 73, 0.14); --danger-line: rgba(248, 81, 73, 0.4);
-    --info: #58a6ff; --info-bg: rgba(56, 139, 253, 0.15); --info-line: rgba(56, 139, 253, 0.4);
-    --neutral: #9198a1; --neutral-bg: #212c36; --focus: #58a6ff;
+    --warning: #fde047; --warning-bg: rgba(253, 224, 71, 0.15); --warning-line: rgba(253, 224, 71, 0.4);
+    --danger: #fca5a5; --danger-strong: #fecaca; --danger-bg: rgba(252, 165, 165, 0.14); --danger-line: rgba(252, 165, 165, 0.4);
+    --info: #93c5fd; --info-bg: rgba(147, 197, 253, 0.15); --info-line: rgba(147, 197, 253, 0.4);
+    --neutral: #94a3b8; --neutral-bg: #26334d; --focus: #93c5fd;
+    --text: var(--ink); --border: var(--line); --border-strong: var(--line-strong);
+    --accent: #86efac; --accent-hover: #4ade80; --accent-soft: rgba(134,239,172,.14);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
@@ -1624,3 +1626,51 @@ input[data-date-source] { position:absolute !important; width:1px !important; he
 .date-popover .date-calendar-header select { width:auto; min-width:0; max-width:none; flex:1; }
 .date-popover .date-days button { width:100%; min-width:0; }
 .date-popover :is(button, select, input) { color-scheme:dark; }
+
+/* Web: superficies y capas compartidas por menús y calendarios. */
+body:not([data-desktop-shell="true"]) .desktop-titlebar { display:none !important; }
+:is(.tabs, .module-tabs) { overflow-y:hidden !important; overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none; align-items:center; height:auto; }
+:is(.tabs, .module-tabs)::-webkit-scrollbar { display:none; }
+:is(.app-combo-list, .menu-panel, .row-menu-panel, .date-popover, .datepicker-popover) {
+    background:#f8fafc; color:#0f172a; border:1.5px solid #94a3b8; border-radius:10px;
+    box-shadow:0 12px 28px -4px rgba(15,23,42,.18), 0 4px 10px -2px rgba(15,23,42,.10);
+}
+.combo-option { padding:10px 14px; border-left:3px solid transparent; border-bottom:1px solid rgba(148,163,184,.14); }
+.combo-option:is(:hover, [aria-selected="true"], .is-active) { background:#dcfce7; color:#0f172a; border-left-color:#16a34a; font-weight:600; }
+.date-popover :is(button, select, input) { color-scheme:light; color:var(--ink); background:var(--surface); border-color:var(--line-strong); }
+.date-weekdays span { color:var(--muted); }
+.date-days button:hover:not(:disabled) { background:var(--surface-hover); }
+.date-days button[aria-selected="true"] { background:#93c5fd; color:#0f172a; }
+.dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.dialog-close { min-width:44px; min-height:44px; border:0; background:transparent; color:inherit; font-size:28px; cursor:pointer; }
+html[data-theme="dark"] :is(.app-combo-list, .menu-panel, .row-menu-panel, .datepicker-popover) {
+    background:#26334d; color:#f1f5f9; border-color:#475569; box-shadow:0 14px 32px rgba(0,0,0,.55);
+}
+html[data-theme="dark"] .date-popover { background:#1e293b; color:#f1f5f9; border-color:#334155; }
+html[data-theme="dark"] .combo-option:is(:hover, [aria-selected="true"], .is-active) { background:rgba(147,197,253,.18); color:#f1f5f9; border-left-color:#86efac; }
+html[data-theme="dark"] :is(.button.primary, .button.primary:hover, .button.danger, .button.danger:hover) { color:#0f172a; font-weight:600; }
+html[data-theme="dark"] :is(input[type="date"], .date-popover button, .date-popover select, .date-popover input) { color-scheme:dark; }
+html[data-theme="dark"] .date-popover :is(button, select, input) { color:#f1f5f9; background:#26334d; }
+html[data-theme="dark"] .date-days button[aria-selected="true"] { background:#93c5fd; color:#0f172a; }
+html[data-theme="dark"] .login-brand-panel { background:#1e293b; }
+@media screen and (min-width:1024px) {
+    :root { --sidebar-w:64px; }
+    .app-header { --rail-panel-width:64px; }
+    .app-header:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible) { --rail-panel-width:260px; }
+    .app-header::before, .app-header .brand, .app-header .nav { transition:width .18s cubic-bezier(.16,1,.3,1); }
+    .app-header .nav { z-index:1050; padding-inline:8px; }
+    .app-header .nav:is(:hover, :focus-within) { box-shadow:8px 0 24px rgba(0,0,0,.45); }
+    .app-header .brand { z-index:1051; padding-inline:17px; }
+    .app-header .nav:not(:hover):not(:focus-within) .module-links { display:none; }
+    .app-header .nav:not(:hover):not(:focus-within) :is(.module-heading > span, .nav-home > span) { visibility:hidden; }
+    .app-header .nav:is(:hover, :focus-within) :is(.module-heading > span, .nav-home > span) { visibility:visible; opacity:1; }
+}
+@media screen and (max-width:768px) {
+    html, body { max-width:100vw; overflow-x:hidden; }
+    .table-wrap { max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    dialog.app-dialog[open] { width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; border-radius:0; inset:0; display:flex; flex-direction:column; overflow-y:auto; }
+    dialog.app-dialog > :is(.dialog-heading, .app-form-dialog-header, .dialog-header) { position:sticky; top:0; z-index:10; background:var(--surface); flex-shrink:0; }
+    .app-form-dialog .app-form-dialog-body { flex:1; min-height:0; }
+    .dialog-close-button { min-width:44px; min-height:44px; }
+}
+@media(prefers-reduced-motion:reduce) { .app-header::before, .app-header .brand, .app-header .nav { transition:none; } }

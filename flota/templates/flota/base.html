@@ -6,9 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>{% block title %}Futuro Construcciones{% endblock %}</title>
-    <link rel="icon" href="{% static 'flota/brand-logo.png' %}">
+    {% include 'flota/_pwa_head.html' %}
     <script src="{% static 'flota/theme.js' %}"></script>
-    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=1.4.4">
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261112">
 </head>
 <body data-page="{{ request.resolver_match.url_name }}" data-time-zone="{{ TIME_ZONE }}" data-server-time="{% now 'U' %}">
     {% include "flota/_desktop_titlebar.html" %}
@@ -51,6 +51,7 @@
                             <a href="{% url 'user_list' %}">Usuarios</a>
                             <a href="{% url 'spreadsheet_list' %}">Archivos</a>
                             <a href="{% url 'database_export' %}" data-nav-match="/configuracion/importar-base/ /configuracion/restaurar-respaldo/">Restauración de Emergencia</a>
+                            {% if cloud_backup_admin %}<a href="{% url 'database_download' %}" download>Descargar último backup-db</a>{% endif %}
                         </div>
                     </details>
                 {% endif %}
@@ -115,6 +116,7 @@
                     <a class="nav-link" href="{% url 'user_list' %}">Usuarios y permisos</a>
                     <a class="nav-link" href="{% url 'spreadsheet_list' %}">Planillas e importaciones</a>
                     <a class="nav-link" href="{% url 'database_export' %}" data-nav-match="/configuracion/importar-base/ /configuracion/restaurar-respaldo/">Restauración de Emergencia</a>
+                    {% if cloud_backup_admin %}<a class="nav-link" href="{% url 'database_download' %}" download>Descargar último backup-db</a>{% endif %}
                 </div>
             </details>
             {% endif %}
@@ -128,10 +130,10 @@
     </main>
     <div class="sr-only" aria-live="polite" data-live-announcer></div>
     <script src="{% static 'flota/quick-entry.js' %}"></script>
-    <script src="{% static 'flota/controls.js' %}"></script>
+    <script src="{% static 'flota/controls.js' %}?v=20261112"></script>
     {{ permission_routes|json_script:"user-permission-routes" }}
     <script src="{% static 'flota/permissions.js' %}"></script>
-    <script src="{% static 'flota/app.js' %}?v=1.4.4"></script>
+    <script src="{% static 'flota/app.js' %}?v=20261112"></script>
     <script src="{% static 'flota/full-history.js' %}"></script>
     <script src="{% static 'flota/desktop-shell.js' %}"></script>
     <script src="{% static 'flota/keyboard.js' %}"></script>

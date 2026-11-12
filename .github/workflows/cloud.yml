@@ -2,7 +2,7 @@ name: Web y regresiones Django
 on:
   pull_request:
   push:
-    branches: [codex/vercel-persistencia-auth]
+    branches: [main, codex/vercel-persistencia-auth, codex/web-hardening-backups-ux]
 jobs:
   cloud-postgres:
     runs-on: ubuntu-latest

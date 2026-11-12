@@ -1,5 +1,7 @@
 (() => {
     let sequence = 0;
+    const canonical = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase().replace(/[.,\-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const matchesQuery = (label, query) => canonical(query).split(' ').every(term => canonical(label).split(' ').some(word => word.startsWith(term)));
     const element = (tag, className, text) => {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -52,6 +54,11 @@
         heading.id = `dialog-title-${++sequence}`;
         dialog.setAttribute("aria-labelledby", heading.id);
         dialog.append(heading);
+        const closeButton = button('×', 'dialog-close');
+        closeButton.setAttribute('aria-label', 'Cerrar diálogo');
+        closeButton.addEventListener('click', () => dialog.close());
+        heading.classList.add('dialog-heading');
+        heading.append(closeButton);
         document.body.append(dialog);
         dialog.addEventListener("close", () => { dialog.remove(); if (opener?.isConnected) opener.focus(); });
         dialog.addEventListener("click", (event) => { if (event.target === dialog) {
@@ -66,9 +73,17 @@
         source.dataset.comboReady = "true";
         const isSelect = source.tagName === "SELECT";
         const fieldLabel = source.closest("label")?.querySelector("span")?.textContent;
-        const options = isSelect
+        const rawOptions = isSelect
             ? Array.from(source.options).filter(option => option.value).map(option => ({ value: option.value, label: option.textContent.trim() }))
             : JSON.parse(source.dataset.suggestions || "[]").map(value => ({ value, label: value }));
+        const deduplicated = new Map();
+        const punctuation = label => (label.match(/[.,\-_]/g) || []).length;
+        rawOptions.forEach(option => {
+            const key = canonical(option.label);
+            const previous = deduplicated.get(key);
+            if (!previous || punctuation(option.label) < punctuation(previous.label)) deduplicated.set(key, option);
+        });
+        const options = isSelect ? rawOptions : [...deduplicated.values()];
         const wrapper = element("span", "app-combo");
         source.before(wrapper);
         const input = isSelect ? element("input") : source;
@@ -120,9 +135,8 @@
             close();
             input.focus();
         };
-        const open = (all = false, activateFirst = false) => {
-            if (!isSelect && input.value.trim().length < 2) { close(); return; }
-            matches = options.filter(option => all || option.label.toLocaleLowerCase().includes(input.value.toLocaleLowerCase()));
+        const open = (all = false) => {
+            matches = options.filter(option => all || matchesQuery(option.label, input.value));
             list.replaceChildren();
             active = -1;
             input.removeAttribute("aria-activedescendant");
@@ -138,13 +152,13 @@
             if (!matches.length) list.append(element("span", "combo-empty", isSelect ? "No hay coincidencias en la lista." : "Se usará el nombre escrito."));
             list.hidden = false;
             input.setAttribute("aria-expanded", "true");
-            if (activateFirst && matches.length) setActive(0);
+            if (matches.length) setActive(0);
         };
         input.addEventListener("focus", () => open(isSelect));
         input.addEventListener("input", (event) => {
             if (event.isComposing) { close(); return; }
             if (isSelect) {
-                const match = options.find(option => option.label.toLocaleLowerCase() === input.value.trim().toLocaleLowerCase());
+                const match = options.find(option => canonical(option.label) === canonical(input.value));
                 source.value = match?.value || "";
                 input.setCustomValidity(input.value && !match ? "Seleccioná un vehículo de la lista." : "");
                 changed(source);
@@ -155,7 +169,6 @@
             if (event.isComposing) return;
             if (event.key === "Escape" && !list.hidden) { close(); event.preventDefault(); }
             if (["ArrowDown", "ArrowUp"].includes(event.key)) {
-                if (!isSelect && input.value.trim().length < 2) return;
                 event.preventDefault();
                 if (list.hidden) open(!input.value.trim());
                 if (!matches.length) return;
@@ -174,7 +187,7 @@
                 select(matches[active >= 0 ? active : 0]);
             }
         });
-        toggle.addEventListener("click", () => { if (list.hidden) { input.focus(); open(isSelect); } else close(); });
+        toggle.addEventListener("click", () => { if (list.hidden) { input.focus(); open(!input.value.trim()); } else close(); });
         wrapper.addEventListener("focusout", () => setTimeout(() => { if (!wrapper.contains(document.activeElement)) close(); }, 0));
     };
 

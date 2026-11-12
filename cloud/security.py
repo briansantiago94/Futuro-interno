@@ -6,6 +6,20 @@ from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from flota.access import session_fingerprint
 from .models import LoginBucket, AdminGrant
+import os
+from ipaddress import ip_address
+
+ADMIN_VERIFICATION_TTL = timedelta(hours=12)
+
+
+def client_ip(request):
+    # Vercel reemplaza este encabezado en su edge; X-Forwarded-For es manipulable.
+    value = request.META.get('HTTP_X_VERCEL_FORWARDED_FOR', '') if os.environ.get('VERCEL') else ''
+    value = value.split(',')[-1].strip() if value else request.META.get('REMOTE_ADDR', '')
+    try:
+        return str(ip_address(value))
+    except ValueError:
+        return 'unknown'
 
 
 def admin_action(path):
@@ -35,10 +49,12 @@ def allow_login(username, ip):
 
 
 def grant_query(request, action):
+    if not admin_action(action):
+        return AdminGrant.objects.none()
     return AdminGrant.objects.filter(
         pk=request.session.get('admin_grant'), user=request.app_user,
         session_key=request.session.session_key, fingerprint=session_fingerprint(request.app_user),
-        action=action, consumed_at__isnull=True, expires_at__gt=timezone.now())
+        consumed_at__isnull=True, expires_at__gt=timezone.now())
 
 
 @transaction.atomic
@@ -46,7 +62,4 @@ def consume_grant(request, action):
     grant = grant_query(request, action).select_for_update().first()
     if not grant:
         return None
-    grant.consumed_at = timezone.now()
-    grant.save(update_fields=['consumed_at'])
-    request.session.pop('admin_grant', None)
     return grant

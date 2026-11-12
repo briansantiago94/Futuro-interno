@@ -2,6 +2,28 @@
 {% block title %}Restauración de Emergencia{% endblock %}
 {% block content %}
 <section class="form-panel">
+    {% if cloud_backup %}
+    <h1>Respaldos y migración</h1>
+    <p>Generá una copia íntegra con los datos actuales de la web para el escritorio.</p>
+    <div class="actions">
+        <a class="button primary" href="{% url 'database_download' %}" download>Descargar último backup-db</a>
+        <a class="button" href="{% url 'database_download' %}?formato=json.gz" download>Descargar JSON comprimido</a>
+    </div>
+    {% if last_backup %}<p>Último respaldo generado: <time datetime="{{ last_backup.generated_at|date:'c' }}">{{ last_backup.generated_at|date:'d/m/Y H:i:s T' }}</time> · {{ last_backup.records }} registros.</p>
+    {% else %}<p class="muted">Todavía no se generó un respaldo web.</p>{% endif %}
+    {% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
+    {% if imported %}<p class="alert success" role="status">Importación completa: {{ imported.records }} registros en {{ imported.tables }} tablas. Se conservaron los IDs, las relaciones y las fechas.</p>{% endif %}
+    <h2>Importar desde el escritorio</h2>
+    <p>Los registros con el mismo ID se actualizan con los valores del archivo. Los registros adicionales de la web se conservan. Se guarda una copia privada antes de importar.</p>
+    <p>La importación incluye usuarios y contraseñas del respaldo. Después usá las credenciales del escritorio para volver a ingresar.</p>
+    <p class="muted">SQLite y JSON conservan las referencias a adjuntos. Los archivos Excel, fotos y otros documentos requieren que sus archivos originales estén disponibles en el almacenamiento privado.</p>
+    <form method="post" action="{% url 'database_import' %}" enctype="multipart/form-data" class="form-grid">
+        {% csrf_token %}
+        <label class="field"><span>Backup-db o JSON</span><input type="file" name="database_file" accept=".db,.sqlite,.sqlite3,.json,.json.gz" required><small>Hasta 3 MB por solicitud.</small></label>
+        <label class="field"><span>Escribí IMPORTAR para confirmar</span><input name="confirmation" required pattern="IMPORTAR" autocomplete="off"></label>
+        <div class="form-actions"><button class="button primary" type="submit" data-processing-label="Importando…">Importar respaldo</button></div>
+    </form>
+    {% else %}
     <h1>Restauración de Emergencia</h1>
     <p>Los respaldos se crean automáticamente. Para restaurar, cerrá la aplicación en la otra cuenta de Windows.</p>
     {% if copies %}
@@ -15,5 +37,6 @@
         <div class="form-actions"><button class="button primary" type="submit">Restaurar</button></div>
     </form>
     {% else %}<p>Todavía no hay copias disponibles.</p>{% endif %}
+    {% endif %}
 </section>
 {% endblock %}

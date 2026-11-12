@@ -111,17 +111,18 @@ class CloudAuthTests(TestCase):
         self.assertEqual(self.post('/api/admin/users',self.new_user_data()).status_code,403)
         self.assertFalse(AppUser.objects.filter(name='Nuevo').exists())
 
-    def test_grant_only_one_write(self):
+    def test_grant_allows_multiple_writes(self):
         self.grant()
         self.assertEqual(self.post('/api/admin/users',self.new_user_data()).status_code,200)
         data=self.new_user_data(); data['name']='Otro'
-        self.assertEqual(self.post('/api/admin/users',data).status_code,403)
-        self.assertEqual(AdminAudit.objects.count(),1)
+        self.assertEqual(self.post('/api/admin/users',data).status_code,200)
+        self.assertEqual(AdminAudit.objects.count(),2)
         self.assertNotEqual(AppUser.objects.get(name='Nuevo').password_hash, data['password'])
 
-    def test_grant_cannot_modify_another_target(self):
+    def test_grant_can_modify_another_target(self):
         self.grant()
-        self.assertEqual(self.post(f'/api/admin/users/{self.user.pk}',self.new_user_data()).status_code,403)
+        target = AppUser.objects.create(name='Otro perfil', role='operator')
+        self.assertEqual(self.post(f'/api/admin/users/{target.pk}',self.new_user_data()).status_code,200)
 
     def test_expired_grant(self):
         grant=self.grant(); grant.expires_at=timezone.now()-timedelta(seconds=1); grant.save()
@@ -130,13 +131,14 @@ class CloudAuthTests(TestCase):
     def test_legacy_user_mutation_and_sqlite_restore_blocked(self):
         self.login()
         self.assertEqual(self.client.post(f'/usuarios/{self.user.pk}/clave/', HTTP_X_CSRFTOKEN=self.token()).status_code,403)
-        self.assertEqual(self.client.get('/configuracion/exportar-base/').status_code,409)
+        self.assertEqual(self.client.get('/configuracion/exportar-base/').status_code,403)
         self.assertEqual(self.client.get('/admin/').status_code,404)
 
-    def test_logout_only_post_and_session_is_invalidated(self):
+    def test_logout_get_and_post_invalidate_session(self):
         self.login()
-        self.assertEqual(self.client.get('/salir/').status_code,200)
-        self.assertEqual(self.client.get('/api/auth/session').status_code,200)
+        self.assertRedirects(self.client.get('/salir/'), '/ingresar/')
+        self.assertEqual(self.client.get('/api/auth/session').status_code,401)
+        self.login()
         self.assertEqual(self.post('/api/auth/logout',{}).status_code,200)
         self.assertEqual(self.client.get('/api/auth/session').status_code,401)
 
@@ -210,6 +212,7 @@ class CloudAuthTests(TestCase):
 
     def test_initialization_rejects_plaintext(self):
         Provision.objects.all().delete()
+        AppUser.objects.filter(name='Garita').update(password_hash='')
         with patch.dict(os.environ,{'GARITA_PASSWORD_HASH':'plaintext'}):
             with self.assertRaises(CommandError):
                 call_command('bootstrap_cloud_users',verbosity=0)
@@ -258,12 +261,22 @@ class CloudAuthTests(TestCase):
 
     def test_bootstrap_sets_requested_hashes_once(self):
         Provision.objects.all().delete()
+        AppUser.objects.filter(name__in=['Garita','Santiago','Kevin']).update(password_hash='')
         encoded=make_password('Bootstrap-test-secret-2847')
         with patch.dict(os.environ,{name+'_PASSWORD_HASH':encoded for name in ['GARITA','SANTIAGO','KEVIN']}):
             call_command('bootstrap_cloud_users',verbosity=0)
         self.assertTrue(Provision.objects.filter(pk=1).exists())
         for name in ['Garita','Santiago','Kevin']:
             self.assertTrue(AppUser.objects.get(name=name).check_password('Bootstrap-test-secret-2847'))
+
+    def test_bootstrap_preserves_existing_password_without_provision_marker(self):
+        Provision.objects.all().delete()
+        original = self.user.password_hash
+        encoded = make_password('Bootstrap-test-secret-2847')
+        with patch.dict(os.environ, {name+'_PASSWORD_HASH': encoded for name in ['GARITA','SANTIAGO','KEVIN']}):
+            call_command('bootstrap_cloud_users', verbosity=0)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.password_hash, original)
 
     @override_settings(STORAGES={'default':{'BACKEND':'django.core.files.storage.InMemoryStorage'}, 'staticfiles':{'BACKEND':'django.contrib.staticfiles.storage.StaticFilesStorage'}})
     def test_remote_spreadsheet_preview_without_local_path(self):

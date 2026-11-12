@@ -1,5 +1,5 @@
 import os
-from django.contrib.auth.hashers import identify_hasher
+from django.contrib.auth.hashers import identify_hasher, is_password_usable
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from flota.models import AppUser
@@ -19,6 +19,9 @@ class Command(BaseCommand):
             return
         hashes = {}
         for name in ('Garita', 'Santiago', 'Kevin'):
+            existing = AppUser.objects.filter(name__iexact=name).first()
+            if existing and existing.password_hash and is_password_usable(existing.password_hash):
+                continue
             encoded = os.environ.get(name.upper() + '_PASSWORD_HASH', '')
             try:
                 hasher = identify_hasher(encoded)
@@ -31,9 +34,8 @@ class Command(BaseCommand):
             user.role = AppUser.ROLE_OPERATOR
             user.active = user.requires_password = True
             user.password_hash = encoded
-            user.permissions = sorted(KEYS - {'backup.export', 'backup.restore'})
+            user.permissions = sorted(KEYS)
             user.save()
         # Cualquier perfil histórico adicional requiere una habilitación administrativa explícita.
-        AppUser.objects.exclude(name__in=hashes).update(active=False)
         Provision.objects.create(pk=1)
         self.stdout.write('Perfiles web inicializados. Las próximas ejecuciones no cambian credenciales.')

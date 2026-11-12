@@ -5,9 +5,9 @@ from django.shortcuts import redirect
 from django.utils.crypto import constant_time_compare
 from flota.access import current_app_user, logout_app_user, session_fingerprint
 
-PUBLIC = {'cloud_login', 'cloud_csrf', 'cloud_health'}
+PUBLIC = {'cloud_login', 'cloud_csrf', 'cloud_health', 'manifest'}
 LEGACY_WRITES = {'user_create', 'user_edit', 'user_toggle_password_required', 'password_change'}
-DISABLED = {'database_export', 'database_import', 'database_restore'}
+BACKUP_VIEWS = {'database_export', 'database_import', 'database_restore', 'database_download'}
 
 class CloudGuard:
     def __init__(self, get_response):
@@ -39,10 +39,13 @@ class CloudGuard:
                 from django.urls import reverse
                 return redirect(reverse('cloud_user_form', kwargs={'pk': view_kwargs.get('pk', user.pk)}))
             return JsonResponse({'error': 'Usá el panel web con verificación de Google.'}, status=403)
-        if view_func.__name__ in DISABLED:
-            return JsonResponse({'error': 'Los respaldos web se administran en PostgreSQL; no se importa ni exporta SQLite.'}, status=409)
+        is_backup = name in BACKUP_VIEWS or view_func.__name__ in BACKUP_VIEWS
+        if is_backup:
+            from flota.permissions import is_emergency_restore_internal_user
+            if not is_emergency_restore_internal_user(user):
+                return JsonResponse({'error': 'Solo Santiago puede administrar respaldos.'}, status=403)
         if request.method not in ('GET', 'HEAD', 'OPTIONS') and request.FILES:
-            if not getattr(settings, 'MEDIA_CONFIGURED', False):
+            if not is_backup and not getattr(settings, 'MEDIA_CONFIGURED', False):
                 return JsonResponse({'error': 'Falta configurar el almacenamiento de adjuntos.'}, status=503)
             if sum(f.size for values in request.FILES.lists() for f in values[1]) > settings.MAX_UPLOAD_BYTES:
                 return JsonResponse({'error': 'El máximo total de adjuntos es 3 MB por solicitud.'}, status=413)

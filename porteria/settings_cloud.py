@@ -25,6 +25,7 @@ if not url.startswith(('postgres://', 'postgresql://')):
     raise ImproperlyConfigured('DATABASE_URL debe apuntar a PostgreSQL remoto; no se permite SQLite.')
 DATABASES = {'default': dj_database_url.parse(url, conn_max_age=0, ssl_require=True)}
 DATABASES['default'].update(ATOMIC_REQUESTS=True, DISABLE_SERVER_SIDE_CURSORS=True)
+DATABASES['default']['CONN_HEALTH_CHECKS'] = True
 DATABASES['default']['OPTIONS'].update(connect_timeout=10, prepare_threshold=None)
 INSTALLED_APPS += ['cloud', 'corsheaders']
 MIDDLEWARE = [m for m in MIDDLEWARE if m not in (
@@ -37,7 +38,9 @@ SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 SESSION_COOKIE_NAME = '__Host-futuro_session'
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
-SESSION_SAVE_EVERY_REQUEST = False
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_AGE = 43200
+SESSION_COOKIE_HTTPONLY = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 31536000
