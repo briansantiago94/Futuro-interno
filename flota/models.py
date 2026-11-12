@@ -59,7 +59,14 @@ class AppUser(models.Model):
 
     def save(self, *args, **kwargs):
         sensitive = ('password_hash', 'active', 'requires_password', 'web_access_enabled', 'role', 'permissions', 'mfa_secret')
-        old = type(self).objects.filter(pk=self.pk).values(*sensitive).first() if self.pk else None
+        old = type(self).objects.filter(pk=self.pk).values(*sensitive, 'name').first() if self.pk else None
+        protected = getattr(settings, 'CLOUD_MODE', False) and (
+            self.name.casefold() == 'santiago' or (old and old['name'].casefold() == 'santiago'))
+        if protected:
+            self.name, self.role, self.active, self.requires_password = 'Santiago', self.ROLE_ADMIN, True, True
+            self.permissions, self.web_access_enabled = None, True
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = set(kwargs['update_fields']) | {'name', 'role', 'active', 'requires_password', 'permissions', 'web_access_enabled'}
         fields = kwargs.get('update_fields')
         checked = sensitive if fields is None else [name for name in sensitive if name in fields]
         if old and any(old[name] != getattr(self, name) for name in checked):
@@ -69,6 +76,8 @@ class AppUser(models.Model):
                 self.web_access_enabled = False
             if fields is not None:
                 kwargs['update_fields'] = set(fields) | {'session_version', 'web_access_enabled'}
+        if protected:
+            self.web_access_enabled = True
         super().save(*args, **kwargs)
 
     class Meta:

@@ -25,7 +25,7 @@ from flota.models import AppUser
 from flota.permissions import KEYS, CHOICES
 from .models import AdminGrant, AdminAudit, Provision
 from flota.pwa import manifest
-from .security import allow_login, admin_action, consume_grant, grant_query, client_ip, ADMIN_VERIFICATION_TTL
+from .security import allow_login, admin_action, consume_grant, grant_query, client_ip, ADMIN_VERIFICATION_TTL, restore_santiago_admin
 
 # Hash señuelo con el mismo algoritmo/costo; no corresponde a ninguna cuenta.
 DUMMY_HASH = make_password(secrets.token_urlsafe(32))
@@ -55,6 +55,7 @@ def csrf(request):
 
 @require_http_methods(['GET', 'POST'])
 def login(request):
+    restore_santiago_admin()
     def login_page(error=None, selected_username='', status=200):
         users = AppUser.objects.filter(active=True, requires_password=True).only('name', 'photo').order_by('pk')
         response = render(request, 'cloud/login.html', {
@@ -106,8 +107,8 @@ def logout(request):
 
 def can_manage(request):
     # Un rol histórico nunca reemplaza el segundo factor del propietario.
-    user = request.app_user
-    return user.can_manage_all or (user.permissions is not None and 'users.manage' in user.permissions)
+    user = getattr(request, 'app_user', None)
+    return bool(user and (user.can_manage_all or (user.permissions is not None and 'users.manage' in user.permissions)))
 
 
 def form_path(action):
@@ -116,14 +117,16 @@ def form_path(action):
 
 @require_GET
 def google_start(request):
-    action = request.GET.get('action', '')
-    if not can_manage(request) or not admin_action(action):
+    recovery = request.path == '/oauth/google/iniciar/'
+    action = '/api/admin/users' if recovery else request.GET.get('action', '')
+    if not recovery and (not can_manage(request) or not admin_action(action)):
         return JsonResponse({'error': 'Acción no autorizada.'}, status=403)
     if not all((settings.GOOGLE_ADMIN_EMAIL, settings.GOOGLE_CLIENT_ID, settings.GOOGLE_CLIENT_SECRET)):
         return JsonResponse({'error': 'La autorización de Google todavía no está configurada.'}, status=503)
     state, nonce, verifier = (secrets.token_urlsafe(32) for _ in range(3))
     request.session['oauth_flow'] = {'state': state, 'nonce': nonce, 'verifier': verifier,
-        'action': action, 'started': timezone.now().timestamp(), 'fingerprint': session_fingerprint(request.app_user)}
+        'action': action, 'started': timezone.now().timestamp(), 'recovery': recovery,
+        'fingerprint': '' if recovery else session_fingerprint(request.app_user)}
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
     params = {'client_id': settings.GOOGLE_CLIENT_ID, 'redirect_uri': settings.APP_ORIGIN + reverse('cloud_google_callback'),
         'response_type': 'code', 'scope': 'openid email', 'state': state, 'nonce': nonce,
@@ -136,9 +139,10 @@ def google_start(request):
 def google_callback(request):
     flow = request.session.pop('oauth_flow', None)
     now = timezone.now()
-    if (not flow or not can_manage(request) or not constant_time_compare(request.GET.get('state', ''), flow['state'])
+    recovery = bool(flow and flow.get('recovery'))
+    if (not flow or (not recovery and not can_manage(request)) or not constant_time_compare(request.GET.get('state', ''), flow['state'])
             or not 0 <= now.timestamp() - flow['started'] <= 300
-            or flow['fingerprint'] != session_fingerprint(request.app_user) or not admin_action(flow['action'])):
+            or (not recovery and flow['fingerprint'] != session_fingerprint(request.app_user)) or not admin_action(flow['action'])):
         return JsonResponse({'error': 'Verificación vencida o inválida. Volvé a iniciarla.'}, status=403)
     try:
         token_response = requests.post('https://oauth2.googleapis.com/token', data={
@@ -154,31 +158,30 @@ def google_callback(request):
         claims = verify_oauth2_token(token_response.json()['id_token'], BoundedRequest(), settings.GOOGLE_CLIENT_ID)
         if (not constant_time_compare(claims.get('nonce', ''), flow['nonce'])
                 or claims.get('email_verified') is not True
-                or claims.get('email', '').lower() != settings.GOOGLE_ADMIN_EMAIL
+                or claims.get('email', '').lower() not in getattr(settings, 'FUTURO_ADMIN_GOOGLE_EMAILS', [settings.GOOGLE_ADMIN_EMAIL])
                 or not claims.get('sub')
                 or (settings.GOOGLE_ADMIN_SUB and claims['sub'] != settings.GOOGLE_ADMIN_SUB)
                 or not flow['started'] - 30 <= float(claims['iat']) <= now.timestamp() + 30):
             raise ValueError('Identidad no autorizada.')
     except (requests.RequestException, GoogleAuthError, ValueError, KeyError, TypeError):
         return JsonResponse({'error': 'Google no pudo verificar la cuenta administradora. Intentá nuevamente.'}, status=403)
+    if recovery:
+        user = restore_santiago_admin()
+        if not user:
+            return JsonResponse({'error': 'No existe el administrador Santiago.'}, status=403)
+        login_app_user(request, user)
     request.session.cycle_key()
     AdminGrant.objects.filter(user=request.app_user, consumed_at__isnull=True).update(consumed_at=now)
     grant = AdminGrant.objects.create(user=request.app_user, session_key=request.session.session_key,
         fingerprint=session_fingerprint(request.app_user), action=flow['action'],
         expires_at=now + ADMIN_VERIFICATION_TTL, google_subject=claims['sub'])
     request.session['admin_grant'] = str(grant.pk)
-    return redirect(form_path(flow['action']))
+    return redirect('user_list')
 
 
 @require_GET
 def user_form(request, pk=None):
-    if not can_manage(request):
-        return JsonResponse({'error': 'Sin permiso.'}, status=403)
-    target = get_object_or_404(AppUser, pk=pk) if pk else None
-    action = f'/api/admin/users/{pk}' if pk else '/api/admin/users'
-    return render(request, 'cloud/user_form.html', {'target': target, 'users': AppUser.objects.all(),
-        'action': action, 'verified': grant_query(request, action).exists(), 'permission_choices': CHOICES,
-        'google_url': reverse('cloud_google_start') + '?' + urlencode({'action': action})})
+    return redirect('user_edit', pk=pk) if pk else redirect('user_create')
 
 
 @require_POST

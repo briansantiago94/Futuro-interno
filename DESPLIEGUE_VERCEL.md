@@ -154,3 +154,9 @@ La comunicación S3 autenticada ocurre sólo en el servidor. Los enlaces de lect
 - Los IDs coincidentes se actualizan; los registros cloud adicionales se conservan. No se importan sesiones Django, grants de Google ni configuración cloud. Los usuarios y sus credenciales de escritorio sí se copian: verificar antes de confirmar.
 - Los archivos adjuntos binarios no viven dentro de SQLite: deben estar disponibles en el bucket privado con los nombres referenciados.
 - Preview requiere variables propias, incluida DJANGO_SECRET_KEY. No copiar las credenciales de producción a Preview para resolver un build.
+
+## Administración original y recuperación del propietario
+
+`/usuarios/` usa la tabla y modales originales. Los guardados requieren verificación Google válida 12 horas. `/oauth/google/iniciar/` permite recuperar Santiago con el correo Google propietario configurado, incluso sin sesión local; no admite redirecciones externas. Santiago mantiene identidad, rol admin, estado activo y permisos heredados completos en cloud, incluso tras una importación. No almacenar contraseñas en el código.
+
+Aplicar `python manage_cloud.py migrate cloud` antes de publicar: 0003 repara Santiago y 0004 instala `futuro_rls_auto_enable`. `bootstrap_cloud_users` repara permisos incluso si ya existe Provision; las claves existentes solo se cambian con `--force-passwords` o rescate explícito de Santiago, usando hashes privados de entorno.

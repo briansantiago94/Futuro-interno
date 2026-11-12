@@ -1,6 +1,0 @@
-PASS: migraci�n 0040 a 0041 conserva registros y bloquea acceso web heredado.
-CHECK DEPLOY: security.W005, security.W019, security.W021
-PASS: perfil real, autenticaci�n con CSRF, cookies Secure, HTTPS, hosts y pantalla de usuarios.
-PASS: Waitress real, est�ticos, 24 consultas/8 clientes, bloqueo de segunda instancia y restauraci�n activa.
-PASS: restauraci�n completa offline, adjuntos recuperados, cuentas y sesiones invalidadas.
-PASS: arranque rechazado sin secreto externo.

@@ -9,6 +9,7 @@
         <p class="page-subtitle">Quién puede ingresar, cómo ingresa y qué puede hacer.</p>
     </div>
     <div class="actions">
+        {% if cloud_user_admin %}{% if google_admin_verified %}<span class="status success">Verificado con Google (12 h)</span>{% else %}<a class="button" href="{% url 'cloud_google_recovery' %}?next=/usuarios/" target="_top">Verificar con Google</a>{% endif %}{% endif %}
         <a class="button primary" href="{% url 'user_create' %}">Nuevo usuario</a>
     </div>
 </header>
@@ -64,7 +65,9 @@
                                 <summary class="action-dot-button" aria-label="Acciones de {{ user.name }}">Acciones</summary>
                                 <div class="row-menu-panel">
                                     <a class="button small" href="{% url 'user_edit' user.pk %}">Editar</a>
-                                    {% if user.requires_password %}
+                                    {% if cloud_user_admin and user.name == 'Santiago' %}
+                                        <span class="muted">Administrador protegido</span>
+                                    {% elif user.requires_password %}
                                         <form method="post" action="{% url 'user_toggle_password_required' user.pk %}" data-confirm="{{ user.name }} va a poder ingresar sin contraseña desde la pantalla de ingreso." data-confirm-title="¿Dejar de pedir contraseña?" data-confirm-label="No pedir contraseña" data-confirm-tone="danger">
                                             {% csrf_token %}
                                             <button class="button small" type="submit">No pedir contraseña</button>

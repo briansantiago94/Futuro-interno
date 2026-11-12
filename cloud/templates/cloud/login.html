@@ -26,6 +26,7 @@
         </header>
         {% if error %}<p class="message error" role="alert">{{ error }}</p>{% endif %}
         <div class="user-grid">
+            <p><a href="{% url 'cloud_google_recovery' %}" target="_top">Recuperar administrador con Google</a></p>
             {% for user in login_users %}
             <div class="user-card">
                 <div class="login-user-head">

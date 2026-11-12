@@ -12,6 +12,27 @@ from ipaddress import ip_address
 ADMIN_VERIFICATION_TTL = timedelta(hours=12)
 
 
+def restore_santiago_admin():
+    from flota.models import AppUser
+    from django.db.models import Q
+    users = AppUser.objects.filter(name__iexact='santiago')
+    users.exclude(role='admin', active=True, web_access_enabled=True,
+                  requires_password=True, permissions__isnull=True).update(
+        role='admin', active=True, web_access_enabled=True, requires_password=True, permissions=None)
+    return users.first()
+
+
+def has_active_admin_session(request):
+    return grant_query(request, '/api/admin/users').exists()
+
+
+def audit_user_change(request, user):
+    grant = request.cloud_admin_grant
+    from .models import AdminAudit
+    AdminAudit.objects.create(actor=request.app_user, target_id=user.pk,
+                              action=request.path, google_subject=grant.google_subject)
+
+
 def client_ip(request):
     # Vercel reemplaza este encabezado en su edge; X-Forwarded-For es manipulable.
     value = request.META.get('HTTP_X_VERCEL_FORWARDED_FOR', '') if os.environ.get('VERCEL') else ''

@@ -1182,7 +1182,7 @@ img.avatar { display: block; }
 }
 
 /* Navegación colapsable: por debajo de 1024 px (la ventana mínima de escritorio) */
-@media (max-width: 1023px) {
+@media (max-width: 980px) {
     :root { --header-h: 58px; }
     .nav-toggle { display: inline-flex; }
     .nav-toggle[aria-expanded="true"] { background: var(--brand-soft); border-color: var(--brand-strong); }
@@ -1362,7 +1362,7 @@ img.avatar { display: block; }
     .table-wrap:has(.row-menu) th:last-child { background: #f8fafc; }
 }
 
-@media screen and (min-width: 1024px) {
+@media screen and (min-width: 981px) {
     :root { --sidebar-w: 240px; --header-h: 56px; }
     :root:not(.embedded-form) body:has(> .app-header) { padding-left: var(--sidebar-w); }
     .app-header { box-shadow: none; }
@@ -1399,7 +1399,7 @@ img.avatar { display: block; }
     .embedded-form .app-header::before { display: none; }
 }
 
-@media screen and (max-width: 1023px) {
+@media screen and (max-width: 980px) {
     .nav-group-label { letter-spacing: 0.06em; }
 }
 
@@ -1418,12 +1418,12 @@ img.avatar { display: block; }
 .module-description { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.4; font-weight: 400; }
 .module-links { display: grid; gap: 2px; padding: 4px 0 0 10px; }
 .module-links .nav-link { white-space: normal; line-height: 1.35; }
-@media screen and (min-width: 1024px) {
+@media screen and (min-width: 981px) {
     .nav { gap: 8px; }
     .nav-home { margin-bottom: 4px; }
     .sidebar-module + .sidebar-module { padding-top: 8px; border-top: 1px solid var(--line); }
 }
-@media screen and (max-width: 1023px) {
+@media screen and (max-width: 980px) {
     .nav.is-open { grid-template-columns: 1fr; gap: 6px; }
     .module-heading { min-height: 44px; }
 }
@@ -1434,7 +1434,7 @@ img.avatar { display: block; }
     border-radius: 6px; font-size: 16px; background: transparent; color: inherit; box-shadow: none;
 }
 .value-chip button:is(:hover, :active, :focus) { background: transparent; color: inherit; box-shadow: none; }
-@media screen and (max-width: 1023px) {
+@media screen and (max-width: 980px) {
     .value-chip button { min-width: 32px; min-height: 32px; }
 }
 
@@ -1572,7 +1572,7 @@ html:not([data-theme="dark"]) .theme-toggle .icon-sun { display: none; }
 [data-theme="dark"] .kpi-missing strong { color:#fca5a5; }
 
 /* Rail fijo: solo la capa lateral cambia de ancho; el contenido conserva 70px. */
-@media screen and (min-width:1024px) {
+@media screen and (min-width:981px) {
     :root { --sidebar-w:70px; }
     .app-header { --rail-panel-width:70px; }
     .app-header:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible) { --rail-panel-width:252px; }
@@ -1617,7 +1617,7 @@ input[data-date-source] { position:absolute !important; width:1px !important; he
 
 .rail-home-icon { width:24px; height:24px; flex:none; }
 
-@media screen and (min-width:1024px) {
+@media screen and (min-width:981px) {
  .app-header .nav .sidebar-module { width:100%; min-width:0; overflow:hidden; }
  .app-header .nav .module-heading, .app-header .nav .nav-home { width:100%; min-width:0; overflow:hidden; box-sizing:border-box; justify-content:flex-start; }
 }
@@ -1653,7 +1653,7 @@ html[data-theme="dark"] :is(input[type="date"], .date-popover button, .date-popo
 html[data-theme="dark"] .date-popover :is(button, select, input) { color:#f1f5f9; background:#26334d; }
 html[data-theme="dark"] .date-days button[aria-selected="true"] { background:#93c5fd; color:#0f172a; }
 html[data-theme="dark"] .login-brand-panel { background:#1e293b; }
-@media screen and (min-width:1024px) {
+@media screen and (min-width:981px) {
     :root { --sidebar-w:64px; }
     .app-header { --rail-panel-width:64px; }
     .app-header:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible) { --rail-panel-width:260px; }
@@ -1674,3 +1674,11 @@ html[data-theme="dark"] .login-brand-panel { background:#1e293b; }
     .dialog-close-button { min-width:44px; min-height:44px; }
 }
 @media(prefers-reduced-motion:reduce) { .app-header::before, .app-header .brand, .app-header .nav { transition:none; } }
+
+html[data-theme="dark"] { --primary:#86efac; --primary-strong:#4ade80; --accent:#93c5fd; }
+html[data-theme="dark"] .button.primary { background:#86efac; border-color:#86efac; color:#0f172a; font-weight:600; }
+html[data-theme="dark"] .button.primary:hover { background:#4ade80; border-color:#4ade80; }
+@media screen and (min-width:981px) {
+ :root { --rail-w:64px; }
+ .app-header .nav:not(:hover):not(:focus-within) .module-heading::after { visibility:hidden; }
+}

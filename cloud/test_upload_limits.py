@@ -14,7 +14,7 @@ from .middleware import CloudGuard
                    MEDIA_CONFIGURED=True)
 class BackupUploadLimitTests(SimpleTestCase):
     def check_upload(self, size, path='/configuracion/importar-base/', name='Santiago'):
-        user = AppUser(pk=1, name=name, role='admin', active=True, requires_password=True)
+        user = AppUser(pk=1, name=name, role='admin', active=True, requires_password=True, web_access_enabled=True)
         request = RequestFactory().post(path, {'database_file': SimpleUploadedFile('backup.db', b'x' * size)})
         request.session = {'app_auth_hash': session_fingerprint(user)}
         request.resolver_match = resolve(path)

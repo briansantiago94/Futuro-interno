@@ -5,8 +5,8 @@ from django.shortcuts import redirect
 from django.utils.crypto import constant_time_compare
 from flota.access import current_app_user, logout_app_user, session_fingerprint
 
-PUBLIC = {'cloud_login', 'cloud_csrf', 'cloud_health', 'manifest'}
-LEGACY_WRITES = {'user_create', 'user_edit', 'user_toggle_password_required', 'password_change'}
+PUBLIC = {'cloud_login', 'cloud_csrf', 'cloud_health', 'manifest', 'cloud_google_recovery', 'cloud_google_callback'}
+LEGACY_WRITES = {'password_change'}
 BACKUP_VIEWS = {'database_export', 'database_import', 'database_restore', 'database_download'}
 
 class CloudGuard:
@@ -26,14 +26,28 @@ class CloudGuard:
     def process_view(self, request, view_func, view_args, view_kwargs):
         name = request.resolver_match.url_name
         if name in PUBLIC:
+            if name == 'cloud_google_callback':
+                current_app_user(request)
             return None
         user = current_app_user(request)
+        if user and user.name.casefold() == 'santiago' and not (
+                user.can_manage_all and user.permissions is None and user.web_access_enabled and user.requires_password):
+            from .security import restore_santiago_admin
+            repaired = restore_santiago_admin()
+            if repaired and session_fingerprint(repaired) == request.session.get('app_auth_hash'):
+                user = request.app_user = repaired
         if not user or not user.requires_password or not constant_time_compare(
                 request.session.get('app_auth_hash', ''), session_fingerprint(user)):
             logout_app_user(request)
             if request.path.startswith('/api/'):
                 return JsonResponse({'error': 'Iniciá sesión.'}, status=401)
             return redirect('login')
+        if view_func.__name__ in {'user_create', 'user_edit', 'user_toggle_password_required'} and request.method == 'POST':
+            from .security import grant_query
+            request.cloud_admin_grant = grant_query(request, '/api/admin/users').first()
+            if not request.cloud_admin_grant:
+                return JsonResponse({'error': 'Verificá con Google desde la tabla de usuarios antes de guardar.',
+                                     'verify': '/oauth/google/iniciar/?next=/usuarios/'}, status=403)
         if view_func.__name__ in LEGACY_WRITES:
             if request.method in ('GET', 'HEAD'):
                 from django.urls import reverse

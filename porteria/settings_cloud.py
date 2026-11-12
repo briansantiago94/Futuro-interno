@@ -53,6 +53,7 @@ APP_ORIGIN = os.environ.get('APP_ORIGIN', 'https://futurointerno.app').rstrip('/
 if APP_ORIGIN not in CSRF_TRUSTED_ORIGINS or not APP_ORIGIN.startswith('https://'):
     raise ImproperlyConfigured('APP_ORIGIN debe ser HTTPS y estar en DJANGO_CSRF_TRUSTED_ORIGINS.')
 GOOGLE_ADMIN_EMAIL = os.environ.get('GOOGLE_ADMIN_EMAIL', '').strip().lower()
+FUTURO_ADMIN_GOOGLE_EMAILS = [email.lower() for email in env_list('FUTURO_ADMIN_GOOGLE_EMAILS', [GOOGLE_ADMIN_EMAIL]) if email]
 GOOGLE_ADMIN_SUB = os.environ.get('GOOGLE_ADMIN_SUB', '')
 GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
 GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')

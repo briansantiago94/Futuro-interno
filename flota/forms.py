@@ -136,6 +136,27 @@ class UserPermissionsMixin:
 
 
 class AppUserBaseForm(PhotoSizeMixin, UserPermissionsMixin, forms.ModelForm):
+    def clean(self):
+        cleaned = super().clean()
+        if getattr(settings, 'CLOUD_MODE', False):
+            from django.contrib.auth.password_validation import validate_password
+            field = 'new_password' if 'new_password' in self.fields else 'password'
+            if cleaned.get(field):
+                try:
+                    validate_password(cleaned[field])
+                except ValidationError as error:
+                    self.add_error(field, error)
+        return cleaned
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if getattr(settings, 'CLOUD_MODE', False) and self.instance.name.casefold() == 'santiago':
+            for key, value in {'name': 'Santiago', 'role': 'admin', 'active': True,
+                               'requires_password': True, 'custom_permissions': False}.items():
+                if key in self.fields:
+                    self.fields[key].disabled = True
+                    self.initial[key] = value
+
     class Meta:
         model = AppUser
         fields = ["name", "role", "requires_password", "photo", "active"]
