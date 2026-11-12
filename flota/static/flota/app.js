@@ -169,6 +169,7 @@
             modules.forEach((module) => { if (module !== except) module.open = false; });
         };
         closeModules();
+        nav?.addEventListener('mouseleave', () => closeModules());
         doc.addEventListener("click", (event) => {
             const module = event.target.closest("[data-sidebar-module]");
             if (!modules.includes(module)) {
@@ -314,11 +315,18 @@
         confirm.type = "button";
         actions.append(cancel, confirm);
         dialog.append(heading, copy, error, actions);
+        heading.classList.add('dialog-heading');
+        const dismiss = element('button', 'dialog-close', '×');
+        dismiss.type = 'button';
+        dismiss.setAttribute('aria-label', 'Cerrar diálogo');
+        dismiss.addEventListener('click', () => { if (!busy) dialog.close('cancel'); });
+        heading.append(dismiss);
         let busy = false;
         const setBusy = (value) => {
             busy = value;
             confirm.disabled = value;
             cancel.disabled = value;
+            dismiss.disabled = value;
             confirm.textContent = value ? "Procesando…" : confirmLabel;
             dialog.setAttribute("aria-busy", String(value));
         };
@@ -1153,7 +1161,7 @@
             button.innerHTML = previous;
         }
     };
-    const normalize = (value) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase().trim();
+    const normalize = (value) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase().replace(/[.,\-_]+/g, ' ').replace(/\s+/g, ' ').trim();
     const pickerRoot = (node) => (node instanceof Element ? node.closest("[data-check-picker]") : null);
     const pickerBoxes = (root) => Array.from(root.querySelectorAll('[data-check-picker-option] input[type="checkbox"]'));
     const pickerSelection = (root) => pickerBoxes(root).filter((box) => box.checked).map((box) => box.value).join(",");

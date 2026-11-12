@@ -1,6 +1,12 @@
 from django.urls import path, include
 from . import views
+from . import backup_views
 urlpatterns = [
+    path('manifest.json', views.manifest, name='manifest'),
+    path('configuracion/exportar-base/', backup_views.backup_page, name='database_export'),
+    path('configuracion/importar-base/', backup_views.backup_page, name='database_import'),
+    path('configuracion/restaurar-respaldo/', backup_views.backup_page, name='database_restore'),
+    path('configuracion/descargar-ultimo-backup/', backup_views.download, name='database_download'),
     path('api/health', views.health, name='cloud_health'),
     path('api/auth/csrf', views.csrf, name='cloud_csrf'),
     path('api/auth/login', views.login, name='cloud_login'),

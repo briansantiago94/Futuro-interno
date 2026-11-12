@@ -2,6 +2,7 @@
     const desktop = window.desktopApp;
     const root = document.documentElement;
     if (!desktop || root.dataset.desktopShell) return;
+    document.body.dataset.desktopShell = 'true';
     const platform = desktop.platform || 'win32';
     root.dataset.desktopShell = platform;
     // Linux usa el marco nativo del escritorio: la barra propia queda oculta.

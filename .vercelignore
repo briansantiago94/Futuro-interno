@@ -11,3 +11,8 @@ config/
 logs/
 media/
 **/__pycache__/
+
+*.zip
+*.db
+*.log
+!.env.example

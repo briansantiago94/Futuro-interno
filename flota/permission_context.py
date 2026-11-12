@@ -1,11 +1,11 @@
 from .access import current_app_user
-from .permissions import allowed
+from .permissions import allowed, is_emergency_restore_internal_user
 from django.conf import settings
 
 
 def user_permissions(request):
     user = current_app_user(request)
-    flags = {}
+    flags = {'cloud_backup_admin': getattr(settings, 'CLOUD_MODE', False) and is_emergency_restore_internal_user(user)}
     if not user or user.permissions is None:
         return {**flags, 'permission_routes': None}
     from .urls import urlpatterns

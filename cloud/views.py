@@ -24,7 +24,8 @@ from flota.access import login_app_user, logout_app_user, session_fingerprint
 from flota.models import AppUser
 from flota.permissions import KEYS, CHOICES
 from .models import AdminGrant, AdminAudit, Provision
-from .security import allow_login, admin_action, consume_grant, grant_query
+from flota.pwa import manifest
+from .security import allow_login, admin_action, consume_grant, grant_query, client_ip, ADMIN_VERIFICATION_TTL
 
 # Hash señuelo con el mismo algoritmo/costo; no corresponde a ninguna cuenta.
 DUMMY_HASH = make_password(secrets.token_urlsafe(32))
@@ -74,7 +75,7 @@ def login(request):
             raise ValueError()
     except (ValueError, UnicodeError):
         return JsonResponse({'error': 'Solicitud inválida.'}, status=400)
-    if not allow_login(name, request.META.get('REMOTE_ADDR', 'unknown')):
+    if not allow_login(name, client_ip(request)):
         return JsonResponse({'error': 'Demasiados intentos. Esperá diez minutos.'}, status=429)
     user = AppUser.objects.filter(name__iexact=name, active=True).first()
     valid = check_password(password, user.password_hash if user and user.requires_password else DUMMY_HASH)
@@ -99,10 +100,8 @@ def session(request):
 
 @require_http_methods(['GET', 'POST'])
 def logout(request):
-    if request.method == 'GET':
-        return render(request, 'cloud/logout.html')
     logout_app_user(request)
-    return JsonResponse({'ok': True}) if request.path.startswith('/api/') else redirect('login')
+    return JsonResponse({'ok': True}) if request.path.startswith('/api/') else redirect('cloud_login')
 
 
 def can_manage(request):
@@ -166,7 +165,7 @@ def google_callback(request):
     AdminGrant.objects.filter(user=request.app_user, consumed_at__isnull=True).update(consumed_at=now)
     grant = AdminGrant.objects.create(user=request.app_user, session_key=request.session.session_key,
         fingerprint=session_fingerprint(request.app_user), action=flow['action'],
-        expires_at=now + timedelta(minutes=3), google_subject=claims['sub'])
+        expires_at=now + ADMIN_VERIFICATION_TTL, google_subject=claims['sub'])
     request.session['admin_grant'] = str(grant.pk)
     return redirect(form_path(flow['action']))
 
@@ -178,7 +177,7 @@ def user_form(request, pk=None):
     target = get_object_or_404(AppUser, pk=pk) if pk else None
     action = f'/api/admin/users/{pk}' if pk else '/api/admin/users'
     return render(request, 'cloud/user_form.html', {'target': target, 'users': AppUser.objects.all(),
-        'action': action, 'verified': grant_query(request, action).exists(), 'permission_choices': [(key, label) for key, label in CHOICES if not key.startswith('backup.')],
+        'action': action, 'verified': grant_query(request, action).exists(), 'permission_choices': CHOICES,
         'google_url': reverse('cloud_google_start') + '?' + urlencode({'action': action})})
 
 
@@ -216,7 +215,7 @@ def user_write(request, pk=None):
     target.role = AppUser.ROLE_OPERATOR
     target.requires_password = True
     target.active = active in (True, 'true')
-    target.permissions = sorted(set(permissions) - {'backup.export', 'backup.restore'})
+    target.permissions = sorted(set(permissions))
     if password:
         target.set_password(password)
     target.save()
