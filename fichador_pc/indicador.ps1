@@ -1,7 +1,9 @@
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 $mutex = New-Object System.Threading.Mutex($false, 'Local\FuturoFichadorIndicador')
-if (-not $mutex.WaitOne(0)) { exit 2 }
+$ownsMutex = $false
+try { $ownsMutex = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $ownsMutex = $true }
+if (-not $ownsMutex) { exit 2 }
 $root = Join-Path $env:ProgramData 'FuturoFichador'
 $icon = New-Object System.Windows.Forms.NotifyIcon
 $icon.Visible = $true
@@ -19,7 +21,7 @@ $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 5000
 $timer.add_Tick({
     try {
-        $s = Get-Content -LiteralPath (Join-Path $root 'estado\estado.json') -Raw | ConvertFrom-Json
+        $s = Get-Content -LiteralPath (Join-Path $root 'estado\estado.json') -Encoding UTF8 -Raw | ConvertFrom-Json
         $age = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - [double]$s.heartbeat
         if ($age -gt 90) { throw 'El proceso no responde. Windows intentará recuperarlo automáticamente.' }
         $label = 'Funcionando'
