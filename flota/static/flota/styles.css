@@ -1192,7 +1192,16 @@ img.avatar { display: block; }
         grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); align-items: start; gap: 8px 16px;
         padding: 12px var(--page-pad) 18px; background: var(--surface); border-top: 1px solid var(--line); box-shadow: var(--shadow-menu);
     }
-    .nav.is-open { display: grid; }
+    nav.nav#main-nav.is-open, body.nav-open nav.nav#main-nav {
+        position:fixed; top:var(--header-h, 57px); inset-inline:0; bottom:0;
+        width:100vw; max-width:100vw; height:calc(100dvh - var(--header-h, 57px));
+        max-height:none; margin:0; padding:16px 20px 32px; border:0;
+        border-top:1px solid var(--border, var(--line)); border-radius:0;
+        background:var(--surface); box-shadow:none; z-index:1100; overflow-y:auto;
+        display:flex; flex-direction:column; gap:8px;
+    }
+    body.nav-open { overflow:hidden; }
+    #main-nav :is(.nav-link, .module-heading) { min-height:48px; padding:12px 14px; font-size:1rem; }
     .nav-group { display: grid; align-content: start; gap: 2px; }
     .nav-group + .nav-group { margin: 0; padding: 0; border: 0; }
     .nav-group-label { display: block; margin: 6px 11px 2px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }

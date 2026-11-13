@@ -214,6 +214,7 @@
     const setNavOpen = (open, { focus = false } = {}) => {
         if (!nav || !navToggle) return;
         nav.classList.toggle("is-open", open);
+        doc.body.classList.toggle('nav-open', open);
         navToggle.setAttribute("aria-expanded", String(open));
         const label = navToggle.querySelector(".sr-only");
         if (label) label.textContent = open ? "Cerrar menú" : "Menú";
@@ -230,7 +231,6 @@
     nav?.addEventListener("click", (event) => { if (event.target.closest("a[href]") && compactNav.matches) setNavOpen(false); });
     doc.addEventListener("keydown", (event) => {
         if (event.key !== "Escape" || !nav?.classList.contains("is-open")) return;
-        if (!nav.contains(event.target) && event.target !== navToggle) return;
         setNavOpen(false);
         navToggle.focus({ preventScroll: true });
     });

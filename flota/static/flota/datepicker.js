@@ -15,6 +15,7 @@
     const node = (tag,css,text) => {const el=doc.createElement(tag);if(css)el.className=css;if(text!==undefined)el.textContent=text;return el;};
     const button = (text,label) => {const el=node('button','',text);el.type='button';el.setAttribute('form','futuro-calendar-controls');if(label)el.setAttribute('aria-label',label);return el;};
     let current = null, sequence = 0;
+    const states = new Set();
     const close = (restore=false) => {
         if(!current)return;
         const state=current;current=null;
@@ -38,8 +39,10 @@
         const popup=node('div','date-popover');popup.id=trigger.id+'-panel';popup.setAttribute('popover','manual');popup.setAttribute('role','dialog');popup.setAttribute('aria-label','Calendario: '+label);
         trigger.setAttribute('aria-controls',popup.id);input.tabIndex=-1;
         labels.forEach(item=>{item.htmlFor=trigger.id;});
-        wrapper.append(input,trigger,popup);
+        wrapper.append(input,trigger);
+        (input.closest('dialog') || doc.body).append(popup);
         const state={input,trigger,popup,year:0,month:0};
+        states.add(state);
         const sync = () => { const date=parse(input.value);trigger.textContent=date?`${pad(date.getDate())}/${pad(date.getMonth()+1)}/${date.getFullYear()}`:'DD/MM/AAAA';trigger.disabled=input.disabled||input.readOnly;trigger.setAttribute('aria-required',String(input.required));trigger.removeAttribute('aria-invalid'); };
         const commit = value => {
             input.value=value;sync();close(true);
@@ -75,7 +78,8 @@
                 day.tabIndex=(value===(parse(input.value)?input.value:iso(today())) || (number===1 && !(parse(input.value)?input.value:iso(today())).startsWith(`${state.year}-${pad(state.month+1)}-`)))?0:-1;
                 day.dataset.date=value;day.disabled=!allowed(input,date);day.setAttribute('aria-selected',String(value===input.value));
                 if(value===iso(today()))day.setAttribute('aria-current','date');
-                day.addEventListener('click',()=>commit(value));
+                day.addEventListener('pointerdown',event=>{if(event.button===0&&!day.disabled){event.preventDefault();event.stopPropagation();commit(value);}});
+                day.addEventListener('click',event=>{if(event.detail===0&&!day.disabled)commit(value);});
                 day.addEventListener('keydown',event=>{
                     const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[event.key];
                     if(delta!==undefined){event.preventDefault();const target=makeDate(date.getFullYear(),date.getMonth(),date.getDate()+delta);focusDate(target);}
@@ -95,17 +99,20 @@
             current=state;popup.showPopover();trigger.setAttribute('aria-expanded','true');position(state);
             (popup.querySelector('[aria-selected="true"]:not(:disabled)')||popup.querySelector('[data-date]:not(:disabled)')||popup.querySelector('button')).focus();
         };
-        trigger.addEventListener('click',open);
+        trigger.addEventListener('click',event=>{if(!popup.contains(event.target))open();});
         input.addEventListener('click',event=>{event.preventDefault();open();});
         input.addEventListener('change',sync);
         input.addEventListener('invalid',event=>{event.preventDefault();sync();trigger.setAttribute('aria-invalid','true');trigger.focus();if(current!==state)open();});
-        popup.addEventListener('focusout',()=>queueMicrotask(()=>{if(current===state&&!popup.contains(doc.activeElement)&&doc.activeElement!==trigger)close();}));
+        popup.addEventListener('focusout',()=>setTimeout(()=>{if(current===state&&!popup.contains(doc.activeElement)&&doc.activeElement!==trigger)close();},15));
+        popup.addEventListener('pointerdown',event=>event.stopPropagation());
+        popup.addEventListener('click',event=>event.stopPropagation());
         popup.addEventListener('input',event=>event.stopPropagation());popup.addEventListener('change',event=>event.stopPropagation());
         popup.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close(true);}else if(event.key==='Enter'&&event.target.tagName==='INPUT'){event.stopPropagation();}});
         new MutationObserver(sync).observe(input,{attributes:true,attributeFilter:['min','max','disabled','readonly','required','value']});sync();
     };
     const enhance = () => {
         if(current && !current.trigger.isConnected)close();
+        states.forEach(state=>{if(!state.input.isConnected){state.popup.remove();states.delete(state);}});
         doc.querySelectorAll('input[type="date"]').forEach(setup);
     };
     doc.addEventListener('pointerdown',event=>{if(current&&!current.popup.contains(event.target)&&!current.trigger.contains(event.target))close();},true);
@@ -113,7 +120,7 @@
     if(window.parent!==window){
         try{const lifetime=new AbortController();window.parent.document.addEventListener('pointerdown',()=>close(),{capture:true,signal:lifetime.signal});window.addEventListener('pagehide',()=>lifetime.abort(),{once:true});}catch(_error){ /* Otro origen: el calendario sigue siendo local al marco. */ }
     }
-    window.addEventListener('resize',()=>close());window.addEventListener('scroll',()=>close(),true);
+    window.addEventListener('resize',()=>close());window.addEventListener('scroll',event=>{if(current&&event.target instanceof Node&&current.popup.contains(event.target))return;close();},true);
     doc.addEventListener('app:content-updated',enhance);
     new MutationObserver(enhance).observe(doc.body,{childList:true,subtree:true});enhance();
 })();
