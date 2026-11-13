@@ -38,7 +38,7 @@ El formato LAN del MB360 todavía requiere comparación física con su archivo U
 
 ## Enviar ahora a la web
 
-Clic derecho en el indicador junto al reloj de Windows > **Enviar fichadas**.
+Clic derecho en el indicador junto al reloj de Windows > **Enviar fichadas a la web**.
 Disponible para Santiago y Garita, sin elevar permisos. Comprueba primero qué pendientes ya existen
 en la web y solo transmite las faltantes, en lotes de hasta 500. Continúa hasta vaciar la cola;
 durante el envío muestra progreso por recuento de pendientes y desactiva el botón para evitar dobles clics.
