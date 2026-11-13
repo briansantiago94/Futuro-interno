@@ -1,8 +1,9 @@
 # Run once as administrator on the clock PC, never on the development PC.
 $ErrorActionPreference = 'Stop'
 function Stop-FichadorWorker([string]$ExePath) {
+    $processName = [IO.Path]::GetFileName($ExePath)
     for ($attempt = 0; $attempt -lt 60; $attempt++) {
-        $workers = @(Get-CimInstance Win32_Process -Filter "Name='FuturoFichador.exe'" | Where-Object { $_.ExecutablePath -eq $ExePath })
+        $workers = @(Get-CimInstance Win32_Process -Filter ("Name='" + $processName + "'") | Where-Object { $_.ExecutablePath -eq $ExePath })
         if ($workers.Count -eq 0) { return }
         foreach ($worker in $workers) {
             # Parent/child processes can disappear together after stopping the task.
@@ -10,7 +11,17 @@ function Stop-FichadorWorker([string]$ExePath) {
         }
         Start-Sleep -Milliseconds 250
     }
-    throw 'El agente anterior sigue abierto. Reiniciar Windows y volver a ejecutar el instalador.'
+    throw ($processName + ' sigue abierto. Reiniciar Windows y volver a ejecutar el instalador.')
+}
+function Stop-FichadorIndicator([string]$ScriptPath) {
+    $pattern = '(?i)-File\s+"?' + [Regex]::Escape($ScriptPath) + '"?(?:\s|$)'
+    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+        $indicators = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -match $pattern })
+        if ($indicators.Count -eq 0) { return }
+        foreach ($indicator in $indicators) { Stop-Process -Id $indicator.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Milliseconds 250
+    }
+    throw 'No se pudo cerrar el indicador anterior.'
 }
 function Copy-FichadorFile([string]$Source, [string]$Destination) {
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
@@ -25,6 +36,7 @@ $pauseWindow = $true
 $exitCode = 0
 $stage = 'Solicitar permisos de administrador'
 $restoreTasks = @()
+$updateMarker = $null
 try {
 $identity = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -67,7 +79,15 @@ foreach ($name in @($taskName, $agentTask)) {
         Stop-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
     }
 }
+$stage = 'Pausar indicadores durante la actualizacion'
+$updateMarker = Join-Path $root 'actualizando.lock'
+[IO.File]::WriteAllText($updateMarker, 'Actualizacion en curso')
+# Existing VBS watchdogs reopen this script, which waits until copying finishes.
+Copy-FichadorFile -Source (Join-Path $PSScriptRoot 'indicador.ps1') -Destination (Join-Path $appDir 'indicador.ps1')
+Stop-FichadorIndicator -ScriptPath (Join-Path $appDir 'indicador.ps1')
 Stop-FichadorWorker -ExePath $exe
+$stage = 'Cerrar ZapFast Futuro anterior'
+Stop-FichadorWorker -ExePath (Join-Path $appDir 'ZapFast-Futuro\zapfast.exe')
 $stage = 'Copiar el programa actualizado'
 foreach ($file in @('FuturoFichador.exe','supervisor.ps1','indicador.ps1','indicador.vbs','whatsapp_settings.ps1')) {
     Copy-FichadorFile -Source (Join-Path $PSScriptRoot $file) -Destination (Join-Path $appDir $file)
@@ -78,11 +98,6 @@ New-Item -ItemType Directory -Path $zapDir -Force | Out-Null
 foreach ($file in @('zapfast.exe','vcruntime140.dll','Futuro-edition.json','LICENSE','THIRD-PARTY-NOTICES.md','zapfast-portable.txt')) {
     Copy-FichadorFile -Source (Join-Path $PSScriptRoot ('ZapFast-Futuro\'+$file)) -Destination (Join-Path $zapDir $file)
 }
-# Restart only this installation's indicators; their watchdogs reopen the updated UI.
-$indicatorPath = [Regex]::Escape((Join-Path $appDir 'indicador.ps1'))
-Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object {
-    $_.CommandLine -and $_.CommandLine -match ('(?i)-File\s+"?' + $indicatorPath + '"?(?:\s|$)')
-} | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 $configPath = Join-Path $privateDir 'config.json'
 $stage = 'Conservar configuracion y clave'
 if (-not (Test-Path -LiteralPath $configPath)) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'config.json') -Destination $configPath }
@@ -134,6 +149,7 @@ Write-Host 'Para reparar, volver a ejecutar Instalar.cmd. La cola y la configura
     Write-Host ($details -join "`n") -ForegroundColor Red
     Write-Host ('Registro del error: ' + $errorFile)
 } finally {
+    if ($updateMarker -and (Test-Path -LiteralPath $updateMarker)) { Remove-Item -LiteralPath $updateMarker -Force -ErrorAction SilentlyContinue }
     foreach ($name in $restoreTasks) { Enable-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue | Out-Null }
     if ($pauseWindow) { Read-Host 'Presiona Enter para cerrar esta ventana' | Out-Null }
 }

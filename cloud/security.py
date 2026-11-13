@@ -55,6 +55,7 @@ def admin_action(path):
 @transaction.atomic
 def allow_login(username, ip):
     now = timezone.now()
+    LoginBucket.objects.filter(started_at__lt=now - timedelta(hours=24)).delete()
     # Cuota persistente compartida entre todas las funciones, incluso para nombres inexistentes.
     for label, limit in ((f'ip:{ip}', 30), (f'account:{username.casefold()}', 10)):
         key = salted_hmac('cloud.login', label).hexdigest()

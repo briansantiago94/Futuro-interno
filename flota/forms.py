@@ -89,6 +89,13 @@ class PhotoSizeMixin:
         photo = self.cleaned_data.get("photo")
         if photo and getattr(photo, "size", 0) > 4 * 1024 * 1024:
             raise ValidationError("La foto no puede superar 4 MB.")
+        if photo and not getattr(photo, "_committed", False):
+            header = photo.read(12)
+            photo.seek(0)
+            if not (header.startswith(b'\xff\xd8\xff') or
+                    header.startswith(b'\x89PNG\r\n\x1a\n') or
+                    (header[:4] == b'RIFF' and header[8:12] == b'WEBP')):
+                raise ValidationError("Formato de imagen inválido. Usá JPEG, PNG o WEBP.")
         return photo
 
 

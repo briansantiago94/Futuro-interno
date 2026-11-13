@@ -1,4 +1,6 @@
 ﻿Add-Type -AssemblyName System.Windows.Forms
+$updateRoot = Join-Path $env:ProgramData 'FuturoFichador'
+while (Test-Path -LiteralPath (Join-Path $updateRoot 'actualizando.lock')) { Start-Sleep -Milliseconds 500 }
 Add-Type -AssemblyName System.Drawing
 $mutex = New-Object System.Threading.Mutex($false, 'Local\FuturoFichadorIndicador')
 $ownsMutex = $false
@@ -38,6 +40,7 @@ $icon.ContextMenuStrip = $menu
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 5000
 $timer.add_Tick({
+    if (Test-Path -LiteralPath (Join-Path $root 'actualizando.lock')) { return }
     try {
         $waPath=Join-Path $env:LOCALAPPDATA 'FuturoFichador\whatsapp-estado.json'
         $wa=Get-Content -LiteralPath $waPath -Encoding UTF8 -Raw | ConvertFrom-Json
@@ -65,7 +68,8 @@ $timer.add_Tick({
         if ($s.clock_error -or $s.web_error -or $readAge -gt 60) { $label = 'Revisar conexión'; $icon.Icon = [System.Drawing.SystemIcons]::Error }
         elseif ([int]$s.pending -gt 0) { $label = 'Fichadas pendientes'; $icon.Icon = [System.Drawing.SystemIcons]::Warning }
         if ($s.sending) { $label = 'Enviando fichadas' }
-        $icon.Text = ('Fichador: ' + $label)
+        $text = 'Fichador: ' + $label
+        $icon.Text = $text.Substring(0, [Math]::Min($text.Length, 63))
         $script:summary = "Estado: $label`nPendientes web: $($s.pending)`nÚltima lectura: $($s.last_read)`nÚltimo envío web confirmado: $($s.last_send)`n$($s.clock_error)`n$($s.web_error)`n$($s.export_error)`n$($s.last_result)`n`n$script:waSummary`n`nConsulta cada 10 segundos. Envíos web cada 5 minutos, solo con novedades. Clic derecho > Enviar fichadas a la web permite enviarlas ahora."
     } catch {
         $send.Enabled = $true
