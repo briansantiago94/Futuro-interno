@@ -27,6 +27,11 @@ Para actualizar una instalación existente, ejecutar el nuevo `Instalar.cmd` des
 administrador. Conserva cola, clave y configuración; no desinstalar ni borrar carpetas. Reinicia el
 agente y los indicadores de esta instalación. Si Garita no ve el menú nuevo, cerrar y abrir su sesión.
 
+Si falla el instalador, la ventana queda abierta hasta presionar Enter y muestra la etapa y el error.
+También guarda `%TEMP%\Futuro-Fichador-instalacion-error.txt`. El archivo contiene información del fallo,
+sin la clave de integración. La actualización pausa el arranque automático, espera el cierre del agente
+y reintenta reemplazar archivos bloqueados; al terminar o fallar vuelve a habilitar las tareas anteriores.
+
 ## Funcionamiento
 
 - Consulta el reloj cada 10 segundos; el tiempo real también depende de la respuesta del dispositivo.
