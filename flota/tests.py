@@ -1909,7 +1909,7 @@ class UserAccessTests(SeededCatalogTestCase):
                 "password": "4321",
                 "confirm_password": "4321",
                 "active": "on",
-                "photo": SimpleUploadedFile("foto.png", b"imagen", content_type="image/png"),
+                "photo": SimpleUploadedFile("foto.png", b"\x89PNG\r\n\x1a\n" + b"imagen", content_type="image/png"),
             },
         )
 

@@ -44,7 +44,8 @@ $timer.add_Tick({
         if ($s.clock_error -or $s.web_error -or $readAge -gt 60) { $label = 'Revisar conexión'; $icon.Icon = [System.Drawing.SystemIcons]::Error }
         elseif ([int]$s.pending -gt 0) { $label = 'Fichadas pendientes'; $icon.Icon = [System.Drawing.SystemIcons]::Warning }
         if ($s.sending) { $label = 'Enviando fichadas' }
-        $icon.Text = ('Fichador: ' + $label)
+        $text = 'Fichador: ' + $label
+        $icon.Text = $text.Substring(0, [Math]::Min($text.Length, 63))
         $script:summary = "Estado: $label`nPendientes: $($s.pending)`nÚltima lectura: $($s.last_read)`nÚltimo envío confirmado: $($s.last_send)`n$($s.clock_error)`n$($s.web_error)`n$($s.last_result)`n`nConsulta cada 10 segundos. Envíos cada 5 minutos, solo con novedades. Clic derecho > Enviar fichadas permite enviarlas ahora."
     } catch {
         $send.Enabled = $true

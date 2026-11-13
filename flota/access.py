@@ -46,6 +46,12 @@ def login_app_user(request, user):
 
 
 def logout_app_user(request):
+    if getattr(settings, 'CLOUD_MODE', False) and request.session.session_key:
+        from django.utils import timezone
+        from cloud.models import AdminGrant
+        AdminGrant.objects.filter(
+            session_key=request.session.session_key, consumed_at__isnull=True,
+        ).update(consumed_at=timezone.now())
     request.session.flush()
     if hasattr(request, "app_user"):
         delattr(request, "app_user")

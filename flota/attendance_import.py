@@ -221,10 +221,13 @@ def work_date_for_exit_without_entry(punch, staff_member=None):
     return min(candidates, key=lambda candidate: abs((local_punched_at - scheduled_datetimes(candidate, definition)[1]).total_seconds()))
 
 
-def set_punch_type(punch, punch_type):
+def set_punch_type(punch, punch_type, dirty=None):
     if punch.punch_type != punch_type:
         punch.punch_type = punch_type
-        punch.save(update_fields=["punch_type"])
+        if dirty is not None:
+            dirty.append(punch)
+        else:
+            punch.save(update_fields=["punch_type"])
 
 
 def aware_datetime(work_date, punched_time):
@@ -385,16 +388,17 @@ def rebuild_attendance_days_for_dni(dni, attendance_import=None):
 
     pairs_by_date = defaultdict(list)
     open_entry = None
+    dirty_punches = []
 
     for index, punch in enumerate(punches):
         next_punch = punches[index + 1] if index + 1 < len(punches) else None
 
         if open_entry is None:
             if should_start_new_shift(punch, next_punch, staff_member):
-                set_punch_type(punch, AttendancePunch.ENTRY)
+                set_punch_type(punch, AttendancePunch.ENTRY, dirty_punches)
                 open_entry = punch
             else:
-                set_punch_type(punch, AttendancePunch.EXIT)
+                set_punch_type(punch, AttendancePunch.EXIT, dirty_punches)
                 pairs_by_date[work_date_for_exit_without_entry(punch, staff_member)].append(
                     {"entry": None, "exit": punch}
                 )
@@ -402,11 +406,11 @@ def rebuild_attendance_days_for_dni(dni, attendance_import=None):
 
         duration = punch.punched_at - open_entry.punched_at
         if duration < MIN_SHIFT_DURATION:
-            set_punch_type(punch, AttendancePunch.UNKNOWN)
+            set_punch_type(punch, AttendancePunch.UNKNOWN, dirty_punches)
             continue
 
         if duration <= max_shift_duration_for_entry(open_entry, staff_member):
-            set_punch_type(punch, AttendancePunch.EXIT)
+            set_punch_type(punch, AttendancePunch.EXIT, dirty_punches)
             work_date = timezone.localdate(open_entry.punched_at)
             pairs_by_date[work_date].append({"entry": open_entry, "exit": punch})
             open_entry = None
@@ -421,10 +425,10 @@ def rebuild_attendance_days_for_dni(dni, attendance_import=None):
                     "estimated_exit": True,
                 }
             )
-            set_punch_type(punch, AttendancePunch.ENTRY)
+            set_punch_type(punch, AttendancePunch.ENTRY, dirty_punches)
             open_entry = punch
         else:
-            set_punch_type(punch, AttendancePunch.EXIT)
+            set_punch_type(punch, AttendancePunch.EXIT, dirty_punches)
             pairs_by_date[timezone.localdate(open_entry.punched_at)].append(
                 {
                     "entry": open_entry,
@@ -440,11 +444,15 @@ def rebuild_attendance_days_for_dni(dni, attendance_import=None):
             {"entry": open_entry, "exit": None}
         )
 
+    if dirty_punches:
+        AttendancePunch.objects.bulk_update(dirty_punches, ["punch_type"], batch_size=500)
+
     unknown_by_date = defaultdict(int)
     for punch in punches:
         if punch.punch_type == AttendancePunch.UNKNOWN:
             unknown_by_date[timezone.localdate(punch.punched_at)] += 1
 
+    days_to_create = []
     for work_date, pairs in pairs_by_date.items():
         entries = [pair["entry"] for pair in pairs if pair["entry"]]
         exits = [pair["exit_at"] if pair.get("exit_at") else pair["exit"].punched_at for pair in pairs if pair.get("exit_at") or pair.get("exit")]
@@ -485,17 +493,20 @@ def rebuild_attendance_days_for_dni(dni, attendance_import=None):
         if latest_import is None and pair_imports:
             latest_import = max(pair_imports, key=lambda item: item.uploaded_at)
 
-        AttendanceDay.objects.create(
+        days_to_create.append(AttendanceDay(
             dni=dni,
             work_date=work_date,
             staff_member=staff_member,
-            name_snapshot=staff_member.full_name if staff_member else "",
+            name_snapshot=staff_member.full_name.strip() if staff_member else "",
             entry_at=entry_at,
             exit_at=exit_at,
             status=status,
             notes=" ".join(notes),
             latest_import=latest_import,
-        )
+        ))
+
+    if days_to_create:
+        AttendanceDay.objects.bulk_create(days_to_create, batch_size=500)
 
 
 def parse_staff_lines(raw_bytes):

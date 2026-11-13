@@ -221,6 +221,8 @@ def main():
             except Exception as exc:
                 agent.status['clock_error'] = 'No se pudo leer el reloj (' + type(exc).__name__ + ')'
                 logging.warning(agent.status['clock_error'])
+            finally:
+                reader_agent.snapshot()
             time.sleep(max(0.1, 10 - (time.monotonic() - started)))
     thread = threading.Thread(target=reader, daemon=True)
     thread.start()
