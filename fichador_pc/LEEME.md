@@ -32,7 +32,8 @@ Doble clic en el indicador abre estado, pendientes, última lectura y último en
 Información = funcionamiento normal; advertencia = pendientes; error = revisar reloj, internet o proceso.
 El menú permite abrir Asistencia. No se muestran IDs, fichadas ni claves en el indicador.
 
-Windows ejecuta un supervisor al arrancar y cada minuto como SYSTEM. Inicia el agente si falta y lo
+Windows configura dos tareas SYSTEM: un agente sin límite de duración y un supervisor al arrancar y
+cada minuto. Inicia el agente si falta y lo
 reinicia si deja de responder durante más de 3 minutos. El indicador también se vuelve a abrir si falla.
 La recuperación es automática pero requiere que Windows y el Programador de tareas estén funcionando.
 No desactivar el Programador de tareas ni suspender la PC que debe leer el reloj.
@@ -50,7 +51,8 @@ Para cambiar la clave, el administrador debe retirar `privado\clave.bin` y reins
 La cola no debe borrarse: es lo que evita reenviar el historial en cada inicio.
 Si se pierde, el servidor igualmente evita duplicar fichadas, pero deberá revisarse todo el historial otra vez.
 
-Para desactivar: como administrador, deshabilitar la tarea `Futuro Fichador - Supervisor`, detener el
+Para desactivar: como administrador, deshabilitar las tareas `Futuro Fichador - Supervisor` y
+`Futuro Fichador - Agente`, detener el
 ejecutable de esta instalación y retirar el acceso `Futuro Fichador` de Inicio común. Conservar `privado`
 si se prevé reactivar; contiene el historial de confirmaciones. Rotar/deshabilitar la clave en la web.
 

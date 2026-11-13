@@ -17,7 +17,9 @@ if ($LASTEXITCODE -ne 0) { throw 'No se pudieron proteger los permisos' }
 if ($LASTEXITCODE -ne 0) { throw 'No se pudieron proteger la cola y clave' }
 $exe = Join-Path $appDir 'FuturoFichador.exe'
 $taskName = 'Futuro Fichador - Supervisor'
+$agentTask = 'Futuro Fichador - Agente'
 Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+Stop-ScheduledTask -TaskName $agentTask -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process -Filter "Name='FuturoFichador.exe'" | Where-Object { $_.ExecutablePath -eq $exe } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 foreach ($file in @('FuturoFichador.exe','supervisor.ps1','indicador.ps1','indicador.vbs')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $appDir -Force
@@ -42,6 +44,9 @@ $startup = New-ScheduledTaskTrigger -AtStartup
 $repeat = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1)
 $principal = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+$agentAction = New-ScheduledTaskAction -Execute $exe -Argument ('--root "' + $root + '"')
+$agentSettings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
+Register-ScheduledTask -TaskName $agentTask -Action $agentAction -Trigger @($startup,$repeat) -Principal $principal -Settings $agentSettings -Force | Out-Null
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($startup,$repeat) -Principal $principal -Settings $settings -Force | Out-Null
 $commonStart = [Environment]::GetFolderPath('CommonStartup')
 $shell = New-Object -ComObject WScript.Shell
@@ -51,6 +56,7 @@ $shortcut.Arguments = '"' + (Join-Path $appDir 'indicador.vbs') + '"'
 $shortcut.WindowStyle = 7
 $shortcut.Save()
 Start-ScheduledTask -TaskName $taskName
+Start-ScheduledTask -TaskName $agentTask
 Start-Process -FilePath "$env:SystemRoot\System32\wscript.exe" -ArgumentList ('"' + (Join-Path $appDir 'indicador.vbs') + '"') -WindowStyle Hidden
 Write-Host 'Instalado para toda la PC. Garita no necesita administrador. El primer envío será dentro de 5 minutos.'
 Write-Host 'Para reparar, volver a ejecutar Instalar.cmd. La cola y la configuración se conservan.'
