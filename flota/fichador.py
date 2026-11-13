@@ -42,6 +42,21 @@ def validate(payload):
     return parsed
 
 
+def existing_keys(parsed):
+    return set(AttendancePunch.objects.filter(
+        dni__in={item['dni'] for item in parsed},
+        punched_at__in=[item['punched_at'] for item in parsed]
+    ).values_list('dni', 'punched_at'))
+
+
+def check_existing(parsed):
+    existing = existing_keys(parsed)
+    found = [index for index, item in enumerate(parsed) if (item['dni'], item['punched_at']) in existing]
+    found_set = set(found)
+    return {'parsed': len(parsed), 'existing': found,
+            'missing': [index for index in range(len(parsed)) if index not in found_set]}
+
+
 @transaction.atomic
 def receive(parsed):
     # One bounded status row also serializes API retries, including initial history.
@@ -50,9 +65,7 @@ def receive(parsed):
     from .attendance_import import lock_attendance_ids
     lock_attendance_ids(item['dni'] for item in parsed)
     ids = {item['dni'] for item in parsed}
-    existing = set(AttendancePunch.objects.filter(
-        dni__in=ids, punched_at__in=[item['punched_at'] for item in parsed]
-    ).values_list('dni', 'punched_at'))
+    existing = existing_keys(parsed)
     novel = []
     for item in parsed:
         key = item['dni'], item['punched_at']
@@ -121,6 +134,8 @@ def recibir_fichadas(request):
         return JsonResponse({'error': 'Formato de fichadas inválido'}, status=400)
     try:
         with timezone.override(ZONE):
+            if request.headers.get('X-Fichador-Check') == '1':
+                return JsonResponse(check_existing(parsed))
             return JsonResponse(receive(parsed))
     except DatabaseError:
         # The atomic block has rolled back; client retains all pending events.

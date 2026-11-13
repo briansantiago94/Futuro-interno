@@ -10,6 +10,14 @@ POST HTTPS `/api/fichador/fichadas`, `Authorization: Bearer <clave>`, `Content-T
 JSON: `{"fichadas":[{"id":"123","fecha_hora":"2026-11-13T07:30:00"}]}`.
 Admite 1–500 filas y como máximo 100000 bytes. Fechas sin zona, interpretadas explícitamente en Buenos Aires.
 La confirmación mantiene `parsed`, `imported`, `duplicates`, `skipped`, `unknown_people`.
+El encabezado `X-Fichador-Check: 1` activa una comprobación sin escrituras: devuelve `parsed`,
+`existing` y `missing` (índices del lote). Exige exactamente la misma autenticación, HTTPS y validación.
+El modo manual del agente comprueba pendientes en grupos de hasta 500 y solo envía faltantes;
+conserva la unicidad transaccional aunque una carga concurrente se adelante entre consulta y envío.
+El botón usa un evento Windows Global compartido con SYSTEM. Usuarios comunes solo pueden señalarlo;
+no pueden leer la clave ni modificar el ejecutable. Una solicitud manual persiste en la SQLite privada
+y se reanuda tras errores o reinicios. No hay límite de 40 segundos para el trabajo manual completo;
+cada petición mantiene timeout y tamaño limitado. Se mantiene el límite automático de 40 segundos/ciclo.
 El cliente utiliza lotes de 50 para limitar el trabajo dentro de una función Vercel de 60 segundos.
 
 Autenticación independiente de usuarios; solo esta vista queda exenta de CSRF y de sesión en CloudGuard.
