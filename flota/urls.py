@@ -2,9 +2,11 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from . import views
+from .fichador import recibir_fichadas
 
 
 urlpatterns = [
+    path('api/fichador/fichadas', recibir_fichadas, name='fichador_receive'),
     path("favicon.ico", RedirectView.as_view(url="/static/flota/app-icon.png", permanent=False)),
     path("ingresar/", views.login_view, name="login"),
     path("salir/", views.logout_view, name="logout"),

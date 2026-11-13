@@ -25,6 +25,11 @@ class CloudGuard:
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         name = request.resolver_match.url_name
+        if name == 'fichador_receive':
+            # Only this endpoint authenticates its own bearer token, without a session.
+            from flota.fichador import recibir_fichadas
+            if view_func is recibir_fichadas:
+                return None
         if name in PUBLIC:
             if name == 'cloud_google_callback':
                 current_app_user(request)

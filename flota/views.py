@@ -770,6 +770,7 @@ def delete_attendance_dni_from_request(request, redirect_to):
 
 @require_full_access
 def attendance_dashboard(request):
+    from .models import FichadorSync
     today = timezone.localdate()
 
     if request.method == "POST":
@@ -866,6 +867,7 @@ def attendance_dashboard(request):
         "flota/attendance_dashboard.html",
         {
             "attendance_groups": attendance_groups,
+            "fichador_sync": FichadorSync.objects.filter(pk=1).first(),
             "daily_summary": daily_summary,
             "missing_members": missing_members,
             "today": today,

@@ -366,6 +366,17 @@ class AttendanceImport(models.Model):
         return self.imported_punches + self.duplicate_punches
 
 
+class FichadorSync(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    token_digest = models.CharField(max_length=64, blank=True, default='')
+    last_success = models.DateTimeField(null=True)
+    last_punch = models.DateTimeField(null=True)
+    parsed = models.PositiveIntegerField(default=0)
+    imported = models.PositiveIntegerField(default=0)
+    duplicates = models.PositiveIntegerField(default=0)
+    total_imported = models.PositiveBigIntegerField(default=0)
+
+
 class AttendancePunch(models.Model):
     ENTRY = "entry"
     EXIT = "exit"
