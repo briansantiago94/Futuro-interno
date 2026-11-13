@@ -89,14 +89,16 @@ if (-not (Test-Path -LiteralPath $configPath)) { Copy-Item -LiteralPath (Join-Pa
 $keyPath = Join-Path $privateDir 'clave.bin'
 if (-not (Test-Path -LiteralPath $keyPath)) {
     Add-Type -AssemblyName System.Security
-    $secure = Read-Host 'Clave de integración de la web (no es tu contraseña de usuario)' -AsSecureString
+    $secure = Read-Host 'Clave web opcional (Enter para usar solo WhatsApp; no es tu contrasena)' -AsSecureString
     $plain = [System.Net.NetworkCredential]::new('', $secure).Password
-    if ($plain.Length -lt 32) { throw 'La clave debe tener al menos 32 caracteres' }
+    if ($plain.Length -gt 0 -and $plain.Length -lt 32) { throw 'La clave debe tener al menos 32 caracteres' }
+    if ($plain.Length -ge 32) {
     $bytes = [Text.Encoding]::UTF8.GetBytes($plain)
     $encrypted = [Security.Cryptography.ProtectedData]::Protect($bytes, $null, [Security.Cryptography.DataProtectionScope]::LocalMachine)
     [IO.File]::WriteAllBytes($keyPath, $encrypted)
     [Array]::Clear($bytes, 0, $bytes.Length)
     $plain = $null
+    }
 }
 $psExe = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 $stage = 'Configurar tareas de inicio automatico'
@@ -120,7 +122,8 @@ $shortcut.Save()
 Start-ScheduledTask -TaskName $taskName
 Start-ScheduledTask -TaskName $agentTask
 Start-Process -FilePath "$env:SystemRoot\System32\wscript.exe" -ArgumentList ('"' + (Join-Path $appDir 'indicador.vbs') + '"') -WindowStyle Hidden
-Write-Host 'Instalado para toda la PC. Garita no necesita administrador. El primer envío será dentro de 5 minutos.'
+Write-Host 'Instalado para toda la PC. Garita no necesita administrador. Configura el chat y la hora desde el indicador.'
+Write-Host 'WhatsApp funciona sin Vercel. El envio web, si esta configurado, inicia a los cinco minutos.'
 Write-Host 'Para reparar, volver a ejecutar Instalar.cmd. La cola y la configuración se conservan.'
 } catch {
     $exitCode = 1

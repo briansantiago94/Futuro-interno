@@ -1,6 +1,7 @@
 # Fichador → ZapFast: revisión de compatibilidad
 
-Estado: preparación; no hay envío de WhatsApp habilitado ni instalador nuevo para esta función.
+Estado: implementación en rama codex/fichador-zapfast, PR #11 en borrador. No activar ni distribuir
+hasta tener compilación nativa y paquete verificados. Todavía no se eligió un destinatario real.
 
 ## Archivo real del usuario
 
@@ -12,11 +13,10 @@ Estado: preparación; no hay envío de WhatsApp habilitado ni instalador nuevo p
 - `log.txt` contiene 26 avisos `/mnt/removable/md5 not found`, no registros de asistencia.
   No corresponde inventar un log USB nuevo en una lectura LAN.
 
-El agente actual conserva en su cola solo ID/hora. La exportación completa necesitará otra lectura LAN
-y conservar metadatos de las fichadas; no reconstruir esas columnas desde la web ni asignar ceros
-sin comprobación. pyzk 0.9 devuelve `status` y `punch`; en algunos formatos decodifica `workcode` pero
-no lo conserva en Attendance. Debe verificarse el formato del MB360 real antes de afirmar equivalencia
-de una exportación LAN con la USB. El codec probado por sí solo no prueba la conexión física.
+clock_export.py lee por LAN el buffer completo y conserva punch/verificación/workcode en formatos
+de 16 bytes. Para 40 bytes solo acepta la zona adicional cero, como en la muestra; rechaza otros
+valores sin adivinar su significado. Una exportación fallida no detiene la sincronización web.
+Debe verificarse el formato del MB360 real antes de afirmar equivalencia física con su USB.
 
 ## ZapFast
 
@@ -26,9 +26,11 @@ prellenar texto, pero no adjuntar/enviar documentos. El envío interno sí usa `
 No hay que inventar un argumento CLI que no existe ni confundir recepción de un comando con envío
 confirmado por WhatsApp.
 
-Decisión solicitada al usuario: edición adaptada con puente local y confirmación (recomendada), o
-conservar ZapFast original y evaluar control de interfaz. No modificar ni reemplazar su aplicación
-hasta resolver esta preferencia. Nunca copiar claves de sesión entre perfiles de Windows.
+El usuario eligió explícitamente una edición adaptada con puente local. Esta edición privada modifica
+el límite de producto de ZapFast original que excluye automatización; no es un cambio upstream ni una
+edición oficial. La fuente está fijada a 4497f08cee368235dedb4848990916bb40bfc88e. El puente solo se
+activa con FUTURO_FICHADOR_BRIDGE=1, usa carpetas privadas por usuario y no abre un servidor de red.
+Se reutilizan preparación, cifrado, envío y confirmación nativos. No copiar claves de sesión entre perfiles.
 
 ## Comportamiento ya aprobado
 
@@ -38,6 +40,18 @@ hasta resolver esta preferencia. Nunca copiar claves de sesión entre perfiles d
 - Mantener pendientes hasta poder autenticar y confirmar el envío. No enviar reintentos en fin de semana.
 - Mantener el envío a la web existente y sus pendientes independientes del estado de WhatsApp.
 - Ejecutar interfaz/WhatsApp en la sesión interactiva, no en el proceso SYSTEM del sincronizador.
+
+## Separación de Vercel
+
+WhatsApp funciona con reloj LAN + PC + ZapFast + internet. No consulta ni necesita Vercel, la base de
+la web ni la clave web. La lectura LAN produce el DAT independientemente de la cola de importaciones
+web. En instalación nueva se puede omitir la clave web. En actualización se conserva la configuración
+previa; no se desactiva una integración que el usuario ya usaba.
+
+El planificador usa Argentina y una clave diaria compartida entre usuarios. Reintenta fallos anteriores
+al envío; un resultado incierto no reenvía a ciegas. La edición nativa confirma con el ID de mensaje de
+WhatsApp y rechaza pedidos vencidos o iniciados en fin de semana. Los pendientes necesitan un DAT
+completo leído en los últimos 45 segundos, nunca un archivo viejo presentado como actual.
 
 Antes de distribuir: comprobar metadatos LAN contra la muestra, envío/confirmación en la edición de
 ZapFast elegida, destinatario estable por identificador y no solo nombre, horario/fin de semana,

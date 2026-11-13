@@ -94,7 +94,8 @@ class Sender:
     def snapshot(self):
         meta = read_json(self.root / 'exportaciones' / 'historial.json')
         if not meta or not 0 <= time.time() - meta.get('at', 0) <= 45:
-            raise ValueError('Esperando una lectura reciente y completa del reloj')
+            state = read_json(self.root / 'estado' / 'estado.json') or {}
+            raise ValueError(state.get('export_error') or 'Esperando una lectura reciente y completa del reloj')
         name = meta.get('name', '')
         if Path(name).name != name or not name.endswith('_attlog.dat'):
             raise ValueError('Nombre de archivo invalido')
@@ -163,6 +164,9 @@ class Sender:
         if not account:
             if any(a.get('needs_link') for a in status.get('accounts', [])):
                 self.state.update(status='WhatsApp pendiente de vincular', alert='Inicia sesion en ZapFast Futuro. Abri su ventana y escanea el QR con WhatsApp. El envio queda pendiente.')
+                if time.time() - self.last_launch > 60:
+                    self.launcher(config['exe'])
+                    self.last_launch = time.time()
             else:
                 self.state.update(status='Esperando conexion de la cuenta configurada', alert='Revisa internet y que ZapFast tenga vinculada la cuenta elegida. El envio queda pendiente.')
             self.publish(); return
@@ -210,6 +214,7 @@ def run(root):
         try:
             sender.tick(active_session())
         except Exception as exc:
-            sender.state.update(status='Envio pendiente (' + type(exc).__name__ + ')', alert='')
+            text = str(exc)[:180] if type(exc) is ValueError else 'Envio pendiente (' + type(exc).__name__ + ')'
+            sender.state.update(status=text, alert='')
             sender.publish()
         time.sleep(10)

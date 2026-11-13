@@ -1,6 +1,7 @@
 param([string]$Root = (Join-Path $env:ProgramData 'FuturoFichador'))
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
 $ErrorActionPreference = 'Stop'
 $configPath = Join-Path $Root 'whatsapp\config.json'
 $bridgePath = Join-Path $env:LOCALAPPDATA 'FuturoFichador\zapfast-bridge\status.json'
@@ -80,6 +81,7 @@ function Load-Chats {
             }
         }
         if ($accounts.Items.Count -eq 1 -and $accounts.SelectedIndex -lt 0) {$accounts.SelectedIndex=0}
+        if ($accounts.Items.Count -gt 0) {$hint.Text='Si la hora de hoy ya paso, se enviara al activar. Nunca en fin de semana.'}
         if ($accounts.Items.Count -eq 0) {$hint.Text='Abri ZapFast Futuro, vincula WhatsApp con el QR y actualiza los chats.'}
     } catch {$hint.Text='Abri ZapFast Futuro, vincula WhatsApp y pulsa Actualizar chats.'}
 }

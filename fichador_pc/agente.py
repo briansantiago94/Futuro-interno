@@ -87,6 +87,8 @@ class Agent:
                     self.status['export_error'] = ''
                 except Exception as exc:
                     self.status['export_error'] = 'No se pudo generar historial DAT (' + type(exc).__name__ + ')'
+                    if type(exc) is ValueError:
+                        self.status['export_error'] = str(exc)[:160]
                     logging.warning(self.status['export_error'])
         finally:
             device.disconnect()
@@ -158,6 +160,10 @@ class Agent:
         self.poll_web()
 
     def poll_web(self):
+        if len(self.token) < 32:
+            self.status['web_error'] = 'Envio a la web no configurado; no afecta WhatsApp'
+            self.snapshot()
+            return
         if self.manual_request and self.manual_request():
             self.set_manual(True)
             self.next_send = self.monotonic()
@@ -193,7 +199,11 @@ def main():
     if args.whatsapp_worker or args.whatsapp_open:
         from whatsapp_runtime import run, open_zapfast
         if args.whatsapp_open:
-            open_zapfast(args.zapfast_exe or str(root / 'app' / 'ZapFast-Futuro' / 'zapfast.exe'))
+            try:
+                open_zapfast(args.zapfast_exe or str(root / 'app' / 'ZapFast-Futuro' / 'zapfast.exe'))
+            except (OSError, ValueError, RuntimeError) as exc:
+                ctypes.windll.user32.MessageBoxW(None, str(exc), 'Futuro - ZapFast', 0x10)
+                raise
         else:
             run(root)
         return
@@ -210,13 +220,18 @@ def main():
         return
     handler = RotatingFileHandler(root / 'privado' / 'agente.log', maxBytes=500_000, backupCount=2, encoding='utf-8')
     logging.basicConfig(handlers=[handler], level=logging.INFO, format='%(asctime)s %(message)s')
-    token = unprotect(root / 'privado' / 'clave.bin')
-    if len(token) < 32:
-        raise ValueError('Clave no configurada')
+    token = ''
+    try:
+        token = unprotect(root / 'privado' / 'clave.bin')
+    except (OSError, UnicodeError):
+        logging.warning('Envio a la web no configurado; lectura LAN y exportacion siguen disponibles')
     config = json.loads((root / 'privado' / 'config.json').read_text(encoding='utf-8-sig'))
     agent = Agent(root, config, token)
     if args.diagnostico:
         from zk import ZK
+        from whatsapp_schedule import ZONE
+        from whatsapp_runtime import Sender
+        from clock_export import decode_records
         from manual_event import ManualEvent
         test_event = ManualEvent('Local\\FuturoFichadorDiagnostico-' + str(os.getpid()))
         test_event.close()
