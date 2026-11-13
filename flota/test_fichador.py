@@ -121,9 +121,17 @@ class FichadorTest(TestCase):
             self.assertEqual(self.send(token='bad').status_code, 401)
         if 'cloud' not in settings.INSTALLED_APPS:
             return
-        from cloud.backups import export_json, import_records
-        StaffMember.objects.create(dni='456', full_name='Prueba respaldo')
-        path, _ = export_json()
+        from cloud.backups import import_records
+        from django.core import serializers
+        from pathlib import Path
+        import tempfile
+        member = StaffMember.objects.create(dni='456', full_name='Prueba respaldo')
+        state = FichadorSync.objects.get(pk=1)
+        state.token_digest = '0' * 64
+        handle = tempfile.NamedTemporaryFile(suffix='.json', delete=False)
+        path = Path(handle.name)
+        handle.close()
+        path.write_text(serializers.serialize('json', [member, state]), encoding='utf-8')
         try:
             import_records(path)
         finally:
