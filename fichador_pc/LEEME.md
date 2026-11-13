@@ -5,15 +5,38 @@ No instalar en la PC de desarrollo si no es la que consulta el reloj.
 
 1. Descomprimir todo el ZIP. No ejecutar desde dentro del ZIP.
 2. Abrir `Instalar.cmd` y aceptar la elevación de administrador.
-3. Introducir la clave de integración entregada por separado. No es la contraseña de Santiago.
-4. Esperar cinco minutos. En Asistencia aparecerá la última recepción y sus recuentos.
+3. Si ya usabas la integración web, conserva su clave automáticamente. En instalación nueva,
+   la clave web es opcional: Enter permite usar solo WhatsApp. No es la contraseña de Santiago.
+4. Clic derecho en el indicador > Configurar WhatsApp. Seguir los pasos del apartado siguiente.
 5. Cerrar y abrir sesión en Garita para que aparezca también su indicador junto al reloj de Windows.
    Puede estar dentro de los iconos ocultos de la barra de tareas: arrastrarlo a la zona visible.
 
-No requiere Python. No necesita dejar abierta ninguna ventana. Solo hay un agente para toda la PC;
-cambiar de usuario o cerrar sesión no interrumpe los envíos. Garita no necesita administrador.
+No requiere Python ni instalar ZapFast por separado: incluye ZapFast Futuro, una edición privada adaptada.
+La lectura del reloj funciona para toda la PC. WhatsApp requiere una sesión Windows abierta y vinculada.
+Garita no necesita administrador. Una vez instalada, se puede borrar la carpeta extraída del ZIP.
 
-## Enviar ahora
+## Configurar WhatsApp
+
+1. Clic derecho en el indicador > Configurar WhatsApp > Abrir / vincular ZapFast Futuro.
+2. Vincular WhatsApp escaneando el QR nativo desde el teléfono si lo pide.
+3. Actualizar la lista, elegir la cuenta y el único chat destinatario, y fijar la hora argentina.
+4. Marcar Activar envío diario y guardar. Si hoy ya pasó la hora y es día hábil, enviará al activar.
+
+Envía un archivo DAT con TODO el historial disponible en el reloj, incluidos sábados y domingos.
+Solo envía de lunes a viernes, una vez por día entre ambos usuarios. No depende de Vercel.
+No genera el log de avisos USB: ese archivo no contiene fichadas.
+
+Si ZapFast está cerrado lo abre. Si WhatsApp necesita vincularse, muestra una alerta y abre su QR;
+el envío queda pendiente. Cada usuario Windows que vaya a usarlo debe vincular su propio perfil.
+Se puede vincular el mismo teléfono; la cuenta configurada debe estar disponible en el usuario activo.
+No copiar carpetas ni claves de sesión entre Santiago y Garita. No suspender la PC.
+
+Un envío solo figura confirmado después de la confirmación de WhatsApp. Si queda incierto,
+revisar el chat: no se reenvía a ciegas para evitar duplicados. No garantiza lectura por el destinatario.
+La exportación LAN debe ser completa y reciente; si el reloj falla, espera y muestra el problema.
+El formato LAN del MB360 todavía requiere comparación física con su archivo USB en la PC destino.
+
+## Enviar ahora a la web
 
 Clic derecho en el indicador junto al reloj de Windows > **Enviar fichadas**.
 Disponible para Santiago y Garita, sin elevar permisos. Comprueba primero qué pendientes ya existen
@@ -79,7 +102,10 @@ si se prevé reactivar; contiene el historial de confirmaciones. Rotar/deshabili
 
 Se probaron cola, tiempos, confirmaciones, reintentos y receptor con pruebas automatizadas.
 La conexión al MB360, el arranque al reiniciar y el cambio Garita/Santiago deben comprobarse en la PC destino.
-No se afirma conexión física ni recepción real hasta completar esa prueba.
+Para WhatsApp se verificaron horario argentino, fines de semana, historial completo, confirmaciones,
+fallos y exclusión de duplicados entre usuarios con datos ficticios. El primer envío real y la
+equivalencia LAN/USB se deben comprobar en la PC del reloj después de elegir el destinatario.
+No se enviaron mensajes durante la preparación.
 
 ## Código y dependencias
 
