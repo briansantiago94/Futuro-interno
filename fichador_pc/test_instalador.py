@@ -11,6 +11,21 @@ INSTALLER = Path(__file__).with_name('instalar.ps1')
 
 @unittest.skipUnless(os.name == 'nt', 'Windows PowerShell 5.1 installer')
 class InstallerTest(unittest.TestCase):
+    def test_supervisor_restarts_reader_even_when_whatsapp_worker_survives(self):
+        source = INSTALLER.with_name('supervisor.ps1').read_text(encoding='utf-8-sig')
+        mocks = r'''
+$env:ProgramData='C:\TestOnly'
+function Get-CimInstance { param($ClassName,$Filter)
+    [pscustomobject]@{ExecutablePath='C:\TestOnly\FuturoFichador\app\FuturoFichador.exe';CommandLine='FuturoFichador.exe --root C:\TestOnly --whatsapp-worker';ProcessId=11}
+}
+function Get-Content { throw 'No hay estado del lector' }
+function Start-ScheduledTask { param($TaskName) Write-Output ('RESTART:'+ $TaskName) }
+function Stop-Process { throw 'No debe detener WhatsApp' }
+'''
+        result = self.run_script(mocks + source)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('RESTART:Futuro Fichador - Agente', result.stdout)
+
     def run_script(self, script):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'prueba.ps1'

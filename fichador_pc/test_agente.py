@@ -142,5 +142,12 @@ class AgentTest(unittest.TestCase):
         self.assertFalse(self.agent.manual)
         self.assertEqual(self.sent,[])
 
+    def test_web_configuration_is_not_required_to_read_clock(self):
+        self.agent.token=''
+        self.agent.step()
+        self.assertIsNotNone(self.agent.status['last_read'])
+        self.assertEqual(self.agent.db.execute('SELECT COUNT(*) FROM eventos').fetchone()[0],1)
+        self.assertEqual(self.sent,[])
+
 
 if __name__=='__main__':unittest.main()

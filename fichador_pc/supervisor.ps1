@@ -2,7 +2,9 @@ $ErrorActionPreference = 'Stop'
 $root = Join-Path $env:ProgramData 'FuturoFichador'
 $exe = Join-Path $root 'app\FuturoFichador.exe'
 $agentTask = 'Futuro Fichador - Agente'
-$worker = @(Get-CimInstance Win32_Process -Filter "Name='FuturoFichador.exe'" | Where-Object { $_.ExecutablePath -eq $exe })
+$worker = @(Get-CimInstance Win32_Process -Filter "Name='FuturoFichador.exe'" | Where-Object {
+    $_.ExecutablePath -eq $exe -and $_.CommandLine -notmatch '--whatsapp-(worker|open)(?:\s|$)'
+})
 $state = $null
 try { $state = Get-Content -LiteralPath (Join-Path $root 'estado\estado.json') -Raw | ConvertFrom-Json } catch {}
 $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
