@@ -39,6 +39,22 @@ class FichadorTest(TestCase):
         self.assertEqual(AttendanceDay.objects.count(), 1)
         self.assertEqual(FichadorSync.objects.get().total_imported, 1)
 
+    def test_check_returns_exact_matches_without_writing(self):
+        self.assertEqual(self.send().status_code, 200)
+        payload = {'fichadas': self.payload['fichadas'] + [{'id': '456', 'fecha_hora': '2026-11-13T16:00:00'}]}
+        before = FichadorSync.objects.values().get(pk=1)
+        result = self.send(payload, HTTP_X_FICHADOR_CHECK='1')
+        self.assertEqual(result.json(), {'parsed': 2, 'existing': [0], 'missing': [1]})
+        self.assertEqual(AttendancePunch.objects.count(), 1)
+        self.assertEqual(FichadorSync.objects.values().get(pk=1), before)
+        self.assertEqual(self.send(payload, token='bad', HTTP_X_FICHADOR_CHECK='1').status_code, 401)
+
+    def test_check_empty_database_creates_no_sync_or_import(self):
+        self.assertEqual(self.send(HTTP_X_FICHADOR_CHECK='1').json(), {'parsed': 1, 'existing': [], 'missing': [0]})
+        self.assertFalse(AttendancePunch.objects.exists())
+        self.assertFalse(AttendanceImport.objects.exists())
+        self.assertFalse(FichadorSync.objects.exists())
+
     def test_auth_and_disabled(self):
         self.assertEqual(self.send(token='wrong').status_code, 401)
         with patch.dict(os.environ, {'FICHADOR_TOKEN': ''}):

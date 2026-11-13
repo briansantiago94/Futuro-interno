@@ -35,17 +35,22 @@ def unprotect(path):
 
 
 class Agent:
-    def __init__(self, root, config, token, clock_factory=None, send=None, monotonic=time.monotonic):
+    def __init__(self, root, config, token, clock_factory=None, send=None, monotonic=time.monotonic, check=None, manual_request=None):
         self.root, self.config, self.token = Path(root), config, token
         self.clock_factory, self.sender, self.monotonic = clock_factory, send, monotonic
+        self.checker, self.manual_request = check, manual_request
         self.db = sqlite3.connect(self.root / 'privado' / 'pendientes.sqlite3', timeout=15)
         self.db.execute('PRAGMA journal_mode=WAL')
         self.db.execute('PRAGMA synchronous=FULL')
         self.db.execute('CREATE TABLE IF NOT EXISTS eventos (id TEXT, fecha TEXT, enviado INTEGER DEFAULT 0, PRIMARY KEY(id,fecha))')
+        self.db.execute('CREATE TABLE IF NOT EXISTS control (id INTEGER PRIMARY KEY CHECK(id=1), manual INTEGER NOT NULL DEFAULT 0)')
+        self.db.execute('INSERT OR IGNORE INTO control(id) VALUES (1)')
         self.db.commit()
-        self.next_send = monotonic() + 300
+        self.manual = bool(self.db.execute('SELECT manual FROM control WHERE id=1').fetchone()[0])
+        self.next_send = monotonic() if self.manual else monotonic() + 300
         self.snapshot_lock = threading.Lock()
-        self.status = {'pid': os.getpid(), 'clock_error': '', 'web_error': '', 'last_read': None, 'last_send': None}
+        self.status = {'pid': os.getpid(), 'clock_error': '', 'web_error': '', 'last_read': None, 'last_send': None,
+                       'sending': False, 'manual': self.manual, 'last_result': ''}
 
     def snapshot(self):
         with self.snapshot_lock:
@@ -77,32 +82,61 @@ class Agent:
         finally:
             device.disconnect()
 
-    def post(self, payload):
+    def post(self, payload, check=False):
         url = self.config['url'].rstrip('/') + '/api/fichador/fichadas'
         if not url.startswith('https://'):
             raise ValueError('La web debe usar HTTPS')
         req = urllib.request.Request(url, json.dumps(payload).encode(),
             {'Authorization': 'Bearer ' + self.token, 'Content-Type': 'application/json'}, method='POST')
+        if check:
+            req.add_header('X-Fichador-Check', '1')
         with urllib.request.build_opener(NoRedirect()).open(req, timeout=40) as response:
             return json.loads(response.read(100_000))
 
-    def send_pending(self):
-        # Small batches limit server reconstruction time when importing all history.
-        deadline = self.monotonic() + 40
-        while self.monotonic() < deadline:
-            batch = self.db.execute('SELECT id,fecha FROM eventos WHERE enviado=0 ORDER BY fecha,id LIMIT 50').fetchall()
+    def set_manual(self, enabled):
+        with self.db:
+            self.db.execute('UPDATE control SET manual=? WHERE id=1', (int(enabled),))
+        self.manual = self.status['manual'] = enabled
+
+    def confirm(self, batch):
+        if not batch:
+            return
+        with self.db:
+            self.db.executemany('UPDATE eventos SET enviado=1 WHERE id=? AND fecha=?', batch)
+        self.status['last_send'] = datetime.now(timezone.utc).isoformat()
+        self.snapshot()
+
+    def send_pending(self, manual=False):
+        # Manual sends keep going until empty; each HTTPS request is still bounded.
+        deadline = None if manual else self.monotonic() + 40
+        size = 500 if manual else 50
+        while deadline is None or self.monotonic() < deadline:
+            batch = self.db.execute('SELECT id,fecha FROM eventos WHERE enviado=0 ORDER BY fecha,id LIMIT ?', (size,)).fetchall()
             if not batch:
                 return
-            result = (self.sender or self.post)({'fichadas': [{'id': i, 'fecha_hora': f} for i, f in batch]})
+            payload = {'fichadas': [{'id': i, 'fecha_hora': f} for i, f in batch]}
+            if manual:
+                checked = (self.checker or (lambda p: self.post(p, check=True)))(payload)
+                if not isinstance(checked, dict) or type(checked.get('parsed')) is not int or checked['parsed'] != len(batch):
+                    raise ValueError('Comprobación inválida de la web')
+                found, missing = checked.get('existing'), checked.get('missing')
+                if not isinstance(found, list) or not isinstance(missing, list):
+                    raise ValueError('Comprobación incompleta de la web')
+                indexes = found + missing
+                if any(type(i) is not int for i in indexes) or sorted(indexes) != list(range(len(batch))):
+                    raise ValueError('Comprobación inconsistente de la web')
+                self.confirm([batch[i] for i in found])
+                batch = [batch[i] for i in missing]
+                if not batch:
+                    continue
+                payload = {'fichadas': [{'id': i, 'fecha_hora': f} for i, f in batch]}
+            result = (self.sender or self.post)(payload)
             keys = ('parsed', 'imported', 'duplicates', 'skipped', 'unknown_people')
             if not isinstance(result, dict) or any(type(result.get(k)) is not int or result[k] < 0 for k in keys):
                 raise ValueError('Confirmación inválida de la web')
             if result['parsed'] != len(batch) or result['skipped'] or result['imported'] + result['duplicates'] != len(batch):
                 raise ValueError('La web no confirmó todo el lote')
-            with self.db:
-                self.db.executemany('UPDATE eventos SET enviado=1 WHERE id=? AND fecha=?', batch)
-            self.status['last_send'] = datetime.now(timezone.utc).isoformat()
-            self.snapshot()
+            self.confirm(batch)
 
     def step(self):
         self.snapshot()
@@ -115,15 +149,26 @@ class Agent:
         self.poll_web()
 
     def poll_web(self):
+        if self.manual_request and self.manual_request():
+            self.set_manual(True)
+            self.next_send = self.monotonic()
         # A clock error must not block delivery of already durable pending events.
         if self.monotonic() >= self.next_send:
             self.next_send = self.monotonic() + 300
+            self.status['sending'] = True
+            self.snapshot()
             try:
-                self.send_pending()
+                self.send_pending(manual=self.manual)
                 self.status['web_error'] = ''
+                if self.manual:
+                    self.set_manual(False)
+                    self.status['last_result'] = 'Envío manual completado: no quedan fichadas pendientes.'
             except Exception as exc:
                 self.status['web_error'] = 'Envío pendiente de reintento (' + type(exc).__name__ + ')'
                 logging.warning(self.status['web_error'])
+            finally:
+                self.status['sending'] = False
+                self.next_send = self.monotonic() + 300
         self.snapshot()
 
 
@@ -153,10 +198,16 @@ def main():
     agent = Agent(root, config, token)
     if args.diagnostico:
         from zk import ZK
+        from manual_event import ManualEvent
+        test_event = ManualEvent('Local\\FuturoFichadorDiagnostico-' + str(os.getpid()))
+        test_event.close()
         agent.status['diagnostic_ok'] = True
         agent.snapshot()
         agent.db.close()
         return
+    from manual_event import ManualEvent
+    event = ManualEvent()
+    agent.manual_request = event.requested
     def reader():
         # Each thread owns a SQLite connection; HTTPS never blocks 10-second polling.
         reader_agent = Agent(root, config, token)

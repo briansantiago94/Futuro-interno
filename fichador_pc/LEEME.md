@@ -13,13 +13,27 @@ No instalar en la PC de desarrollo si no es la que consulta el reloj.
 No requiere Python. No necesita dejar abierta ninguna ventana. Solo hay un agente para toda la PC;
 cambiar de usuario o cerrar sesión no interrumpe los envíos. Garita no necesita administrador.
 
+## Enviar ahora
+
+Clic derecho en el indicador junto al reloj de Windows > **Enviar fichadas**.
+Disponible para Santiago y Garita, sin elevar permisos. Comprueba primero qué pendientes ya existen
+en la web y solo transmite las faltantes, en lotes de hasta 500. Continúa hasta vaciar la cola;
+durante el envío muestra progreso por recuento de pendientes y desactiva el botón para evitar dobles clics.
+Si falla internet, conserva la solicitud y las pendientes; reintenta a los cinco minutos o al pulsar
+nuevamente. Si el agente se reinicia, reanuda el envío manual. No reenvía fichadas ya confirmadas.
+El modo automático sigue consultando cada 10 segundos y enviando cada cinco minutos.
+
+Para actualizar una instalación existente, ejecutar el nuevo `Instalar.cmd` desde Santiago y aceptar
+administrador. Conserva cola, clave y configuración; no desinstalar ni borrar carpetas. Reinicia el
+agente y los indicadores de esta instalación. Si Garita no ve el menú nuevo, cerrar y abrir su sesión.
+
 ## Funcionamiento
 
 - Consulta el reloj cada 10 segundos; el tiempo real también depende de la respuesta del dispositivo.
 - Primera lectura: conserva todo el historial en la cola local.
 - Compara ID de persona + fecha/hora con su SQLite y solo agrega novedades.
 - Cada 5 minutos entrega pendientes, en lotes de hasta 50 registros; sin pendientes no llama a la web.
-- El envío dispone de 40 segundos de trabajo por ciclo para evitar saturar la web al recuperar el historial.
+- El envío automático dispone de 40 segundos de trabajo por ciclo para evitar saturar la web al recuperar el historial.
   Si el historial es grande, su carga inicial continuará en ciclos posteriores.
 - Solo marca enviado un lote completamente confirmado. Los reintentos son idempotentes en la web.
 - Puede enviar la cola pendiente aunque falle una lectura posterior del reloj.

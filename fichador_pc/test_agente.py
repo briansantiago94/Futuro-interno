@@ -78,5 +78,69 @@ class AgentTest(unittest.TestCase):
         self.agent.read_clock();self.agent.send_pending()
         self.assertEqual([len(p['fichadas']) for p in self.sent],[50,50,23])
 
+    def all_missing(self, payload):
+        return {'parsed': len(payload['fichadas']), 'existing': [], 'missing': list(range(len(payload['fichadas'])))}
+
+    def test_manual_drains_large_batches_without_five_minute_wait(self):
+        self.device.get_attendance.return_value=[SimpleNamespace(user_id=str(i), timestamp=datetime(2026,11,13,7,30)) for i in range(1201)]
+        def slow_check(payload):
+            self.clock_time += 50
+            return self.all_missing(payload)
+        self.agent.checker=slow_check
+        self.agent.manual_request=Mock(side_effect=[True,False])
+        self.agent.step()
+        self.assertEqual([len(p['fichadas']) for p in self.sent], [500,500,201])
+        self.assertEqual(self.agent.db.execute('SELECT COUNT(*) FROM eventos WHERE enviado=0').fetchone()[0],0)
+        self.assertFalse(self.agent.manual)
+        self.agent.step()
+        self.assertEqual(len(self.sent),3)
+
+    def test_manual_skips_web_existing_and_posts_only_missing(self):
+        self.device.get_attendance.return_value.append(SimpleNamespace(user_id='456',timestamp=datetime(2026,11,13,16)))
+        self.agent.read_clock()
+        self.agent.checker=lambda p:{'parsed':2,'existing':[0],'missing':[1]}
+        self.agent.send_pending(manual=True)
+        self.assertEqual(self.sent,[{'fichadas':[{'id':'456','fecha_hora':'2026-11-13T16:00:00'}]}])
+        self.assertEqual(self.agent.db.execute('SELECT COUNT(*) FROM eventos WHERE enviado=0').fetchone()[0],0)
+
+    def test_manual_all_on_web_never_posts_events(self):
+        self.agent.read_clock()
+        self.agent.checker=lambda p:{'parsed':1,'existing':[0],'missing':[]}
+        self.agent.send_pending(manual=True)
+        self.assertEqual(self.sent,[])
+        self.assertEqual(self.agent.db.execute('SELECT enviado FROM eventos').fetchone()[0],1)
+
+    def test_invalid_check_never_acknowledges_local_rows(self):
+        self.agent.read_clock()
+        for reply in [{}, {'parsed':1,'existing':[0],'missing':[0]}, {'parsed':1,'existing':[],'missing':[True]},
+                      {'parsed':1,'existing':[],'missing':[]}]:
+            self.agent.checker=lambda p:reply
+            with self.assertRaises(ValueError):self.agent.send_pending(manual=True)
+            self.assertEqual(self.agent.db.execute('SELECT enviado FROM eventos').fetchone()[0],0)
+        self.assertEqual(self.sent,[])
+
+    def test_manual_error_persists_request_across_restart(self):
+        self.agent.read_clock()
+        self.agent.checker=Mock(side_effect=TimeoutError)
+        self.agent.manual_request=Mock(return_value=True)
+        self.agent.poll_web()
+        self.assertTrue(self.agent.manual)
+        self.assertFalse(self.agent.status['sending'])
+        other=Agent(self.root,{},'x'*48,check=self.all_missing,send=lambda p:{'parsed':1,'imported':1,'duplicates':0,'skipped':0,'unknown_people':0},monotonic=lambda:0)
+        try:
+            self.assertEqual(other.next_send,0)
+            other.poll_web()
+            self.assertFalse(other.manual)
+            self.assertEqual(other.db.execute('SELECT enviado FROM eventos').fetchone()[0],1)
+        finally:other.db.close()
+
+    def test_manual_empty_queue_does_not_contact_web(self):
+        self.agent.checker=Mock()
+        self.agent.manual_request=Mock(return_value=True)
+        self.agent.poll_web()
+        self.agent.checker.assert_not_called()
+        self.assertFalse(self.agent.manual)
+        self.assertEqual(self.sent,[])
+
 
 if __name__=='__main__':unittest.main()

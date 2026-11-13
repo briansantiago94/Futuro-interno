@@ -24,6 +24,11 @@ Get-CimInstance Win32_Process -Filter "Name='FuturoFichador.exe'" | Where-Object
 foreach ($file in @('FuturoFichador.exe','supervisor.ps1','indicador.ps1','indicador.vbs')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $appDir -Force
 }
+# Restart only this installation's indicators; their watchdogs reopen the updated UI.
+$indicatorPath = [Regex]::Escape((Join-Path $appDir 'indicador.ps1'))
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object {
+    $_.CommandLine -and $_.CommandLine -match ('(?i)-File\s+"?' + $indicatorPath + '"?(?:\s|$)')
+} | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 $configPath = Join-Path $privateDir 'config.json'
 if (-not (Test-Path -LiteralPath $configPath)) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'config.json') -Destination $configPath }
 $keyPath = Join-Path $privateDir 'clave.bin'
