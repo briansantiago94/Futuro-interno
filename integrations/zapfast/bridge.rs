@@ -11,6 +11,7 @@ pub struct Job {
     pub chat: String,
     pub file: PathBuf,
     pub sha256: String,
+    pub expires_at: i64,
 }
 
 pub fn enabled() -> bool { std::env::var("FUTURO_FICHADOR_BRIDGE").as_deref() == Ok("1") }
@@ -36,6 +37,9 @@ pub fn result(job: &Job, status: &str, code: &str, message: Option<&str>) {
 }
 pub fn validate(job: &Job) -> Result<(), &'static str> {
     use sha2::{Digest, Sha256};
+    let now = crate::util::now();
+    let weekday = ((now - 10800).div_euclid(86400) + 3).rem_euclid(7);
+    if weekday >= 5 || job.expires_at <= now || job.expires_at - now > 86460 { return Err("outside_business_day"); }
     if !safe_id(&job.id) || !safe_id(&job.account) || job.chat.len() > 150 ||
         !(job.chat.ends_with("@s.whatsapp.net") || job.chat.ends_with("@lid")) { return Err("invalid_target"); }
     let base = fs::canonicalize(root().join("outbox")).map_err(|_| "missing_outbox")?;
@@ -44,7 +48,8 @@ pub fn validate(job: &Job) -> Result<(), &'static str> {
     let meta = fs::metadata(&path).map_err(|_| "missing_file")?;
     if !meta.is_file() || meta.len() == 0 || meta.len() > 16 * 1024 * 1024 { return Err("invalid_size"); }
     let bytes = fs::read(path).map_err(|_| "file_unreadable")?;
-    if format!("{:x}", Sha256::digest(&bytes)) != job.sha256 { return Err("hash_mismatch"); }
+    let digest: String = Sha256::digest(&bytes).iter().map(|byte| format!("{byte:02x}")).collect();
+    if digest != job.sha256 { return Err("hash_mismatch"); }
     if !bytes.is_ascii() || bytes.split(|b| *b == b'\n').filter(|l| !l.is_empty())
         .any(|line| line.iter().filter(|b| **b == b'\t').count() != 5) { return Err("invalid_dat"); }
     Ok(())

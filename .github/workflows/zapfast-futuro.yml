@@ -20,6 +20,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: zapfast-source
+          cache-on-failure: true
       - name: Apply private-edition bridge
         run: python integrations/zapfast/apply_bridge.py zapfast-source
       - name: Compile Windows edition

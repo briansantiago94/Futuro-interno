@@ -25,6 +25,7 @@ impl Worker {
             }.await;
             match prepared {
                 Ok((row,raw)) => {
+                    if let Err(code)=bridge::validate(&job) {bridge::result(&job,"failed_before_send",code,None);return;}
                     if bridge::track(&job,&row.id).is_err() {bridge::result(&job,"failed_before_send","tracking_failed",None);return;}
                     if commands.send(Command::Outbound {chat:job.chat.clone(),row:Box::new(row),raw,turn:None}).is_err() {
                         bridge::result(&job,"failed_before_send","backend_stopped",None);

@@ -35,7 +35,7 @@ if (-not $identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrat
     exit $child.ExitCode
 }
 $stage = 'Comprobar archivos del ZIP'
-foreach ($file in @('FuturoFichador.exe','supervisor.ps1','indicador.ps1','indicador.vbs','config.json')) {
+foreach ($file in @('FuturoFichador.exe','supervisor.ps1','indicador.ps1','indicador.vbs','whatsapp_settings.ps1','config.json','ZapFast-Futuro\zapfast.exe','ZapFast-Futuro\Futuro-edition.json')) {
     if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot $file) -PathType Leaf)) {
         throw ('Falta ' + $file + '. Extraer todo el ZIP en una carpeta antes de ejecutar Instalar.cmd.')
     }
@@ -45,12 +45,16 @@ $root = Join-Path $env:ProgramData 'FuturoFichador'
 $appDir = Join-Path $root 'app'
 $privateDir = Join-Path $root 'privado'
 $statusDir = Join-Path $root 'estado'
-foreach ($dir in @($root, $appDir, $privateDir, $statusDir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+$exportDir = Join-Path $root 'exportaciones'
+$whatsappDir = Join-Path $root 'whatsapp'
+foreach ($dir in @($root, $appDir, $privateDir, $statusDir, $exportDir, $whatsappDir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
 # Numeric SIDs work on Spanish Windows. Regular users cannot modify executable code or secrets.
 & icacls.exe $root /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'No se pudieron proteger los permisos' }
 & icacls.exe $privateDir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'No se pudieron proteger la cola y clave' }
+& icacls.exe $whatsappDir /grant:r '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo habilitar la configuracion compartida de WhatsApp' }
 $exe = Join-Path $appDir 'FuturoFichador.exe'
 $taskName = 'Futuro Fichador - Supervisor'
 $agentTask = 'Futuro Fichador - Agente'
@@ -65,8 +69,14 @@ foreach ($name in @($taskName, $agentTask)) {
 }
 Stop-FichadorWorker -ExePath $exe
 $stage = 'Copiar el programa actualizado'
-foreach ($file in @('FuturoFichador.exe','supervisor.ps1','indicador.ps1','indicador.vbs')) {
+foreach ($file in @('FuturoFichador.exe','supervisor.ps1','indicador.ps1','indicador.vbs','whatsapp_settings.ps1')) {
     Copy-FichadorFile -Source (Join-Path $PSScriptRoot $file) -Destination (Join-Path $appDir $file)
+}
+$stage = 'Copiar ZapFast Futuro'
+$zapDir = Join-Path $appDir 'ZapFast-Futuro'
+New-Item -ItemType Directory -Path $zapDir -Force | Out-Null
+foreach ($file in @('zapfast.exe','Futuro-edition.json','LICENSE','THIRD-PARTY-NOTICES.md','zapfast-portable.txt')) {
+    Copy-FichadorFile -Source (Join-Path $PSScriptRoot ('ZapFast-Futuro\'+$file)) -Destination (Join-Path $zapDir $file)
 }
 # Restart only this installation's indicators; their watchdogs reopen the updated UI.
 $indicatorPath = [Regex]::Escape((Join-Path $appDir 'indicador.ps1'))

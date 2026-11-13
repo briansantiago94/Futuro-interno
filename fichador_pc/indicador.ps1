@@ -11,6 +11,13 @@ $icon.Icon = [System.Drawing.SystemIcons]::Information
 $icon.Text = 'Fichador: iniciando'
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $detail = $menu.Items.Add('Ver estado')
+$waSettings = $menu.Items.Add('Configurar WhatsApp')
+$waSettings.add_Click({
+    Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+(Join-Path $root 'app\whatsapp_settings.ps1')+'"'))
+})
+$script:waLaunch=0
+$script:waNotice=''
+$script:waSummary='WhatsApp: sin configurar'
 $send = $menu.Items.Add('Enviar fichadas')
 $send.add_Click({
     try {
@@ -32,6 +39,20 @@ $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 5000
 $timer.add_Tick({
     try {
+        $waPath=Join-Path $env:LOCALAPPDATA 'FuturoFichador\whatsapp-estado.json'
+        $wa=Get-Content -LiteralPath $waPath -Encoding UTF8 -Raw | ConvertFrom-Json
+        $waAge=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()-[double]$wa.heartbeat
+        $script:waSummary='WhatsApp: '+$wa.status
+    } catch {$waAge=999;$wa=$null}
+    if ($waAge -gt 90 -and ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()-$script:waLaunch) -gt 60) {
+        $script:waLaunch=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+        Start-Process -FilePath (Join-Path $root 'app\FuturoFichador.exe') -ArgumentList @('--root',('"'+$root+'"'),'--whatsapp-worker') -WindowStyle Hidden
+    }
+    if ($wa -and $wa.alert -and $wa.alert -ne $script:waNotice) {
+        $script:waNotice=$wa.alert
+        [System.Windows.Forms.MessageBox]::Show(($wa.alert+"`n`nUsa Configurar WhatsApp > Abrir / vincular ZapFast Futuro para mostrar el QR."),'Futuro - WhatsApp pendiente',[System.Windows.Forms.MessageBoxButtons]::OK,[System.Windows.Forms.MessageBoxIcon]::Warning) | Out-Null
+    }
+    try {
         $s = Get-Content -LiteralPath (Join-Path $root 'estado\estado.json') -Encoding UTF8 -Raw | ConvertFrom-Json
         $age = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - [double]$s.heartbeat
         if ($age -gt 90) { throw 'El proceso no responde. Windows intentará recuperarlo automáticamente.' }
@@ -45,7 +66,7 @@ $timer.add_Tick({
         elseif ([int]$s.pending -gt 0) { $label = 'Fichadas pendientes'; $icon.Icon = [System.Drawing.SystemIcons]::Warning }
         if ($s.sending) { $label = 'Enviando fichadas' }
         $icon.Text = ('Fichador: ' + $label)
-        $script:summary = "Estado: $label`nPendientes: $($s.pending)`nÚltima lectura: $($s.last_read)`nÚltimo envío confirmado: $($s.last_send)`n$($s.clock_error)`n$($s.web_error)`n$($s.last_result)`n`nConsulta cada 10 segundos. Envíos cada 5 minutos, solo con novedades. Clic derecho > Enviar fichadas permite enviarlas ahora."
+        $script:summary = "Estado: $label`nPendientes web: $($s.pending)`nÚltima lectura: $($s.last_read)`nÚltimo envío web confirmado: $($s.last_send)`n$($s.clock_error)`n$($s.web_error)`n$($s.export_error)`n$($s.last_result)`n`n$script:waSummary`n`nConsulta cada 10 segundos. Envíos web cada 5 minutos, solo con novedades. Clic derecho > Enviar fichadas permite enviarlas ahora."
     } catch {
         $send.Enabled = $true
         $send.Text = 'Enviar fichadas'

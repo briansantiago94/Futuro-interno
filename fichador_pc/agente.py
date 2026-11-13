@@ -50,7 +50,8 @@ class Agent:
         self.next_send = monotonic() if self.manual else monotonic() + 300
         self.snapshot_lock = threading.Lock()
         self.status = {'pid': os.getpid(), 'clock_error': '', 'web_error': '', 'last_read': None, 'last_send': None,
-                       'sending': False, 'manual': self.manual, 'last_result': ''}
+                       'sending': False, 'manual': self.manual, 'last_result': '', 'export_error': ''}
+        self.serial = None
 
     def snapshot(self):
         with self.snapshot_lock:
@@ -79,6 +80,14 @@ class Agent:
                     datetime.strptime(stamp, '%Y-%m-%dT%H:%M:%S')
                     self.db.execute('INSERT OR IGNORE INTO eventos(id,fecha) VALUES (?,?)', (uid, stamp))
             self.status['last_read'] = datetime.now(timezone.utc).isoformat()
+            if self.clock_factory is None:
+                try:
+                    from clock_export import export_clock
+                    self.serial = export_clock(device, self.root, self.serial)
+                    self.status['export_error'] = ''
+                except Exception as exc:
+                    self.status['export_error'] = 'No se pudo generar historial DAT (' + type(exc).__name__ + ')'
+                    logging.warning(self.status['export_error'])
         finally:
             device.disconnect()
 
@@ -176,8 +185,18 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', required=True)
     parser.add_argument('--diagnostico', action='store_true')
+    parser.add_argument('--whatsapp-worker', action='store_true')
+    parser.add_argument('--whatsapp-open', action='store_true')
+    parser.add_argument('--zapfast-exe')
     args = parser.parse_args()
     root = Path(args.root)
+    if args.whatsapp_worker or args.whatsapp_open:
+        from whatsapp_runtime import run, open_zapfast
+        if args.whatsapp_open:
+            open_zapfast(args.zapfast_exe or str(root / 'app' / 'ZapFast-Futuro' / 'zapfast.exe'))
+        else:
+            run(root)
+        return
     # A machine-wide protected file lock prevents manual/automatic double starts.
     import msvcrt
     lock = (root / 'privado' / 'agente.lock').open('a+b')
