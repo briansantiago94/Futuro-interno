@@ -1,7 +1,8 @@
 # Fichador → ZapFast: revisión de compatibilidad
 
-Estado: implementación en rama codex/fichador-zapfast, PR #11 en borrador. No activar ni distribuir
-hasta tener compilación nativa y paquete verificados. Todavía no se eligió un destinatario real.
+Estado: implementación en rama codex/fichador-zapfast, PR #11 en borrador. Compilación Windows
+nativa correcta (Actions 43457992029), cliente empaquetado y 39 pruebas verificadas. Paquete para
+prueba en la PC del reloj; todavía no se eligió un destinatario real ni se enviaron mensajes.
 
 ## Archivo real del usuario
 
@@ -53,7 +54,7 @@ al envío; un resultado incierto no reenvía a ciegas. La edición nativa confir
 WhatsApp y rechaza pedidos vencidos o iniciados en fin de semana. Los pendientes necesitan un DAT
 completo leído en los últimos 45 segundos, nunca un archivo viejo presentado como actual.
 
-Antes de distribuir: comprobar metadatos LAN contra la muestra, envío/confirmación en la edición de
+En la prueba física: comprobar metadatos LAN contra la muestra, envío/confirmación en la edición de
 ZapFast elegida, destinatario estable por identificador y no solo nombre, horario/fin de semana,
 sesión sin vincular, pérdida de red y cambio Garita/Santiago. No enviar archivos a ningún chat durante
 la preparación: todavía no se seleccionó el destinatario.

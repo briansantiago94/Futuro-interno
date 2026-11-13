@@ -35,7 +35,7 @@ if (-not $identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrat
     exit $child.ExitCode
 }
 $stage = 'Comprobar archivos del ZIP'
-foreach ($file in @('FuturoFichador.exe','supervisor.ps1','indicador.ps1','indicador.vbs','whatsapp_settings.ps1','config.json','ZapFast-Futuro\zapfast.exe','ZapFast-Futuro\Futuro-edition.json')) {
+foreach ($file in @('FuturoFichador.exe','supervisor.ps1','indicador.ps1','indicador.vbs','whatsapp_settings.ps1','config.json','ZapFast-Futuro\zapfast.exe','ZapFast-Futuro\vcruntime140.dll','ZapFast-Futuro\Futuro-edition.json')) {
     if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot $file) -PathType Leaf)) {
         throw ('Falta ' + $file + '. Extraer todo el ZIP en una carpeta antes de ejecutar Instalar.cmd.')
     }
@@ -75,7 +75,7 @@ foreach ($file in @('FuturoFichador.exe','supervisor.ps1','indicador.ps1','indic
 $stage = 'Copiar ZapFast Futuro'
 $zapDir = Join-Path $appDir 'ZapFast-Futuro'
 New-Item -ItemType Directory -Path $zapDir -Force | Out-Null
-foreach ($file in @('zapfast.exe','Futuro-edition.json','LICENSE','THIRD-PARTY-NOTICES.md','zapfast-portable.txt')) {
+foreach ($file in @('zapfast.exe','vcruntime140.dll','Futuro-edition.json','LICENSE','THIRD-PARTY-NOTICES.md','zapfast-portable.txt')) {
     Copy-FichadorFile -Source (Join-Path $PSScriptRoot ('ZapFast-Futuro\'+$file)) -Destination (Join-Path $zapDir $file)
 }
 # Restart only this installation's indicators; their watchdogs reopen the updated UI.

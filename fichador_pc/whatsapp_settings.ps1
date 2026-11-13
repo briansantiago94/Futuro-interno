@@ -20,7 +20,7 @@ function Add-Label($text,$y) {
     return $label
 }
 Add-Label 'Historial COMPLETO del fichador - lunes a viernes' 20 | Out-Null
-Add-Label 'Incluye todos los dias del reloj, tambien sabados y domingos.' 48 | Out-Null
+Add-Label 'Primero probar el DAT en ZKTeco. Incluye tambien sabados y domingos.' 48 | Out-Null
 $enabled = New-Object System.Windows.Forms.CheckBox
 $enabled.Text = 'Activar envio diario'; $enabled.Location = New-Object System.Drawing.Point(24,88)
 $enabled.Size = New-Object System.Drawing.Size(260,28)
@@ -56,6 +56,12 @@ $form.Controls.Add($save)
 $cancel=New-Object System.Windows.Forms.Button
 $cancel.Text='Cerrar';$cancel.Location=New-Object System.Drawing.Point(531,439);$cancel.Size=New-Object System.Drawing.Size(105,32)
 $form.Controls.Add($cancel);$cancel.add_Click({$form.Close()})
+$local=New-Object System.Windows.Forms.Button
+$local.Text='Abrir DAT local (sin enviar)';$local.Location=New-Object System.Drawing.Point(24,439);$local.Size=New-Object System.Drawing.Size(250,32)
+$form.Controls.Add($local)
+$local.add_Click({
+    Start-Process -FilePath 'explorer.exe' -ArgumentList ('"'+(Join-Path $Root 'exportaciones')+'"')
+})
 $open.add_Click({
     Start-Process -FilePath (Join-Path $Root 'app\FuturoFichador.exe') -ArgumentList @('--root',('"'+$Root+'"'),'--whatsapp-open') -WindowStyle Hidden
 })

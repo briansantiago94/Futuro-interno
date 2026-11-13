@@ -20,7 +20,11 @@ Garita no necesita administrador. Una vez instalada, se puede borrar la carpeta 
 1. Clic derecho en el indicador > Configurar WhatsApp > Abrir / vincular ZapFast Futuro.
 2. Vincular WhatsApp escaneando el QR nativo desde el teléfono si lo pide.
 3. Actualizar la lista, elegir la cuenta y el único chat destinatario, y fijar la hora argentina.
-4. Marcar Activar envío diario y guardar. Si hoy ya pasó la hora y es día hábil, enviará al activar.
+4. Antes de activar, usar Abrir DAT local (sin enviar) y probar ese archivo en el programa ZKTeco.
+   Compararlo con una descarga USB del mismo historial, sin fichadas nuevas entre ambas lecturas.
+   Todavía no está demostrada la igualdad física LAN/USB; no activar hasta validar esa prueba.
+5. Una vez validado, marcar Activar envío diario y guardar. Si hoy ya pasó la hora y es día hábil,
+   enviará al activar.
 
 Envía un archivo DAT con TODO el historial disponible en el reloj, incluidos sábados y domingos.
 Solo envía de lunes a viernes, una vez por día entre ambos usuarios. No depende de Vercel.
