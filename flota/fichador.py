@@ -92,7 +92,8 @@ def receive(parsed):
         batch.duplicate_punches += totals[2]
         batch.unknown_people = batch.punches.filter(staff_member__isnull=True).values('dni').distinct().count()
         batch.file_size += len(raw)
-        batch.content_hash = hashlib.sha256(raw).hexdigest()
+        prev = (batch.content_hash or '').encode()
+        batch.content_hash = hashlib.sha256(prev + b'\n' + raw if prev else raw).hexdigest()
         batch.save()
     state.last_success = timezone.now()
     state.last_punch = max(item['punched_at'] for item in parsed)

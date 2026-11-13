@@ -3,6 +3,7 @@
 from io import BytesIO
 from math import ceil
 from pathlib import Path
+import re
 from zipfile import ZIP_DEFLATED, ZipFile
 from xml.sax.saxutils import escape as xml_escape
 
@@ -38,11 +39,17 @@ def _plain(value):
 
 def _safe_xml_text(value):
     text = _plain(value)
-    return "".join(
+    text = "".join(
         character
         for character in text
         if character in "\t\n\r" or ord(character) >= 32
     )
+    if text.startswith(('=', '+', '@')) or (
+        text.startswith('-') and text not in {'-', '--'} and
+        not re.fullmatch(r'-(?:0|[1-9]\d*)(?:[.,]\d+)?', text)
+    ):
+        text = "'" + text
+    return text
 
 
 def _xml(value):
