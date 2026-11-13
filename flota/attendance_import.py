@@ -1,8 +1,10 @@
 import re
+import hashlib
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 
 from django.utils import timezone
+from django.db import connection, transaction
 
 from .attendance_schedule import schedule_for, scheduled_datetimes
 from .models import AttendanceDay, AttendanceImport, AttendancePunch, StaffMember
@@ -288,9 +290,20 @@ def parse_attendance_lines(raw_bytes, fallback_date=None):
     return parsed, skipped
 
 
-def import_attendance_punches(attendance_import, raw_bytes, fallback_date=None):
+def lock_attendance_ids(ids):
+    """Transaction-scoped locks work with Supabase transaction pooling too."""
+    if connection.vendor == 'postgresql':
+        with connection.cursor() as cursor:
+            for dni in sorted(set(ids)):
+                key = int.from_bytes(hashlib.blake2b(('attendance:' + dni).encode(), digest_size=8).digest(), 'big', signed=True)
+                cursor.execute('SELECT pg_advisory_xact_lock(%s)', [key])
+
+
+@transaction.atomic
+def import_attendance_punches(attendance_import, raw_bytes, fallback_date=None, *, parsed_punches=None):
     staff_by_dni = {member.dni: member for member in StaffMember.objects.all()}
-    parsed, skipped = parse_attendance_lines(raw_bytes, fallback_date)
+    parsed, skipped = (parsed_punches, []) if parsed_punches is not None else parse_attendance_lines(raw_bytes, fallback_date)
+    lock_attendance_ids(item['dni'] for item in parsed)
     imported_count = 0
     duplicate_count = 0
     affected_dnis = set()
@@ -356,7 +369,9 @@ def import_attendance_punches(attendance_import, raw_bytes, fallback_date=None):
     }
 
 
+@transaction.atomic
 def rebuild_attendance_days_for_dni(dni, attendance_import=None):
+    lock_attendance_ids([dni])
     staff_member = StaffMember.objects.select_related("group").filter(dni=dni).first()
     punches = list(
         AttendancePunch.objects.filter(dni=dni)

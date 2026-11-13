@@ -1,0 +1,188 @@
+"""MB360 -> durable local outbox -> HTTPS. Never deletes records on the clock."""
+import argparse
+import ctypes
+import json
+import logging
+from logging.handlers import RotatingFileHandler
+import os
+from pathlib import Path
+import re
+import sqlite3
+import sys
+import time
+import threading
+import urllib.request
+from datetime import datetime, timezone
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def unprotect(path):
+    class Blob(ctypes.Structure):
+        _fields_ = [('size', ctypes.c_ulong), ('data', ctypes.POINTER(ctypes.c_ubyte))]
+    raw = path.read_bytes()
+    buf = ctypes.create_string_buffer(raw)
+    source, target = Blob(len(raw), ctypes.cast(buf, ctypes.POINTER(ctypes.c_ubyte))), Blob()
+    if not ctypes.windll.crypt32.CryptUnprotectData(ctypes.byref(source), None, None, None, None, 0, ctypes.byref(target)):
+        raise OSError('No se pudo abrir la clave protegida')
+    try:
+        return ctypes.string_at(target.data, target.size).decode('utf-8')
+    finally:
+        ctypes.windll.kernel32.LocalFree(target.data)
+
+
+class Agent:
+    def __init__(self, root, config, token, clock_factory=None, send=None, monotonic=time.monotonic):
+        self.root, self.config, self.token = Path(root), config, token
+        self.clock_factory, self.sender, self.monotonic = clock_factory, send, monotonic
+        self.db = sqlite3.connect(self.root / 'privado' / 'pendientes.sqlite3', timeout=15)
+        self.db.execute('PRAGMA journal_mode=WAL')
+        self.db.execute('PRAGMA synchronous=FULL')
+        self.db.execute('CREATE TABLE IF NOT EXISTS eventos (id TEXT, fecha TEXT, enviado INTEGER DEFAULT 0, PRIMARY KEY(id,fecha))')
+        self.db.commit()
+        self.next_send = monotonic() + 300
+        self.snapshot_lock = threading.Lock()
+        self.status = {'pid': os.getpid(), 'clock_error': '', 'web_error': '', 'last_read': None, 'last_send': None}
+
+    def snapshot(self):
+        with self.snapshot_lock:
+            self.status.update(heartbeat=time.time(), pending=self.db.execute('SELECT COUNT(*) FROM eventos WHERE enviado=0').fetchone()[0])
+            dest = self.root / 'estado' / 'estado.json'
+            tmp = dest.with_suffix('.tmp')
+            tmp.write_text(json.dumps(self.status), encoding='utf-8')
+            os.replace(tmp, dest)
+
+    def read_clock(self):
+        if self.clock_factory is None:
+            from zk import ZK
+            clock = ZK(self.config['ip'], port=int(self.config.get('puerto', 4370)), timeout=8,
+                       password=int(self.config.get('clave_reloj', 0)), force_udp=False, ommit_ping=False)
+        else:
+            clock = self.clock_factory()
+        device = clock.connect()
+        try:
+            records = device.get_attendance()
+            with self.db:
+                for record in records:
+                    uid = str(record.user_id)
+                    if not re.fullmatch(r'[0-9]{1,12}', uid):
+                        raise ValueError('ID inválido en reloj')
+                    stamp = record.timestamp.strftime('%Y-%m-%dT%H:%M:%S')
+                    datetime.strptime(stamp, '%Y-%m-%dT%H:%M:%S')
+                    self.db.execute('INSERT OR IGNORE INTO eventos(id,fecha) VALUES (?,?)', (uid, stamp))
+            self.status['last_read'] = datetime.now(timezone.utc).isoformat()
+        finally:
+            device.disconnect()
+
+    def post(self, payload):
+        url = self.config['url'].rstrip('/') + '/api/fichador/fichadas'
+        if not url.startswith('https://'):
+            raise ValueError('La web debe usar HTTPS')
+        req = urllib.request.Request(url, json.dumps(payload).encode(),
+            {'Authorization': 'Bearer ' + self.token, 'Content-Type': 'application/json'}, method='POST')
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=40) as response:
+            return json.loads(response.read(100_000))
+
+    def send_pending(self):
+        # Small batches limit server reconstruction time when importing all history.
+        deadline = self.monotonic() + 40
+        while self.monotonic() < deadline:
+            batch = self.db.execute('SELECT id,fecha FROM eventos WHERE enviado=0 ORDER BY fecha,id LIMIT 50').fetchall()
+            if not batch:
+                return
+            result = (self.sender or self.post)({'fichadas': [{'id': i, 'fecha_hora': f} for i, f in batch]})
+            keys = ('parsed', 'imported', 'duplicates', 'skipped', 'unknown_people')
+            if not isinstance(result, dict) or any(type(result.get(k)) is not int or result[k] < 0 for k in keys):
+                raise ValueError('Confirmación inválida de la web')
+            if result['parsed'] != len(batch) or result['skipped'] or result['imported'] + result['duplicates'] != len(batch):
+                raise ValueError('La web no confirmó todo el lote')
+            with self.db:
+                self.db.executemany('UPDATE eventos SET enviado=1 WHERE id=? AND fecha=?', batch)
+            self.status['last_send'] = datetime.now(timezone.utc).isoformat()
+            self.snapshot()
+
+    def step(self):
+        self.snapshot()
+        try:
+            self.read_clock()
+            self.status['clock_error'] = ''
+        except Exception as exc:
+            self.status['clock_error'] = 'No se pudo leer el reloj (' + type(exc).__name__ + ')'
+            logging.warning(self.status['clock_error'])
+        self.poll_web()
+
+    def poll_web(self):
+        # A clock error must not block delivery of already durable pending events.
+        if self.monotonic() >= self.next_send:
+            self.next_send = self.monotonic() + 300
+            try:
+                self.send_pending()
+                self.status['web_error'] = ''
+            except Exception as exc:
+                self.status['web_error'] = 'Envío pendiente de reintento (' + type(exc).__name__ + ')'
+                logging.warning(self.status['web_error'])
+        self.snapshot()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--root', required=True)
+    parser.add_argument('--diagnostico', action='store_true')
+    args = parser.parse_args()
+    root = Path(args.root)
+    # A machine-wide protected file lock prevents manual/automatic double starts.
+    import msvcrt
+    lock = (root / 'privado' / 'agente.lock').open('a+b')
+    lock.seek(0)
+    if not lock.read(1):
+        lock.write(b'0'); lock.flush()
+    lock.seek(0)
+    try:
+        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError:
+        return
+    handler = RotatingFileHandler(root / 'privado' / 'agente.log', maxBytes=500_000, backupCount=2, encoding='utf-8')
+    logging.basicConfig(handlers=[handler], level=logging.INFO, format='%(asctime)s %(message)s')
+    token = unprotect(root / 'privado' / 'clave.bin')
+    if len(token) < 32:
+        raise ValueError('Clave no configurada')
+    config = json.loads((root / 'privado' / 'config.json').read_text(encoding='utf-8-sig'))
+    agent = Agent(root, config, token)
+    if args.diagnostico:
+        from zk import ZK
+        agent.status['diagnostic_ok'] = True
+        agent.snapshot()
+        agent.db.close()
+        return
+    def reader():
+        # Each thread owns a SQLite connection; HTTPS never blocks 10-second polling.
+        reader_agent = Agent(root, config, token)
+        reader_agent.status = agent.status
+        reader_agent.snapshot_lock = agent.snapshot_lock
+        while True:
+            started = time.monotonic()
+            try:
+                reader_agent.read_clock()
+                agent.status['clock_error'] = ''
+            except Exception as exc:
+                agent.status['clock_error'] = 'No se pudo leer el reloj (' + type(exc).__name__ + ')'
+                logging.warning(agent.status['clock_error'])
+            time.sleep(max(0.1, 10 - (time.monotonic() - started)))
+    thread = threading.Thread(target=reader, daemon=True)
+    thread.start()
+    while True:
+        if not thread.is_alive():
+            raise RuntimeError('Se detuvo la lectura; reiniciar agente')
+        agent.poll_web()
+        time.sleep(2)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception as exc:
+        logging.error('Agente detenido (%s); el supervisor reintentará.', type(exc).__name__)
+        sys.exit(1)

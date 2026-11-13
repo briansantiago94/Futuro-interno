@@ -1,0 +1,127 @@
+"""Receptor exclusivo del agente MB360; no usa sesiones ni archivos locales."""
+import hashlib
+import json
+import os
+import re
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from django.db import DatabaseError, transaction
+from django.http import JsonResponse
+from django.utils import timezone
+from django.utils.crypto import constant_time_compare
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+from .attendance_import import classify_punch, import_attendance_punches
+from .models import AttendanceImport, AttendancePunch, FichadorSync, StaffMember
+
+MAX_BYTES = 100_000
+ZONE = ZoneInfo('America/Argentina/Buenos_Aires')
+
+
+def validate(payload):
+    if not isinstance(payload, dict) or set(payload) != {'fichadas'}:
+        raise ValueError
+    records = payload['fichadas']
+    if not isinstance(records, list) or not 1 <= len(records) <= 500:
+        raise ValueError
+    parsed = []
+    for item in records:
+        if not isinstance(item, dict) or set(item) != {'id', 'fecha_hora'}:
+            raise ValueError
+        uid, stamp = item['id'], item['fecha_hora']
+        if not isinstance(uid, str) or not re.fullmatch(r'[0-9]{1,12}', uid):
+            raise ValueError
+        if not isinstance(stamp, str) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}', stamp):
+            raise ValueError
+        dt = datetime.strptime(stamp, '%Y-%m-%dT%H:%M:%S')
+        parsed.append({'dni': uid, 'punched_at': timezone.make_aware(dt, ZONE),
+                       'punch_type': classify_punch(dt.time()),
+                       'line_number': len(parsed) + 1, 'raw_line': uid + ' ' + stamp})
+    return parsed
+
+
+@transaction.atomic
+def receive(parsed):
+    # One bounded status row also serializes API retries, including initial history.
+    FichadorSync.objects.get_or_create(pk=1)
+    state = FichadorSync.objects.select_for_update().get(pk=1)
+    from .attendance_import import lock_attendance_ids
+    lock_attendance_ids(item['dni'] for item in parsed)
+    ids = {item['dni'] for item in parsed}
+    existing = set(AttendancePunch.objects.filter(
+        dni__in=ids, punched_at__in=[item['punched_at'] for item in parsed]
+    ).values_list('dni', 'punched_at'))
+    novel = []
+    for item in parsed:
+        key = item['dni'], item['punched_at']
+        if key not in existing:
+            novel.append(item)
+            existing.add(key)
+    known = set(StaffMember.objects.filter(dni__in=ids).values_list('dni', flat=True))
+    result = {'parsed': len(parsed), 'imported': 0, 'duplicates': len(parsed),
+              'skipped': 0, 'unknown_people': len(ids - known)}
+    if novel:
+        # One audit import per day with new data; duplicate-only retries add no rows.
+        name = 'Fichador MB360 ' + timezone.localdate(timezone=ZONE).isoformat()
+        batch = AttendanceImport.objects.filter(original_name=name, imported_by_name='Fichador MB360').first()
+        if batch is None:
+            batch = AttendanceImport.objects.create(original_name=name, imported_by_name='Fichador MB360',
+                notes='Sincronización automática. Fichadas originales conservadas; sin archivo adjunto.')
+        totals = batch.total_lines, batch.imported_punches, batch.duplicate_punches
+        raw = ('\n'.join(item['raw_line'] for item in novel)).encode()
+        imported = import_attendance_punches(batch, raw, parsed_punches=novel)
+        result['imported'] = imported['imported']
+        result['duplicates'] = len(parsed) - result['imported']
+        batch.total_lines += totals[0]
+        batch.imported_punches += totals[1]
+        batch.duplicate_punches += totals[2]
+        batch.unknown_people = batch.punches.filter(staff_member__isnull=True).values('dni').distinct().count()
+        batch.file_size += len(raw)
+        batch.content_hash = hashlib.sha256(raw).hexdigest()
+        batch.save()
+    state.last_success = timezone.now()
+    state.last_punch = max(item['punched_at'] for item in parsed)
+    state.parsed, state.imported, state.duplicates = result['parsed'], result['imported'], result['duplicates']
+    state.total_imported += result['imported']
+    state.save()
+    return result
+
+
+@transaction.non_atomic_requests
+@csrf_exempt
+@require_POST
+def recibir_fichadas(request):
+    token = os.environ.get('FICHADOR_TOKEN', '')
+    supplied = request.headers.get('Authorization', '')
+    if token:
+        authorized = len(token) >= 32 and constant_time_compare(supplied, 'Bearer ' + token)
+    else:
+        # Optional DB provisioning stores only the digest, never the bearer secret.
+        digest = FichadorSync.objects.filter(pk=1).values_list('token_digest', flat=True).first()
+        candidate = supplied[7:] if supplied.startswith('Bearer ') else ''
+        authorized = bool(digest and len(candidate) >= 32 and constant_time_compare(
+            hashlib.sha256(candidate.encode()).hexdigest(), digest))
+    if not authorized:
+        return JsonResponse({'error': 'No autorizado'}, status=401)
+    if not request.is_secure():
+        return JsonResponse({'error': 'Se requiere HTTPS'}, status=400)
+    if request.content_type != 'application/json':
+        return JsonResponse({'error': 'Se requiere application/json'}, status=415)
+    try:
+        size = int(request.META.get('CONTENT_LENGTH') or 0)
+        if size > MAX_BYTES:
+            return JsonResponse({'error': 'Lote demasiado grande'}, status=413)
+        raw = request.read(MAX_BYTES + 1)
+        if len(raw) > MAX_BYTES:
+            return JsonResponse({'error': 'Lote demasiado grande'}, status=413)
+        parsed = validate(json.loads(raw))
+    except (ValueError, TypeError, UnicodeError, RecursionError):
+        return JsonResponse({'error': 'Formato de fichadas inválido'}, status=400)
+    try:
+        with timezone.override(ZONE):
+            return JsonResponse(receive(parsed))
+    except DatabaseError:
+        # The atomic block has rolled back; client retains all pending events.
+        return JsonResponse({'error': 'No se confirmó el lote; reintentar'}, status=503)

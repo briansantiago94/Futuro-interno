@@ -23,7 +23,9 @@ from .models import Configuration
 
 
 def data_models():
-    return list(apps.get_app_config('flota').get_models(include_auto_created=True))
+    # Machine authorization is deployment configuration, not restorable business data.
+    return [model for model in apps.get_app_config('flota').get_models(include_auto_created=True)
+            if model._meta.model_name != 'fichadorsync']
 
 
 def temporary_path(suffix):
@@ -106,6 +108,8 @@ def export_json():
             output.write('[')
             first = True
             for model in apps.get_app_config('flota').get_models():
+                if model._meta.model_name == 'fichadorsync':
+                    continue
                 count = 0
                 for obj in model.objects.order_by('pk').iterator(chunk_size=500):
                     if not first:
@@ -183,6 +187,8 @@ def import_records(path):
                 for obj in serializers.deserialize('json', stream):
                     if obj.object._meta.app_label != 'flota':
                         raise ValueError('El JSON solo puede contener modelos de Futuro.')
+                    if obj.object._meta.model_name == 'fichadorsync':
+                        continue
                     obj.save()
                     table = obj.object._meta.db_table
                     counts[table] = counts.get(table, 0) + 1

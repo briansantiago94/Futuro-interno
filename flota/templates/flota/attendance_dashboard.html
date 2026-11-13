@@ -16,6 +16,13 @@
 </header>
 
 {% include "flota/_attendance_tabs.html" with current="asistencia" %}
+<section class="filters" aria-label="Sincronización del fichador">
+    <strong>Fichador automático</strong>
+    {% if fichador_sync.last_success %}
+    <p>Último lote recibido: {{ fichador_sync.last_success|date:"d/m/Y H:i:s" }} · {{ fichador_sync.imported }} nuevas · {{ fichador_sync.duplicates }} ya existentes.</p>
+    <p class="filter-note">{{ fichador_sync.total_imported }} fichadas incorporadas automáticamente. Sin fichadas nuevas, la PC no envía solicitudes. Este horario no indica si la PC está encendida; consultá su indicador local.</p>
+    {% else %}<p class="filter-note">Todavía no se recibieron fichadas del programa automático.</p>{% endif %}
+</section>
 <section class="attendance-daily-summary" aria-label="Resumen diario de asistencia">
     <div class="attendance-summary-caption"><strong>Resumen del {{ selected_date|date:"d/m/Y" }}</strong><span>Personal activo · Tardanzas incluidas en presentes</span></div>
     <div class="attendance-kpis">
