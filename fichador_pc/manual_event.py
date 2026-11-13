@@ -23,9 +23,10 @@ class ManualEvent:
         self.kernel.LocalFree.argtypes = [wintypes.LPVOID]
         self.kernel.LocalFree.restype = wintypes.LPVOID
         descriptor = wintypes.LPVOID()
-        # SYSTEM/admins own the event; ordinary users get only EVENT_MODIFY_STATE.
+        # Medium label lets Garita signal an event created by the SYSTEM worker.
+        # Ordinary users get only EVENT_MODIFY_STATE, never access to private data.
         if not advapi.ConvertStringSecurityDescriptorToSecurityDescriptorW(
-                'D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;0x00000002;;;BU)', 1, ctypes.byref(descriptor), None):
+                'D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;0x00000002;;;BU)S:(ML;;NW;;;ME)', 1, ctypes.byref(descriptor), None):
             raise ctypes.WinError(ctypes.get_last_error())
         try:
             attrs = SecurityAttributes(ctypes.sizeof(SecurityAttributes), descriptor, False)
