@@ -7,7 +7,7 @@
     <div class="page-title">
         <p class="eyebrow">Asistencia y personal</p>
         <h1>Asistencia</h1>
-        <p class="page-subtitle">{% if general_view %}Última asistencia de cada persona activa · {{ displayed_people_count }} persona{{ displayed_people_count|pluralize }}{% else %}{{ selected_date|date:"l j \d\e F \d\e Y"|capfirst }} · {{ displayed_people_count }} persona{{ displayed_people_count|pluralize }} con fichadas{% endif %}</p>
+        <p class="page-subtitle">{{ selected_date|date:"l j \d\e F \d\e Y"|capfirst }} · {{ displayed_people_count }} persona{{ displayed_people_count|pluralize }} con fichadas</p>
     </div>
     <div class="actions">
         <a class="button primary attendance-import-button" href="{{ upload_url }}"><svg class="attendance-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Importar fichadas</a>
@@ -37,16 +37,13 @@
 
 <section class="filters">
     <form method="get" action="{{ dashboard_url }}" class="filter-form">
-        <label>Día <input type="date" name="fecha" value="{% if not general_view %}{{ selected_date|date:'Y-m-d' }}{% endif %}" max="{% now 'Y-m-d' %}"></label>
+        <label>Día <input type="date" name="fecha" value="{{ selected_date|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}"></label>
         <div class="filter-actions attendance-date-shortcuts">
-            <a class="button small" href="{{ dashboard_url }}?fecha={{ yesterday|date:'Y-m-d' }}"{% if not general_view and selected_date == yesterday %} aria-current="date"{% endif %}>Ayer</a>
-            <a class="button small" href="{{ dashboard_url }}?fecha={{ today|date:'Y-m-d' }}"{% if not general_view and selected_date == today %} aria-current="date"{% endif %}>Hoy</a>
-            {% if not general_view %}
-                <a class="button" href="{{ dashboard_url }}">Ver resumen general</a>
-            {% endif %}
+            <a class="button small" href="{{ dashboard_url }}?fecha={{ yesterday|date:'Y-m-d' }}"{% if selected_date == yesterday %} aria-current="date"{% endif %}>Ayer</a>
+            <a class="button small" href="{{ dashboard_url }}?fecha={{ today|date:'Y-m-d' }}"{% if selected_date == today %} aria-current="date"{% endif %}>Hoy</a>
         </div>
     </form>
-    <p class="filter-note">{% if general_view %}Sin día elegido se ve la última asistencia registrada de cada persona. Elegí un día para ver quién fichó.{% else %}Se muestran solo las personas que ficharon ese día. Tocá un nombre para ver el detalle.{% endif %}</p>
+    <p class="filter-note">Se muestran solo las personas que ficharon ese día. Tocá un nombre para ver el detalle.</p>
 </section>
 
 {% if unknown_dnis %}
@@ -93,13 +90,13 @@
                         <div class="attendance-employee-main">
                             <button class="attendance-employee-toggle" type="button" data-attendance-employee-toggle aria-expanded="false" aria-controls="attendance-detail-{{ item.member.pk }}">
                                 <span>{{ item.member.full_name }}</span>
-                                <span class="cell-subtext text-clip" title="{% if day %}{% if general_view %}Última: {{ day.work_date|date:'d/m/Y' }} · {% endif %}{% if entry and exit %}{{ entry }} a {{ exit }}{% elif entry %}Entrada {{ entry }} · sin salida{% elif exit %}Sin entrada · salida {{ exit }}{% else %}Sin horarios{% endif %}{% if not general_view %} · {{ item.evaluation.status }}{% endif %}{% else %}Sin asistencias registradas{% endif %}">{% if day %}{% if general_view %}Última: {{ day.work_date|date:"d/m" }} · {% endif %}{% if entry and exit %}{{ entry }} a {{ exit }}{% elif entry %}Entrada {{ entry }} · sin salida{% elif exit %}Sin entrada · salida {{ exit }}{% else %}Sin horarios{% endif %}{% if not general_view %} · {{ item.evaluation.status }}{% endif %}{% else %}Sin asistencias registradas{% endif %}</span>
+                                <span class="cell-subtext text-clip" title="{% if day %}{% if entry and exit %}{{ entry }} a {{ exit }}{% elif entry %}Entrada {{ entry }} · sin salida{% elif exit %}Sin entrada · salida {{ exit }}{% else %}Sin horarios{% endif %} · {{ item.evaluation.status }}{% else %}Sin asistencias registradas{% endif %}">{% if day %}{% if entry and exit %}{{ entry }} a {{ exit }}{% elif entry %}Entrada {{ entry }} · sin salida{% elif exit %}Sin entrada · salida {{ exit }}{% else %}Sin horarios{% endif %} · {{ item.evaluation.status }}{% else %}Sin asistencias registradas{% endif %}</span>
                             </button>
                             <span class="attendance-status-badge attendance-status-{{ item.badge_kind }}">{{ item.badge_label }}</span>
                             <details class="row-menu attendance-employee-menu">
                                 <summary class="action-dot-button" aria-label="Acciones de {{ item.member.full_name }}">Acciones</summary>
                                 <div class="row-menu-panel">
-                                    <a class="button small" href="{% url 'staff_detail' item.member.pk %}?origen=asistencia{% if not general_view %}&amp;fecha={{ selected_date|date:'Y-m-d' }}{% endif %}">Ver historial</a>
+                                    <a class="button small" href="{% url 'staff_detail' item.member.pk %}?origen=asistencia&amp;fecha={{ selected_date|date:'Y-m-d' }}">Ver historial</a>
                                     <a class="button small" href="{% url 'staff_edit' item.member.pk %}">Editar datos</a>
                                     {% if item.member.group %}<a class="button small" href="{% url 'staff_group_detail' item.member.group.pk %}">Ver grupo</a>{% endif %}
                                 </div>
@@ -108,7 +105,7 @@
                         <div class="attendance-employee-detail" id="attendance-detail-{{ item.member.pk }}" data-attendance-employee-detail aria-hidden="true">
                             <div class="attendance-employee-detail-inner attendance-last-attendance">
                                 <div>
-                                    <span>{% if general_view %}Última asistencia{% if day %} · {{ day.work_date|date:"l d/m/Y"|capfirst }}{% endif %}{% else %}Asistencia del día{% endif %}</span>
+                                    <span>Asistencia del día</span>
                                     {% if day %}
                                         <strong>Entrada: {% if entry %}{{ entry }} hs{% else %}sin fichar{% endif %} · Salida: {% if exit %}{{ exit }} hs{% else %}sin fichar{% endif %}</strong>
                                         <small>{{ item.evaluation.status }} · Jornada: {{ item.evaluation.schedule_label }}</small>
@@ -124,7 +121,7 @@
                                         <small>Jornada: {{ item.member.get_work_schedule_display }}</small>
                                     {% endif %}
                                 </div>
-                                <a href="{% url 'staff_detail' item.member.pk %}?origen=asistencia{% if not general_view %}&amp;fecha={{ selected_date|date:'Y-m-d' }}{% endif %}">Ver historial de asistencia</a>
+                                <a href="{% url 'staff_detail' item.member.pk %}?origen=asistencia&amp;fecha={{ selected_date|date:'Y-m-d' }}">Ver historial de asistencia</a>
                             </div>
                         </div>
                     </article>
@@ -133,12 +130,7 @@
             </div>
         </section>
     {% empty %}
-        {% if general_view %}
-            {% url 'staff_create' as staff_create_url %}
-            {% include "flota/_empty.html" with title="No hay personal activo" text="Cargá a cada persona con su ID del fichador (o importá la lista desde Personal) para ver su asistencia por grupo." action_url=staff_create_url action_label="Nuevo personal" action_primary=True %}
-        {% else %}
-            {% include "flota/_empty.html" with title="Nadie fichó ese día" text="Elegí otro día o importá el archivo del fichador que incluya esa fecha." action_url=upload_url action_label="Importar fichadas" %}
-        {% endif %}
+        {% include "flota/_empty.html" with title="Nadie fichó ese día" text="Elegí otro día o importá el archivo del fichador que incluya esa fecha." action_url=upload_url action_label="Importar fichadas" %}
     {% endfor %}
 </section>
 {% endblock %}

@@ -21,16 +21,19 @@ class AttendancePresentationTests(AdminClientMixin, TestCase):
         self.assertContains(response, 'sin fichada · pendientes de verificar')
         self.assertEqual(list(AttendanceDay.objects.values()), before)
 
-    def test_general_view_keeps_latest_rows_but_cards_refer_only_to_today(self):
+    def test_default_view_does_not_carry_yesterdays_rows_forward(self):
         member = StaffMember.objects.create(dni='891', full_name='Ficha anterior')
         yesterday = timezone.localdate()-timedelta(days=1)
         day = AttendanceDay.objects.create(staff_member=member, dni=member.dni, work_date=yesterday,
             entry_at=timezone.make_aware(datetime.combine(yesterday,time(7,30))), status=AttendanceDay.MISSING_EXIT)
         response = self.client.get('/asistencia/')
-        self.assertTrue(response.context['general_view'])
+        self.assertEqual(response.context['selected_date'], timezone.localdate())
         self.assertEqual(response.context['daily_summary']['present'], 0)
         self.assertEqual(response.context['daily_summary']['absent'], 1)
-        self.assertEqual(response.context['attendance_groups'][0]['members'][0]['day'].pk, day.pk)
+        self.assertEqual(response.context['attendance_groups'], [])
+        self.assertContains(response, 'Nadie fichó ese día')
+        self.assertNotContains(response, 'Ver resumen general')
+        self.assertNotContains(response, 'Última asistencia de cada persona')
         self.assertContains(response, '?fecha='+yesterday.isoformat())
         self.assertContains(response, '>Hoy</a>')
         page = self.client.get('/asistencia/importar/')
@@ -38,3 +41,34 @@ class AttendancePresentationTests(AdminClientMixin, TestCase):
             from django.urls import reverse
             page = self.client.get(reverse('attendance_upload'))
         self.assertContains(page, 'data-processing-label="Procesando archivo…"')
+
+    def test_default_and_explicit_dates_only_include_real_entry_or_exit(self):
+        today = timezone.localdate()
+        yesterday = today - timedelta(days=1)
+        members = [StaffMember.objects.create(dni=str(901+i), full_name='Filtro diario '+str(i)) for i in range(4)]
+        for member, entry, exit in ((members[0], time(7, 30), None),
+                                    (members[1], None, time(16)), (members[2], None, None)):
+            AttendanceDay.objects.create(staff_member=member, dni=member.dni, work_date=today,
+                entry_at=timezone.make_aware(datetime.combine(today, entry)) if entry else None,
+                exit_at=timezone.make_aware(datetime.combine(today, exit)) if exit else None,
+                status=AttendanceDay.REVIEW)
+        previous = AttendanceDay.objects.create(staff_member=members[3], dni=members[3].dni,
+            work_date=yesterday, entry_at=timezone.make_aware(datetime.combine(yesterday, time(7, 30))),
+            status=AttendanceDay.MISSING_EXIT)
+        AttendanceDay.objects.create(dni='999', work_date=today,
+            entry_at=timezone.now(), status=AttendanceDay.UNKNOWN_PERSON)
+        before = list(AttendanceDay.objects.values())
+        for params in ({}, {'fecha': ''}, {'fecha': today.isoformat()}):
+            with self.subTest(params=params):
+                response = self.client.get('/asistencia/', params)
+                rows = [item for group in response.context['attendance_groups'] for item in group['members']]
+                self.assertEqual([row['member'].pk for row in rows], [members[0].pk, members[1].pk])
+                self.assertEqual(response.context['displayed_people_count'], 2)
+                self.assertContains(response, 'value="'+today.isoformat()+'"')
+        response = self.client.get('/asistencia/', {'fecha': yesterday.isoformat()})
+        self.assertEqual(response.context['attendance_groups'][0]['members'][0]['day'].pk, previous.pk)
+        self.assertEqual(response.context['displayed_people_count'], 1)
+        self.assertEqual(list(AttendanceDay.objects.values()), before)
+
+    def test_invalid_date_redirects_instead_of_showing_history(self):
+        self.assertRedirects(self.client.get('/asistencia/', {'fecha': 'fecha-invalida'}), '/asistencia/')
