@@ -14,7 +14,7 @@ from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequ
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Max, OuterRef, Q, Subquery, Sum
+from django.db.models import Count, Max, Q, Sum
 from django.db.models.deletion import ProtectedError
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
@@ -790,31 +790,13 @@ def attendance_dashboard(request):
         messages.warning(request, "La fecha seleccionada no es válida. Elegí una fecha del calendario.")
         return redirect("attendance_dashboard")
 
-    general_view = not raw_date
-    if general_view:
-        # Sólo el último día de cada persona, sin recorrer todo el historial.
-        latest_day = (
-            AttendanceDay.objects.filter(staff_member=OuterRef("pk"))
-            .order_by("-work_date", "-updated_at")
-            .values("pk")[:1]
-        )
-        members = list(
-            StaffMember.objects.filter(active=True)
-            .select_related("group")
-            .annotate(latest_day_id=Subquery(latest_day))
-            .order_by("group__name", "full_name")
-        )
-        latest_days = AttendanceDay.objects.in_bulk(
-            [member.latest_day_id for member in members if member.latest_day_id]
-        )
-        roster_rows = [(member, latest_days.get(member.latest_day_id)) for member in members]
-    else:
-        selected_days = (
-            AttendanceDay.objects.filter(work_date=selected_date, staff_member__isnull=False)
-            .select_related("staff_member", "staff_member__group")
-            .order_by("staff_member__group__name", "staff_member__full_name")
-        )
-        roster_rows = [(day.staff_member, day) for day in selected_days]
+    selected_days = (
+        AttendanceDay.objects.filter(work_date=selected_date, staff_member__isnull=False)
+        .filter(Q(entry_at__isnull=False) | Q(exit_at__isnull=False))
+        .select_related("staff_member", "staff_member__group")
+        .order_by("staff_member__group__name", "staff_member__full_name")
+    )
+    roster_rows = [(day.staff_member, day) for day in selected_days]
 
     attendance_groups = []
     group_lookup = {}
@@ -839,8 +821,7 @@ def attendance_dashboard(request):
     # Resumen informativo: no genera ausencias ni modifica fichadas.
     active_members = list(StaffMember.objects.filter(active=True).select_related('group'))
     active_ids = {member.pk for member in active_members}
-    daily_days = ([day for member, day in roster_rows if member.pk in active_ids] if not general_view else
-                  AttendanceDay.objects.filter(work_date=selected_date, staff_member_id__in=active_ids))
+    daily_days = [day for member, day in roster_rows if member.pk in active_ids]
     present_ids = set()
     late_ids = set()
     active_lookup = {member.pk: member for member in active_members}
@@ -873,7 +854,6 @@ def attendance_dashboard(request):
             "today": today,
             "yesterday": today - timedelta(days=1),
             "displayed_people_count": len(roster_rows),
-            "general_view": general_view,
             "selected_date": selected_date,
             "unknown_dnis": unknown_dnis,
         },

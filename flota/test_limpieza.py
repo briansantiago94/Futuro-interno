@@ -165,22 +165,23 @@ class QueryCountTests(AdminClientMixin, TestCase):
 
 
 class AttendanceDashboardTests(AdminClientMixin, TestCase):
-    def test_general_view_shows_the_latest_day_of_each_person(self):
+    def test_default_view_only_shows_today_punches_without_loading_history(self):
         group = StaffGroup.objects.create(name="Obrador")
         first = StaffMember.objects.create(dni="501", full_name="Ana Limpieza", group=group)
         second = StaffMember.objects.create(dni="502", full_name="Beto Limpieza", group=group)
         StaffMember.objects.create(dni="503", full_name="Caro Sin Fichadas", group=group)
         today = timezone.localdate()
         for offset in range(5):
-            AttendanceDay.objects.create(staff_member=first, dni="501", work_date=today - timedelta(days=offset), status=AttendanceDay.COMPLETE)
+            AttendanceDay.objects.create(staff_member=first, dni="501", work_date=today - timedelta(days=offset),
+                entry_at=timezone.now() - timedelta(days=offset), status=AttendanceDay.MISSING_EXIT)
         AttendanceDay.objects.create(staff_member=second, dni="502", work_date=date(2026, 1, 5), status=AttendanceDay.MISSING_EXIT)
 
         with CaptureQueriesContext(connection) as context:
             response = self.client.get("/asistencia/")
         rows = {item["member"].dni: item["day"] for group_data in response.context["attendance_groups"] for item in group_data["members"]}
         self.assertEqual(rows["501"].work_date, today)
-        self.assertEqual(rows["502"].work_date, date(2026, 1, 5))
-        self.assertIsNone(rows["503"])
+        self.assertEqual(set(rows), {"501"})
+        self.assertEqual(response.context['selected_date'], today)
 
         AttendanceDay.objects.bulk_create([
             AttendanceDay(staff_member=second, dni="502", work_date=date(2025, 1, 1) + timedelta(days=offset), status=AttendanceDay.COMPLETE)
