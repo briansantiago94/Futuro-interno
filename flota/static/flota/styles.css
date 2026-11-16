@@ -1674,25 +1674,25 @@ html[data-theme="dark"] .login-brand-panel { background:#1e293b; }
         padding-inline:8px; overflow-x:hidden !important; overflow-y:auto !important;
         transition:width .18s cubic-bezier(.16,1,.3,1), box-shadow .18s ease !important;
     }
-    nav.nav#main-nav:not(:hover):not(:focus-within) :is(span, .module-description, .module-links) { display:none !important; }
-    nav.nav#main-nav:not(:hover):not(:focus-within) :is(.nav-link, .module-heading) {
+    .app-header:not(:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible)) nav.nav#main-nav :is(span, .module-description, .module-links) { display:none !important; }
+    .app-header:not(:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible)) nav.nav#main-nav :is(.nav-link, .module-heading) {
         justify-content:center !important; padding:12px 0 !important;
     }
-    nav.nav#main-nav:is(:hover, :focus-within) {
+    .app-header:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible) nav.nav#main-nav {
         width:260px !important; box-shadow:12px 0 32px rgba(2,6,23,.45) !important;
     }
-    nav.nav#main-nav:is(:hover, :focus-within) :is(span, .module-description),
-    nav.nav#main-nav:is(:hover, :focus-within) .sidebar-module[open] > .module-links { display:block !important; }
-    nav.nav#main-nav:is(:hover, :focus-within) :is(.nav-link, .module-heading) {
+    .app-header:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible) nav.nav#main-nav :is(span, .module-description),
+    .app-header:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible) nav.nav#main-nav .sidebar-module[open] > .module-links { display:block !important; }
+    .app-header:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible) nav.nav#main-nav :is(.nav-link, .module-heading) {
         justify-content:flex-start !important; padding:10px 14px !important;
     }
-    nav.nav#main-nav:is(:hover, :focus-within) :is(.module-heading > span, .nav-home > span) {
+    .app-header:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible) nav.nav#main-nav :is(.module-heading > span, .nav-home > span) {
         flex:1; min-width:0; width:auto; white-space:normal;
     }
     .app-header .brand { z-index:1051; padding-inline:17px; }
-    .app-header .nav:not(:hover):not(:focus-within) .module-links { display:none; }
-    .app-header .nav:not(:hover):not(:focus-within) :is(.module-heading > span, .nav-home > span) { visibility:hidden; }
-    .app-header .nav:is(:hover, :focus-within) :is(.module-heading > span, .nav-home > span) { visibility:visible; opacity:1; }
+    .app-header:not(:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible)) .nav .module-links { display:none; }
+    .app-header:not(:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible)) .nav :is(.module-heading > span, .nav-home > span) { visibility:hidden; }
+    .app-header:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible) .nav :is(.module-heading > span, .nav-home > span) { visibility:visible; opacity:1; }
 }
 @media screen and (max-width:768px) {
     html, body { max-width:100vw; overflow-x:hidden; }
@@ -1709,7 +1709,7 @@ html[data-theme="dark"] .button.primary { background:#86efac; border-color:#86ef
 html[data-theme="dark"] .button.primary:hover { background:#4ade80; border-color:#4ade80; }
 @media screen and (min-width:981px) {
  :root { --rail-w:64px; }
- .app-header .nav:not(:hover):not(:focus-within) .module-heading::after { display:none; }
+ .app-header:not(:has(.nav:hover, .nav:focus-within, .brand:hover, .brand:focus-visible)) .nav .module-heading::after { display:none; }
 }
 @media screen and (min-width:981px) and (prefers-reduced-motion:reduce) {
  nav.nav#main-nav { transition:none !important; }
