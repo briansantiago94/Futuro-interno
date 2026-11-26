@@ -45,7 +45,7 @@ function New-Object {param($ComObject) $shell=[pscustomobject]@{};$shell|Add-Mem
 function Read-Host {param($Prompt) ''}
 '''
             script=root/'test.ps1'
-            script.write_text('Import-Module Microsoft.PowerShell.Utility\n'+mocks+source+r'''
+            script.write_text('Import-Module Microsoft.PowerShell.Utility\nGet-Command Get-FileHash -ErrorAction Stop | Out-Null\n'+mocks+source+r'''
 $cfg=Get-Content -LiteralPath (Join-Path $env:ProgramData 'FuturoArchivo\config.json') -Raw | ConvertFrom-Json
 if ($cfg.reader_sid -ne 'S-1-5-21-1-2-3-1001') {throw 'Wrong reader SID'}
 if ($script:actions.Count -ne 3) {throw 'Missing startup tasks'}

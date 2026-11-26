@@ -115,6 +115,10 @@ pub fn tick(app:&mut crate::app::App,ctx:&egui::Context) {
 #[cfg(all(test,windows))]
 mod tests {
     use super::*;
+    #[test] fn receiver_content_contract_matches_collector(){
+        assert_eq!(serde_json::to_value(crate::model::Content::Revoked).unwrap(),json!({"kind":"revoked"}));
+        assert_eq!(serde_json::to_value(crate::model::Content::Text{text:"fixture".into(),preview:None}).unwrap(),json!({"kind":"text","text":"fixture","preview":null}));
+    }
     #[test] fn encrypted_queue_is_durable_and_authenticated(){
         let temp=tempfile::tempdir().unwrap();let event=json!({"v":1,"kind":"message","account":"fixture","id":"1","message":{"body":"secreto-fixture"}});
         spool_at(temp.path(),&event).unwrap();spool_at(temp.path(),&event).unwrap();

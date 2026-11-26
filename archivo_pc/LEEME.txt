@@ -23,3 +23,20 @@ mensajes eliminados y adjuntos recibidos completos. No se envían mensajes desde
 Sin limpieza automática: revisar el espacio libre y los avisos de captura.
 No borrar ProgramData\FuturoArchivo ni los pendientes de cada perfil.
 No modifica Vercel, las fichadas ni las exclusiones de Microsoft Defender.
+
+PRUEBA EN LA PC DESTINO
+1. Instalar sin desinstalar el programa anterior. Entrar a Garita y a Santiago.
+2. Comprobar que ZapFast siga vinculado y que el recolector figure activo.
+3. Con un contacto de prueba, recibir texto y archivo; esperar a verlos en el visor.
+4. Borrar en WhatsApp desde ambos lados y verificar que la copia siga disponible.
+5. Cerrar la ventana de ZapFast, recibir otro mensaje y comprobar la copia.
+6. Reiniciar Windows e iniciar sesión; comprobar arranque y captura sin abrir ZapFast.
+7. Desde Garita, el visor debe rechazar el acceso; desde Santiago debe permitirlo.
+
+PAUSAR / VOLVER AL ZAPFAST ANTERIOR
+En Programador de tareas, deshabilitar y detener las tres tareas «Futuro Archivo».
+Cerrar la edición de ZapFast desde su menú Salir y abrir el acceso directo anterior.
+No borrar el archivo privado ni los pendientes. No restaura ni reemplaza las fichadas.
+Guardar una copia del directorio privado con el recolector detenido antes de cambiar
+la PC o reinstalar Windows: DPAPI depende de esta instalación de Windows y requiere
+un procedimiento de migración; copiar la base a otra PC no permite descifrarla.
