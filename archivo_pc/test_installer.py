@@ -45,7 +45,7 @@ function New-Object {param($ComObject) $shell=[pscustomobject]@{};$shell|Add-Mem
 function Read-Host {param($Prompt) ''}
 '''
             script=root/'test.ps1'
-            script.write_text('Import-Module Microsoft.PowerShell.Utility\nGet-Command Get-FileHash -ErrorAction Stop | Out-Null\n'+mocks+source+r'''
+            script.write_text('Import-Module (Join-Path $PSHOME "Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1")\nGet-Command Get-FileHash -ErrorAction Stop | Out-Null\n'+mocks+source+r'''
 $cfg=Get-Content -LiteralPath (Join-Path $env:ProgramData 'FuturoArchivo\config.json') -Raw | ConvertFrom-Json
 if ($cfg.reader_sid -ne 'S-1-5-21-1-2-3-1001') {throw 'Wrong reader SID'}
 if ($script:actions.Count -ne 3) {throw 'Missing startup tasks'}
@@ -57,8 +57,9 @@ if ($privateAcl.Count -ne 1 -or $privateAcl[0].Contains('1002')) {throw 'Garita 
 Write-Output 'FIXTURE_INSTALL_OK'
 ''',encoding='utf-8-sig')
             shell=os.path.join(os.environ.get('SystemRoot',r'C:\Windows'),r'System32\WindowsPowerShell\v1.0\powershell.exe')
+            environment=os.environ.copy();environment.pop('PSModulePath',None)
             for _ in range(2):
-                result=subprocess.run([shell,'-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',str(script)],capture_output=True,text=True,errors='replace',timeout=30)
+                result=subprocess.run([shell,'-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',str(script)],env=environment,capture_output=True,text=True,errors='replace',timeout=30)
                 self.assertEqual(result.returncode,0,result.stdout+result.stderr)
                 self.assertIn('FIXTURE_INSTALL_OK',result.stdout)
                 self.assertEqual((private/'archivo.sqlite3').read_bytes(),b'KEEP_FIXTURE_ARCHIVE')
