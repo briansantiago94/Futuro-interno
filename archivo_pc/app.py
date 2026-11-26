@@ -160,10 +160,18 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--collector', action='store_true'); parser.add_argument('--watchdog', action='store_true')
     args = parser.parse_args()
-    if args.collector:
-        from collector import run; run(); return
-    if args.watchdog:
-        from watchdog import run; run(); return
+    if args.collector or args.watchdog:
+        try:
+            if args.collector:
+                from collector import run
+            else:
+                from watchdog import run
+            run()
+        except Exception:
+            # A SYSTEM task cannot dismiss PyInstaller's GUI error dialog.
+            # Exit so Task Scheduler can restart it instead of leaving it stuck.
+            raise SystemExit(1) from None
+        return
     window = tk.Tk(); window.withdraw()
     try:
         config = load_config(); require_reader(config)

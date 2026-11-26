@@ -39,6 +39,6 @@ PAUSAR / VOLVER AL ZAPFAST ANTERIOR
 En Programador de tareas, deshabilitar y detener las tres tareas «Futuro Archivo».
 Cerrar la edición de ZapFast desde su menú Salir y abrir el acceso directo anterior.
 No borrar el archivo privado ni los pendientes. No restaura ni reemplaza las fichadas.
-Guardar una copia del directorio privado con el recolector detenido antes de cambiar
+Guardar una copia del directorio privado con el recolector y el visor cerrados antes de cambiar
 la PC o reinstalar Windows: DPAPI depende de esta instalación de Windows y requiere
 un procedimiento de migración; copiar la base a otra PC no permite descifrarla.
