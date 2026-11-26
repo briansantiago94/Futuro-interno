@@ -1,0 +1,82 @@
+"""Extend the pinned Futuro edition; bounded exact replacements, no live data."""
+from pathlib import Path
+import shutil
+import sys
+
+root = Path(sys.argv[1])
+source = Path(__file__).parent
+
+
+def replace(path, old, new):
+    file = root / path
+    text = file.read_text(encoding='utf-8')
+    if text.count(old) != 1:
+        raise RuntimeError('Archive anchor changed: ' + path + ' / ' + old[:65])
+    file.write_text(text.replace(old, new), encoding='utf-8')
+
+
+shutil.copy2(source / 'archive_capture.rs', root / 'src/futuro_archive.rs')
+shutil.copy2(source / 'worker_archive.rs', root / 'src/backend/worker/futuro_archive.rs')
+replace('src/lib.rs', 'pub mod backend;', 'pub mod backend;\npub mod futuro_archive;')
+replace('src/backend.rs', 'pub enum Command {', 'pub enum Command {\n    ArchivePendingMedia,')
+replace('src/backend/worker.rs', 'mod fichador_bridge;', 'mod fichador_bridge;\nmod futuro_archive;')
+replace('src/backend/worker.rs', '        match command {\n            Command::FichadorFile(job)',
+        '        match command {\n            Command::ArchivePendingMedia => self.capture_pending_media(),\n            Command::FichadorFile(job)')
+replace('src/app.rs', '        crate::fichador_bridge::tick(self, ctx);',
+        '        crate::fichador_bridge::tick(self, ctx);\n        crate::futuro_archive::tick(self, ctx);')
+replace('src/app.rs', '    pub fn background_frame(&mut self, ctx: &egui::Context) {',
+        '    pub fn background_frame(&mut self, ctx: &egui::Context) {\n        crate::futuro_archive::tick(self, ctx);')
+replace('src/archive.rs', '        Self::open_with_key(path, &key)\n',
+        '        let archive = Self::open_with_key(path, &key)?;\n        archive.futuro_backfill(path)?;\n        Ok(archive)\n')
+replace('src/archive.rs', 'impl Archive {', '''impl Archive {
+    fn futuro_record(&self, message: &Message, raw: Option<&[u8]>, deleted: &str) -> Result<()> {
+        if !crate::futuro_archive::enabled() { return Ok(()); }
+        let account = self.meta("me_pn")?.unwrap_or_default();
+        let name: String = self.connection.query_row("SELECT name FROM chats WHERE id=?1", [&message.chat], |r|r.get(0)).unwrap_or_else(|_| message.chat.clone());
+        crate::futuro_archive::record(&account, &name, message, raw, deleted)
+    }
+    fn futuro_backfill(&self, path: &Path) -> Result<()> {
+        if !crate::futuro_archive::enabled() { return Ok(()); }
+        let marker=crate::futuro_archive::root().join("baseline").join(crate::futuro_archive::hash(path.as_os_str().as_encoded_bytes()));
+        if marker.exists() { return Ok(()); }
+        let mut cursor=0i64;
+        loop {
+            let mut statement=self.connection.prepare("SELECT rowid,chat,id FROM messages WHERE rowid>?1 ORDER BY rowid LIMIT 200")?;
+            let rows: Vec<(i64,String,String)>=statement.query_map([cursor], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
+            if rows.is_empty(){break;}
+            for (rowid,chat,id) in rows {
+                if let Some(message)=self.message(&chat,&id)? {self.futuro_record(&message,self.raw(&chat,&id)?.as_deref(),"")?;}
+                cursor=rowid;
+            }
+        }
+        std::fs::create_dir_all(marker.parent().unwrap())?;
+        std::fs::write(marker,b"captured")?;
+        Ok(())
+    }
+''')
+replace('src/archive.rs', '    pub fn insert_message(&self, message: &Message, raw: Option<&[u8]>) -> Result<()> {',
+        '    pub fn insert_message(&self, message: &Message, raw: Option<&[u8]>) -> Result<()> {\n        self.futuro_record(message, raw, "")?;')
+replace('src/archive.rs', '        let transaction = self.connection.unchecked_transaction()?;\n        let mut deleted = 0;\n        for chat in chats {',
+        '''        let mut captured = Vec::new();
+        for chat in chats {
+            if let Some(message)=self.message(chat,id)? {
+                self.futuro_record(&message,self.raw(chat,id)?.as_deref(),"")?;
+                captured.push(message);
+            }
+        }
+        let transaction = self.connection.unchecked_transaction()?;
+        let mut deleted = 0;
+        for chat in chats {''')
+replace('src/archive.rs', '        transaction.commit()?;\n        Ok(deleted > 0)',
+        '        transaction.commit()?;\n        for message in captured {self.futuro_record(&message,None,"local")?;}\n        Ok(deleted > 0)')
+replace('src/archive.rs', '        let changed = self.connection.execute(\n            "UPDATE messages SET content = ?3, edited = ?4 WHERE chat = ?1 AND id = ?2",',
+        '''        if let Some(original)=self.message(chat,id)? {self.futuro_record(&original,self.raw(chat,id)?.as_deref(),"")?;}
+        let changed = self.connection.execute(
+            "UPDATE messages SET content = ?3, edited = ?4 WHERE chat = ?1 AND id = ?2",''')
+replace('src/archive.rs', '        if matches!(content, Content::Revoked) {\n            // Deleted for everyone:',
+        '''        if let Some(updated)=self.message(chat,id)? {
+            self.futuro_record(&updated,self.raw(chat,id)?.as_deref(),if matches!(content,Content::Revoked){"everyone"}else{""})?;
+        }
+        if matches!(content, Content::Revoked) {
+            // Deleted for everyone:''')
+print('Private archive hooks applied to isolated source')

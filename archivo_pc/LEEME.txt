@@ -1,0 +1,25 @@
+ARCHIVO LOCAL - SANTIAGO
+
+Prueba aislada. No instalar en la PC de desarrollo.
+Extraer TODO el ZIP y ejecutar Instalar.cmd desde Santiago como administrador.
+Requiere cuentas locales Santiago y Garita con sus perfiles Windows existentes.
+No solicita contraseñas de Windows ni copia las sesiones de WhatsApp entre usuarios.
+
+Conserva el historial disponible y los nuevos mensajes que ZapFast reciba.
+También conserva borrados recibidos para todos y borrados desde el propio teléfono.
+Los adjuntos se descargan mediante la sesión ya vinculada; las claves originales
+se conservan para reintentar. Si WhatsApp no entregó el contenido o el servidor
+ya no permite descargarlo, no se puede prometer recuperarlo.
+No puede rescatar mensajes eliminados antes de esta captura y no presentes en ZapFast.
+
+ZapFast inicia oculto al entrar a Windows, sigue funcionando con su ventana cerrada
+y un supervisor lo vuelve a abrir si se detiene. No cerrar la sesión Windows.
+No recibe nada con la PC apagada, sin conexión o con WhatsApp desvinculado.
+Los permisos se aplican al SID de Santiago; Garita no puede abrir el archivo.
+El sistema no puede impedir que otro administrador de la PC cambie los permisos.
+
+Desde Inicio > Archivo local - Santiago se consultan conversaciones, búsquedas,
+mensajes eliminados y adjuntos recibidos completos. No se envían mensajes desde el visor.
+Sin limpieza automática: revisar el espacio libre y los avisos de captura.
+No borrar ProgramData\FuturoArchivo ni los pendientes de cada perfil.
+No modifica Vercel, las fichadas ni las exclusiones de Microsoft Defender.

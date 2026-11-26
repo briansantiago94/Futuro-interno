@@ -1,0 +1,48 @@
+name: Archivo local Santiago Windows
+on:
+  pull_request:
+    paths: ['archivo_pc/**', 'integrations/zapfast/**', '.github/workflows/archivo-local.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: crmne/zapfast
+          ref: 4497f08cee368235dedb4848990916bb40bfc88e
+          path: zapfast-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s archivo_pc -p 'test_*.py' -v
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: zapfast-source
+          cache-on-failure: true
+      - name: Apply isolated archive edition
+        run: |
+          python integrations/zapfast/apply_bridge.py zapfast-source
+          python integrations/zapfast/apply_archive.py zapfast-source
+      - name: Build native receiver
+        working-directory: zapfast-source
+        run: cargo build --locked --release --bin zapfast
+      - name: Verify Windows encrypted queue
+        working-directory: zapfast-source
+        run: cargo test --locked --release --lib futuro_archive -- --nocapture
+      - name: Build independent onedir application
+        run: |
+          python -m pip install pyinstaller==6.22.0
+          python -m PyInstaller --onedir --noupx --noconsole --name FuturoArchivo --distpath archivo-dist --workpath archivo-build --specpath archivo-build archivo_pc/app.py
+          python archivo_pc/package.py zapfast-source archivo-dist/FuturoArchivo archivo-entrega
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Archivo-local-Santiago-Prueba
+          path: |
+            archivo-entrega/Archivo-local-Santiago-Prueba.zip
+            archivo-entrega/Archivo-local-Santiago-Prueba.zip.sha256
