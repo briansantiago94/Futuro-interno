@@ -17,6 +17,8 @@ def replace(path, old, new):
 
 shutil.copy2(source / 'archive_capture.rs', root / 'src/futuro_archive.rs')
 shutil.copy2(source / 'worker_archive.rs', root / 'src/backend/worker/futuro_archive.rs')
+(root / 'src/bin').mkdir(exist_ok=True)
+shutil.copy2(source / 'archive_selftest.rs', root / 'src/bin/futuro-archive-selftest.rs')
 replace('src/lib.rs', 'pub mod backend;', 'pub mod backend;\npub mod futuro_archive;')
 # The modern instance slot is private to each Windows profile. The old fixed
 # port is shared machine-wide and can mistake the OTHER Windows user for us.
