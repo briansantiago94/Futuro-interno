@@ -12,7 +12,9 @@ def crypt(data, decrypt=False):
     if os.name != 'nt':
         raise OSError('Windows requerido; no hay almacenamiento sin cifrar')
     raw = ctypes.create_string_buffer(data)
-    source = Blob(len(data), ctypes.cast(raw, ctypes.POINTER(ctypes.c_ubyte)))
+    # Keep raw alive in this frame; casting its address avoids a ctypes
+    # _objects cycle that retained large buffers until cyclic collection.
+    source = Blob(len(data), ctypes.cast(ctypes.addressof(raw), ctypes.POINTER(ctypes.c_ubyte)))
     target = Blob()
     function = ctypes.windll.crypt32.CryptUnprotectData if decrypt else ctypes.windll.crypt32.CryptProtectData
     # LOCAL_MACHINE + UI_FORBIDDEN; access to the vault is separately enforced by NTFS.
