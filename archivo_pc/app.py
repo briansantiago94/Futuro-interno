@@ -36,6 +36,8 @@ class Viewer:
         style.configure('TFrame', background='#0f172a')
         style.configure('TLabel', background='#0f172a', foreground='#e2e8f0', font=('Segoe UI', 10))
         style.configure('TButton', padding=8, font=('Segoe UI', 10))
+        style.configure('TCheckbutton', background='#0f172a', foreground='#e2e8f0')
+        style.configure('TEntry', fieldbackground='#1e293b', foreground='#f1f5f9', insertcolor='#f1f5f9')
         style.configure('Treeview', background='#1e293b', fieldbackground='#1e293b', foreground='#e2e8f0', rowheight=40, font=('Segoe UI', 10))
         style.map('Treeview', background=[('selected', '#1d4f48')])
         menu = tk.Menu(window)
@@ -52,21 +54,21 @@ class Viewer:
         entry.bind('<Return>', lambda e: self.refresh())
         ttk.Button(header, text='Buscar', command=self.refresh).pack(side='left', padx=8)
         ttk.Checkbutton(header, text='Solo eliminados', variable=self.deleted, command=self.refresh).pack(side='left')
+        self.footer = ttk.Label(window, text='Cargando archivo…', padding=(18, 5)); self.footer.pack(side='bottom', fill='x')
         split = ttk.Panedwindow(window, orient='horizontal'); split.pack(fill='both', expand=True, padx=18, pady=(0, 12))
         left = ttk.Frame(split); right = ttk.Frame(split); split.add(left, weight=1); split.add(right, weight=3)
         self.chats = ttk.Treeview(left, show='tree', selectmode='browse'); self.chats.pack(fill='both', expand=True)
         self.chats.bind('<<TreeviewSelect>>', self.choose_chat)
         self.title = ttk.Label(right, text='Elegí una conversación', font=('Segoe UI', 15, 'bold'))
         self.title.pack(anchor='w', padx=14, pady=8)
-        self.messages = ttk.Treeview(right, columns=('date', 'body', 'state'), show='headings', selectmode='browse')
+        self.messages = ttk.Treeview(right, columns=('date', 'body', 'state'), show='headings', selectmode='browse', height=7)
         for key, label, width in (('date', 'Fecha', 140), ('body', 'Mensaje', 400), ('state', 'Archivo', 120)):
             self.messages.heading(key, text=label); self.messages.column(key, width=width, minwidth=80)
         self.messages.pack(fill='both', expand=True, padx=14)
         self.messages.bind('<<TreeviewSelect>>', self.choose_message)
-        self.details = tk.Text(right, height=8, wrap='word', bg='#172338', fg='#e2e8f0', relief='flat', font=('Segoe UI', 11))
+        self.details = tk.Text(right, height=5, wrap='word', bg='#172338', fg='#e2e8f0', relief='flat', font=('Segoe UI', 11))
         self.details.pack(fill='x', padx=14, pady=10); self.details.configure(state='disabled')
         self.files = ttk.Frame(right); self.files.pack(fill='x', padx=14, pady=(0, 10))
-        self.footer = ttk.Label(window, text='Cargando archivo…', padding=(18, 5)); self.footer.pack(anchor='w')
         self.refresh()
         window.after(5000, self.periodic)
 
@@ -84,9 +86,12 @@ class Viewer:
         self.footer.config(text=f'{len(self.conversations)} conversaciones · {len(self.rows)} mensajes · Sin borrado automático')
         if self.selected in self.conversations:
             self.render_messages()
-        elif not self.rows:
-            self.title.config(text='Todavía no hay mensajes archivados' if not self.search.get() else 'Sin resultados')
+        else:
+            self.selected = None
+            self.title.config(text='Elegí una conversación' if self.rows else 'Sin resultados' if self.search.get() or self.deleted.get() else 'Todavía no hay mensajes archivados')
             self.messages.delete(*self.messages.get_children())
+            self.details.config(state='normal'); self.details.delete('1.0', 'end'); self.details.config(state='disabled')
+            for child in self.files.winfo_children(): child.destroy()
 
     def choose_chat(self, event=None):
         selection = self.chats.selection()
@@ -142,7 +147,10 @@ class Viewer:
         messagebox.showinfo('Estado de captura', text + '\nLa PC debe estar encendida y ZapFast vinculado y conectado.\nNo se recupera contenido que nunca llegó a ZapFast.')
 
     def periodic(self):
-        try: self.refresh()
+        try:
+            revision = self.vault.db.execute('SELECT count(*) FROM receipts').fetchone()[0]
+            if revision != getattr(self, '_revision', None):
+                self._revision = revision; self.refresh()
         except Exception: self.footer.config(text='No se pudo actualizar. El archivo existente se conserva.')
         self.window.after(5000, self.periodic)
 

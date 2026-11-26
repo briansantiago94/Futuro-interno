@@ -51,6 +51,7 @@ fn spool_at(base:&Path,event:&Value)->Result<()> {
     let file=base.join("pendientes").join(format!("{}.fva",hash(&plain)));
     if !file.exists() {atomic(&file,&crypt(&plain,false)?)?;}
     Ok(())
+}
 pub fn spool(event:&Value)->Result<()> {spool_at(&root(),event)}
 
 #[derive(Clone,Debug,Serialize,Deserialize)]
