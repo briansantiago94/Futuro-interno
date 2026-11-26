@@ -86,3 +86,22 @@ class VaultTests(unittest.TestCase):
         self.send();deleted=copy.deepcopy(self.event);deleted['deleted']='local';self.send(deleted)
         self.assertEqual(len(self.vault.rows('privado',True)),1)
         self.assertEqual(self.vault.rows('no existe'),[])
+
+    def test_large_attachment_export_uses_bounded_python_memory(self):
+        import base64
+        import tracemalloc
+        raw=b'xY0P'*(3*1024*1024)
+        digest=hashlib.sha256(raw).hexdigest();self.send()
+        step=512*1024;parts=len(raw)//step
+        for part in range(parts):
+            self.send(dict(v=1,kind='chunk',account='123',id='fixture',digest=digest,
+                part=part,parts=parts,name='large.dat',mime='application/octet-stream',
+                data=base64.b64encode(raw[part*step:(part+1)*step]).decode()))
+        target=self.root/'large.dat'
+        tracemalloc.start()
+        try:
+            self.vault.export(digest,target)
+            peak=tracemalloc.get_traced_memory()[1]
+        finally:tracemalloc.stop()
+        self.assertLess(peak,6*1024*1024)
+        self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(),digest)

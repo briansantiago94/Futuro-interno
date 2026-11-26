@@ -132,8 +132,8 @@ class Vault:
         total = self.db.execute('SELECT parts FROM files WHERE digest=? LIMIT 1', (digest,)).fetchone()
         if not total:
             raise ValueError('Adjunto no encontrado')
-        rows = list(self.db.execute('SELECT part,data FROM chunks WHERE digest=? ORDER BY part', (digest,)))
-        if [r[0] for r in rows] != list(range(total[0])):
+        parts = [r[0] for r in self.db.execute('SELECT part FROM chunks WHERE digest=? ORDER BY part', (digest,))]
+        if parts != list(range(total[0])):
             raise ValueError('El adjunto todavía está pendiente de recepción completa')
         # A sibling temporary file ensures a partial export is never presented as complete.
         import tempfile
@@ -142,7 +142,7 @@ class Vault:
             temp = Path(out.name)
             check = hashlib.sha256()
             try:
-                for _, data in rows:
+                for _, data in self.db.execute('SELECT part,data FROM chunks WHERE digest=? ORDER BY part', (digest,)):
                     raw = crypt(data, decrypt=True); check.update(raw); out.write(raw)
                 out.flush()
                 if check.hexdigest() != digest:
