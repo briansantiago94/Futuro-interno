@@ -18,6 +18,13 @@ def replace(path, old, new):
 shutil.copy2(source / 'archive_capture.rs', root / 'src/futuro_archive.rs')
 shutil.copy2(source / 'worker_archive.rs', root / 'src/backend/worker/futuro_archive.rs')
 replace('src/lib.rs', 'pub mod backend;', 'pub mod backend;\npub mod futuro_archive;')
+# The modern instance slot is private to each Windows profile. The old fixed
+# port is shared machine-wide and can mistake the OTHER Windows user for us.
+# All deployed Futuro editions use the modern slot (ZapFast 0.21.1).
+for signature in ('fn legacy_instance_answers_ping() -> bool {', 'fn legacy_instance_answers(verb: &str) -> bool {'):
+    replace('src/single_instance.rs', signature, signature+'\n    if crate::futuro_archive::enabled() { return false; }')
+replace('src/single_instance.rs', 'fn listen_legacy(commands: Queue, waker: crate::backend::Waker) {',
+        'fn listen_legacy(commands: Queue, waker: crate::backend::Waker) {\n    if crate::futuro_archive::enabled() { return; }')
 replace('src/backend.rs', 'pub enum Command {', 'pub enum Command {\n    ArchivePendingMedia,')
 replace('src/backend/worker.rs', 'mod fichador_bridge;', 'mod fichador_bridge;\nmod futuro_archive;')
 replace('src/backend/worker.rs', '        match command {\n            Command::FichadorFile(job)',

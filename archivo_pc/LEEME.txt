@@ -3,6 +3,8 @@ ARCHIVO LOCAL - SANTIAGO
 Prueba aislada. No instalar en la PC de desarrollo.
 Extraer TODO el ZIP y ejecutar Instalar.cmd desde Santiago como administrador.
 Requiere cuentas locales Santiago y Garita con sus perfiles Windows existentes.
+Compatible con la edición Futuro basada en ZapFast 0.21.1; no ejecutar simultáneamente
+copias de ZapFast 0.15 o anteriores. El canal moderno se mantiene separado por usuario.
 No solicita contraseñas de Windows ni copia las sesiones de WhatsApp entre usuarios.
 
 Conserva el historial disponible y los nuevos mensajes que ZapFast reciba.
