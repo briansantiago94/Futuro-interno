@@ -38,11 +38,15 @@ replace('src/app.rs', '    pub fn background_frame(&mut self, ctx: &egui::Contex
 replace('src/archive.rs', '        Self::open_with_key(path, &key)\n',
         '        let archive = Self::open_with_key(path, &key)?;\n        archive.futuro_backfill(path)?;\n        Ok(archive)\n')
 replace('src/archive.rs', 'impl Archive {', '''impl Archive {
+    fn futuro_error(error: impl std::fmt::Display) -> rusqlite::Error {
+        rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_IOERR),
+            Some(format!("Local archive capture failed: {error}")))
+    }
     fn futuro_record(&self, message: &Message, raw: Option<&[u8]>, deleted: &str) -> Result<()> {
         if !crate::futuro_archive::enabled() { return Ok(()); }
         let account = self.meta("me_pn")?.unwrap_or_default();
         let name: String = self.connection.query_row("SELECT name FROM chats WHERE id=?1", [&message.chat], |r|r.get(0)).unwrap_or_else(|_| message.chat.clone());
-        crate::futuro_archive::record(&account, &name, message, raw, deleted)
+        crate::futuro_archive::record(&account, &name, message, raw, deleted).map_err(Self::futuro_error)
     }
     fn futuro_backfill(&self, path: &Path) -> Result<()> {
         if !crate::futuro_archive::enabled() { return Ok(()); }
@@ -58,8 +62,8 @@ replace('src/archive.rs', 'impl Archive {', '''impl Archive {
                 cursor=rowid;
             }
         }
-        std::fs::create_dir_all(marker.parent().unwrap())?;
-        std::fs::write(marker,b"captured")?;
+        std::fs::create_dir_all(marker.parent().unwrap()).map_err(Self::futuro_error)?;
+        std::fs::write(marker,b"captured").map_err(Self::futuro_error)?;
         Ok(())
     }
 ''')

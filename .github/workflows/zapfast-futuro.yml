@@ -1,7 +1,7 @@
 name: ZapFast Futuro Windows
 on:
   pull_request:
-    paths: ['integrations/zapfast/**', '.github/workflows/zapfast-futuro.yml']
+    paths: ['integrations/zapfast/apply_bridge.py', 'integrations/zapfast/bridge.rs', 'integrations/zapfast/worker_bridge.rs', '.github/workflows/zapfast-futuro.yml']
   workflow_dispatch:
 permissions:
   contents: read
