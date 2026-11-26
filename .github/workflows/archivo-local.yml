@@ -29,6 +29,8 @@ jobs:
         run: |
           python integrations/zapfast/apply_bridge.py zapfast-source
           python integrations/zapfast/apply_archive.py zapfast-source
+      - name: Parse capture modules
+        run: rustfmt --edition 2024 --emit stdout integrations/zapfast/archive_capture.rs integrations/zapfast/worker_archive.rs > $null
       - name: Build native receiver
         working-directory: zapfast-source
         run: cargo build --locked --release --bin zapfast

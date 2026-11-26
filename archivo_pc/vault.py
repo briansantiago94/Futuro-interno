@@ -75,7 +75,7 @@ class Vault:
                     if previous_raw:
                         message['_capture_raw'] = previous_raw
                 content = message.get('content')
-                revoked = content == 'Revoked' or (isinstance(content, dict) and 'Revoked' in content)
+                revoked = content == 'Revoked' or (isinstance(content, dict) and (content.get('kind') == 'revoked' or 'Revoked' in content))
                 reason = event.get('deleted', '')
                 if reason not in ('', 'everyone', 'local'):
                     raise ValueError('Tipo de borrado inválido')

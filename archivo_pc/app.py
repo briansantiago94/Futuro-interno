@@ -37,6 +37,7 @@ class Viewer:
         style.configure('TLabel', background='#0f172a', foreground='#e2e8f0', font=('Segoe UI', 10))
         style.configure('TButton', padding=8, font=('Segoe UI', 10))
         style.configure('TCheckbutton', background='#0f172a', foreground='#e2e8f0')
+        style.map('TCheckbutton', background=[('active', '#1e293b')], foreground=[('active', '#f1f5f9')])
         style.configure('TEntry', fieldbackground='#1e293b', foreground='#f1f5f9', insertcolor='#f1f5f9')
         style.configure('Treeview', background='#1e293b', fieldbackground='#1e293b', foreground='#e2e8f0', rowheight=40, font=('Segoe UI', 10))
         style.map('Treeview', background=[('selected', '#1d4f48')])

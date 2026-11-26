@@ -17,13 +17,13 @@ class VaultTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name); self.vault = Vault(self.root / 'archive.sqlite3'); self.addCleanup(self.vault.close)
         self.event = dict(v=1, kind='message', account='123', id='fixture', deleted='', raw='fixture-raw', chat_name='Conversación de prueba',
-            message=dict(id='fixture', chat='chat@lid', sender='remitente', timestamp=100, content={'Text': {'body':'mensaje de prueba privado'}}, from_me=False))
+            message=dict(id='fixture', chat='chat@lid', sender='remitente', timestamp=100, content={'kind':'text','text':'mensaje de prueba privado','preview':None}, from_me=False))
 
     def send(self, event=None):
         self.vault.ingest(encoded(self.event if event is None else event))
 
     def test_deleted_for_everyone_preserves_original_before_and_after_reordering(self):
-        deleted = copy.deepcopy(self.event); deleted['message']['content']='Revoked'; deleted['deleted']='everyone'
+        deleted = copy.deepcopy(self.event); deleted['message']['content']={'kind':'revoked'}; deleted['deleted']='everyone'
         for order in ((self.event,deleted),(deleted,self.event)):
             self.vault.db.execute('DELETE FROM receipts'); self.vault.db.execute('DELETE FROM messages');self.vault.db.commit()
             for event in order:self.send(event)
