@@ -1,0 +1,44 @@
+ARCHIVO LOCAL - SANTIAGO
+
+Prueba aislada. No instalar en la PC de desarrollo.
+Extraer TODO el ZIP y ejecutar Instalar.cmd desde Santiago como administrador.
+Requiere cuentas locales Santiago y Garita con sus perfiles Windows existentes.
+Compatible con la edición Futuro basada en ZapFast 0.21.1; no ejecutar simultáneamente
+copias de ZapFast 0.15 o anteriores. El canal moderno se mantiene separado por usuario.
+No solicita contraseñas de Windows ni copia las sesiones de WhatsApp entre usuarios.
+
+Conserva el historial disponible y los nuevos mensajes que ZapFast reciba.
+También conserva borrados recibidos para todos y borrados desde el propio teléfono.
+Los adjuntos se descargan mediante la sesión ya vinculada; las claves originales
+se conservan para reintentar. Si WhatsApp no entregó el contenido o el servidor
+ya no permite descargarlo, no se puede prometer recuperarlo.
+No puede rescatar mensajes eliminados antes de esta captura y no presentes en ZapFast.
+
+ZapFast inicia oculto al entrar a Windows, sigue funcionando con su ventana cerrada
+y un supervisor lo vuelve a abrir si se detiene. No cerrar la sesión Windows.
+No recibe nada con la PC apagada, sin conexión o con WhatsApp desvinculado.
+Los permisos se aplican al SID de Santiago; Garita no puede abrir el archivo.
+El sistema no puede impedir que otro administrador de la PC cambie los permisos.
+
+Desde Inicio > Archivo local - Santiago se consultan conversaciones, búsquedas,
+mensajes eliminados y adjuntos recibidos completos. No se envían mensajes desde el visor.
+Sin limpieza automática: revisar el espacio libre y los avisos de captura.
+No borrar ProgramData\FuturoArchivo ni los pendientes de cada perfil.
+No modifica Vercel, las fichadas ni las exclusiones de Microsoft Defender.
+
+PRUEBA EN LA PC DESTINO
+1. Instalar sin desinstalar el programa anterior. Entrar a Garita y a Santiago.
+2. Comprobar que ZapFast siga vinculado y que el recolector figure activo.
+3. Con un contacto de prueba, recibir texto y archivo; esperar a verlos en el visor.
+4. Borrar en WhatsApp desde ambos lados y verificar que la copia siga disponible.
+5. Cerrar la ventana de ZapFast, recibir otro mensaje y comprobar la copia.
+6. Reiniciar Windows e iniciar sesión; comprobar arranque y captura sin abrir ZapFast.
+7. Desde Garita, el visor debe rechazar el acceso; desde Santiago debe permitirlo.
+
+PAUSAR / VOLVER AL ZAPFAST ANTERIOR
+En Programador de tareas, deshabilitar y detener las tres tareas «Futuro Archivo».
+Cerrar la edición de ZapFast desde su menú Salir y abrir el acceso directo anterior.
+No borrar el archivo privado ni los pendientes. No restaura ni reemplaza las fichadas.
+Guardar una copia del directorio privado con el recolector y el visor cerrados antes de cambiar
+la PC o reinstalar Windows: DPAPI depende de esta instalación de Windows y requiere
+un procedimiento de migración; copiar la base a otra PC no permite descifrarla.
