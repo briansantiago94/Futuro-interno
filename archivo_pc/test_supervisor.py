@@ -11,7 +11,7 @@ class StopFixture(Exception):pass
 class SupervisorTests(unittest.TestCase):
     def exercise(self,kind):
         with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory);target=root/'new/zapfast.exe';old=root/'old/zapfast.exe'
+            root=Path(directory).resolve();target=root/'new/zapfast.exe';old=root/'old/zapfast.exe'
             samples={'empty':[[],[]], 'current':[[target]], 'old':[[old],[]], 'busy':[[old],[old]]}
             config={'writer_sids':['fixture-sid'],'zapfast_path':str(target)}
             def sleep(seconds):
