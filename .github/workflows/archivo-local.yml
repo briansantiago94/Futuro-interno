@@ -38,10 +38,12 @@ jobs:
         working-directory: zapfast-source
         run: cargo build --locked --release --bin zapfast
       - name: Verify native producer and Python collector
+        working-directory: zapfast-source
         run: |
-          $events = cargo run --manifest-path zapfast-source/Cargo.toml --locked --release --bin futuro-archive-selftest
+          $fixture = Join-Path $env:RUNNER_TEMP ('archivo-cifrado-'+[guid]::NewGuid().ToString('N'))
+          $events = cargo run --locked --release --bin futuro-archive-selftest -- $fixture
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python archivo_pc/test_receiver.py $events
+          python ../archivo_pc/test_receiver.py $events
       - name: Build independent onedir application
         run: |
           python -m pip install pyinstaller==6.22.0

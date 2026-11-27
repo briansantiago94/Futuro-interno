@@ -28,8 +28,8 @@ def decoded(value):
     return json.loads(crypt(value, decrypt=True))
 
 
-def message_key(account, message):
-    return hashlib.sha256((account + '\0' + message).encode()).hexdigest()
+def message_key(account, chat, message):
+    return hashlib.sha256(json.dumps((account,chat,message),ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
 
 
 class Vault:
@@ -51,10 +51,10 @@ class Vault:
         event = json.loads(plain)
         if not isinstance(event, dict) or event.get('v') != 1:
             raise ValueError('Evento inválido')
-        account, identity = event.get('account'), event.get('id')
-        if not all(isinstance(x, str) and 0 < len(x) <= 200 for x in (account, identity)):
+        account, identity, chat = event.get('account'), event.get('id'), event.get('chat')
+        if not all(isinstance(x, str) and 0 < len(x) <= 200 for x in (account, identity, chat)):
             raise ValueError('Identidad inválida')
-        key = message_key(account, identity)
+        key = message_key(account, chat, identity)
         receipt = hashlib.sha256(plain).hexdigest()
         with self.db:
             if self.db.execute('SELECT 1 FROM receipts WHERE hash=?', (receipt,)).fetchone():
@@ -64,8 +64,8 @@ class Vault:
                 message = event.get('message')
                 if not isinstance(message, dict) or message.get('id') != identity:
                     raise ValueError('Mensaje inválido')
-                chat, stamp = message.get('chat'), message.get('timestamp')
-                if not isinstance(chat, str) or len(chat) > 200 or type(stamp) is not int:
+                stamp = message.get('timestamp')
+                if message.get('chat') != chat or type(stamp) is not int:
                     raise ValueError('Conversación inválida')
                 old = self.db.execute('SELECT content,deleted FROM messages WHERE id=?', (key,)).fetchone()
                 if isinstance(event.get('raw'), str):

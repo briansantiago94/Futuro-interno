@@ -31,6 +31,18 @@ replace('src/backend.rs', 'pub enum Command {', 'pub enum Command {\n    Archive
 replace('src/backend/worker.rs', 'mod fichador_bridge;', 'mod fichador_bridge;\nmod futuro_archive;')
 replace('src/backend/worker.rs', '        match command {\n            Command::FichadorFile(job)',
         '        match command {\n            Command::ArchivePendingMedia => self.capture_pending_media(),\n            Command::FichadorFile(job)')
+replace('src/backend/worker.rs', '''        if self.predates_removal(&message.chat, message.timestamp)
+            || self.message_was_removed(&message.chat, &message.id)
+        {
+            return;
+        }''', '''        if self.predates_removal(&message.chat, message.timestamp)
+            || self.message_was_removed(&message.chat, &message.id)
+        {
+            if let Err(error)=self.archive.futuro_record(&message,raw.as_deref(),"local") {
+                log::warn!("Could not preserve a removed message: {error}");
+            }
+            return;
+        }''')
 replace('src/app.rs', '        crate::fichador_bridge::tick(self, ctx);',
         '        crate::fichador_bridge::tick(self, ctx);\n        crate::futuro_archive::tick(self, ctx);')
 replace('src/app.rs', '    pub fn background_frame(&mut self, ctx: &egui::Context) {',
@@ -42,7 +54,7 @@ replace('src/archive.rs', 'impl Archive {', '''impl Archive {
         rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_IOERR),
             Some(format!("Local archive capture failed: {error}")))
     }
-    fn futuro_record(&self, message: &Message, raw: Option<&[u8]>, deleted: &str) -> Result<()> {
+    pub(crate) fn futuro_record(&self, message: &Message, raw: Option<&[u8]>, deleted: &str) -> Result<()> {
         if !crate::futuro_archive::enabled() { return Ok(()); }
         let account = self.meta("me_pn")?.unwrap_or_default();
         let name: String = self.connection.query_row("SELECT name FROM chats WHERE id=?1", [&message.chat], |r|r.get(0)).unwrap_or_else(|_| message.chat.clone());

@@ -5,7 +5,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Serialize, Deserialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use crate::model::Message;
+use crate::model::{Message,Content};
 
 pub fn enabled() -> bool {
     cfg!(windows) && std::env::var_os("ProgramData").is_some_and(|p|
@@ -46,7 +46,7 @@ fn atomic(path:&Path, bytes:&[u8])->Result<()> {
     file.persist(path).map_err(|e|e.error)?;
     Ok(())
 }
-fn spool_at(base:&Path,event:&Value)->Result<()> {
+pub fn spool_at(base:&Path,event:&Value)->Result<()> {
     let plain=serde_json::to_vec(event)?;
     let file=base.join("pendientes").join(format!("{}.fva",hash(&plain)));
     if !file.exists() {atomic(&file,&crypt(&plain,false)?)?;}
@@ -55,22 +55,22 @@ fn spool_at(base:&Path,event:&Value)->Result<()> {
 pub fn spool(event:&Value)->Result<()> {spool_at(&root(),event)}
 
 #[derive(Clone,Debug,Serialize,Deserialize)]
-pub struct Job { pub account:String,pub id:String,pub chat_name:String,pub raw:String,pub after:i64 }
+pub struct Job { pub account:String,pub chat:String,pub id:String,pub chat_name:String,pub raw:String,pub after:i64 }
 pub fn record(account:&str, name:&str, message:&Message, raw:Option<&[u8]>, deleted:&str)->Result<()> {
     if !enabled(){return Ok(());}
     let account=account.split('@').next().unwrap_or(account).split(':').next().unwrap_or(account);
     let account=if account.is_empty(){"cuenta-local"}else{account};
-    spool(&json!({"v":1,"kind":"message","account":account,"id":message.id,
+    spool(&json!({"v":1,"kind":"message","account":account,"chat":message.chat,"id":message.id,
         "chat_name":name,"message":message,"deleted":deleted,"raw":raw.map(|v|STANDARD.encode(v))}))?;
-    if let Some(raw)=raw.filter(|b|!b.is_empty()) {
-        let job=Job{account:account.into(),id:message.id.clone(),chat_name:name.into(),raw:STANDARD.encode(raw),after:0};
-        let id=hash(&[account.as_bytes(),message.id.as_bytes(),raw].concat());
+    if let Some(raw)=raw.filter(|b|!b.is_empty() && !matches!(&message.content,Content::Text{..}|Content::Revoked)) {
+        let job=Job{account:account.into(),chat:message.chat.clone(),id:message.id.clone(),chat_name:name.into(),raw:STANDARD.encode(raw),after:0};
+        let id=hash(&serde_json::to_vec(&(account,&job.chat,&job.id,&job.raw))?);
         let path=root().join("medios").join(format!("{id}.job"));
         if !path.exists()&&!root().join("medios").join(format!("{id}.done")).exists(){atomic(&path,&crypt(&serde_json::to_vec(&job)?,false)?)?;}
     }
     if let Some(path)=message.content.media().and_then(|m|m.path.as_ref()) {
         // Do not block the receiver while copying a large downloaded attachment.
-        let path=path.clone();let job=Job{account:account.into(),id:message.id.clone(),chat_name:name.into(),raw:String::new(),after:0};
+        let path=path.clone();let job=Job{account:account.into(),chat:message.chat.clone(),id:message.id.clone(),chat_name:name.into(),raw:String::new(),after:0};
         std::thread::spawn(move||{if let Err(error)=file(&job,&path,"application/octet-stream",None){log::warn!("Archive attachment queue: {error}");}});
     }
     Ok(())
@@ -96,7 +96,7 @@ pub fn file(job:&Job,path:&Path,mime:&str,name:Option<&str>)->Result<()> {
     reader=fs::File::open(path)?;
     for part in 0..parts {
         let mut n=0;while n<buffer.len(){let read=reader.read(&mut buffer[n..])?;if read==0{break;}n+=read;}
-        spool(&json!({"v":1,"kind":"chunk","account":job.account,"id":job.id,"digest":digest,
+        spool(&json!({"v":1,"kind":"chunk","account":job.account,"chat":job.chat,"id":job.id,"digest":digest,
             "part":part,"parts":parts,"name":name.unwrap_or_else(||path.file_name().and_then(|s|s.to_str()).unwrap_or("adjunto.bin")),
             "mime":mime,"data":STANDARD.encode(&buffer[..n])}))?;
     }

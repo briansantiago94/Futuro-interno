@@ -39,7 +39,7 @@ impl Worker {
                     archive::finish(&path).map_err(|_|"Archive acknowledgement pending")?;
                     Ok(())
                 }.await;
-                if result.is_err(){let _=archive::retry(&path,&job);let _=archive::spool(&serde_json::json!({"v":1,"kind":"media_error","account":job.account,"id":job.id}));log::warn!("Archive media download pending; original keys retained");}
+                if result.is_err(){let _=archive::retry(&path,&job);let _=archive::spool(&serde_json::json!({"v":1,"kind":"media_error","account":job.account,"chat":job.chat,"id":job.id}));log::warn!("Archive media download pending; original keys retained");}
                 if let Ok(mut guard)=active.lock(){guard.remove(&path);}
             });
         }
