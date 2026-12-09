@@ -6,6 +6,8 @@ from contextlib import closing
 from datetime import timedelta
 from unittest.mock import patch
 from django.core.files.storage import FileSystemStorage
+from django.core.signals import request_finished
+from django.db import close_old_connections
 from django.test import TestCase, TransactionTestCase, RequestFactory, override_settings
 from django.utils import timezone
 from flota.models import AppUser, FrequentDriver, Vehicle, Movement, ConcreteDelivery, WorkSite
@@ -171,6 +173,10 @@ class RemoteBackupCopyTests(TestCase):
         patcher = patch('cloud.backup_views.default_storage', self.storage)
         patcher.start()
         self.addCleanup(patcher.stop)
+        # Igual que el cliente de pruebas: cerrar la respuesta dispara request_finished,
+        # que cerraría la conexión de la transacción del TestCase (falla en PostgreSQL).
+        request_finished.disconnect(close_old_connections)
+        self.addCleanup(request_finished.connect, close_old_connections)
 
     def large_backup(self, compressible):
         path = backups.temporary_path('.sqlite3')
