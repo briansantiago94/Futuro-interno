@@ -1,13 +1,19 @@
+import gzip
+import os
 import sqlite3
+import tempfile
 from contextlib import closing
 from datetime import timedelta
 from unittest.mock import patch
-from django.test import TransactionTestCase, RequestFactory
+from django.core.files.storage import FileSystemStorage
+from django.core.signals import request_finished
+from django.db import close_old_connections
+from django.test import TestCase, TransactionTestCase, RequestFactory, override_settings
 from django.utils import timezone
 from flota.models import AppUser, FrequentDriver, Vehicle, Movement, ConcreteDelivery, WorkSite
 from decimal import Decimal
 from flota.services.suggestions import canonical_key, ranked_suggestions
-from . import backups
+from . import backup_views, backups
 from .security import client_ip
 
 
@@ -144,5 +150,95 @@ class BackupRoundTripTests(TransactionTestCase):
                               imported.is_owner, imported.web_access_enabled), ('operator', [], False, '', False, False))
             self.assertNotEqual(imported.name.casefold(), 'santiago')
             self.assertEqual(AppUser.objects.filter(is_owner=True).count(), 1)
+        finally:
+            path.unlink(missing_ok=True)
+
+
+class LimitedBucketStorage(FileSystemStorage):
+    """Imita el bucket privado de Supabase: rechaza objetos de más de 3 MB."""
+    LIMIT = 3 * 1024 * 1024
+
+    def _save(self, name, content):
+        if content.size > self.LIMIT:
+            raise ValueError('EntityTooLarge')
+        return super()._save(name, content)
+
+
+@override_settings(MEDIA_CONFIGURED=True)
+class RemoteBackupCopyTests(TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.storage = LimitedBucketStorage(location=self.folder.name)
+        patcher = patch('cloud.backup_views.default_storage', self.storage)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        # Igual que el cliente de pruebas: cerrar la respuesta dispara request_finished,
+        # que cerraría la conexión de la transacción del TestCase (falla en PostgreSQL).
+        request_finished.disconnect(close_old_connections)
+        self.addCleanup(request_finished.connect, close_old_connections)
+
+    def large_backup(self, compressible):
+        path = backups.temporary_path('.sqlite3')
+        size = 3 * 1024 * 1024 + 700 * 1024
+        data = (b'flota_movement|' * (size // 15 + 1))[:size] if compressible else os.urandom(size)
+        path.write_bytes(data)
+        return path, data
+
+    def download(self, path):
+        request = RequestFactory().get('/configuracion/respaldo/')
+        with patch('cloud.backup_views.backups.export_sqlite', return_value=(path, {'flota_movement': 1})), \
+                self.assertNoLogs('cloud.backup_views', level='ERROR'):
+            response = backup_views.download(request)
+        body = b''.join(response.streaming_content)
+        response.close()
+        self.assertEqual(response.status_code, 200)
+        return body, backups.last_backup()
+
+    def restored(self, names):
+        self.assertTrue(names)
+        joined = b''
+        for name in names:
+            self.assertTrue(name.startswith('respaldos/'))
+            self.assertLessEqual(self.storage.size(name), LimitedBucketStorage.LIMIT)
+            with self.storage.open(name) as part:
+                joined += part.read()
+        return gzip.decompress(joined)
+
+    def test_backup_over_3mb_is_stored_compressed(self):
+        path, data = self.large_backup(compressible=True)
+        body, latest = self.download(path)
+        self.assertEqual(body, data)
+        self.assertEqual(len(latest['storage_parts']), 1)
+        self.assertTrue(latest['storage_name'].endswith('.sqlite3.gz'))
+        self.assertEqual(self.restored(latest['storage_parts']), data)
+        self.assertFalse(path.exists())
+
+    def test_incompressible_backup_over_3mb_is_split_in_parts(self):
+        path, data = self.large_backup(compressible=False)
+        body, latest = self.download(path)
+        self.assertEqual(body, data)
+        self.assertGreater(len(latest['storage_parts']), 1)
+        self.assertEqual(latest['storage_name'], latest['storage_parts'][0])
+        self.assertTrue(all('.sqlite3.gz.parte' in name for name in latest['storage_parts']))
+        self.assertEqual(self.restored(latest['storage_parts']), data)
+
+    def test_failed_part_removes_incomplete_copy(self):
+        path, data = self.large_backup(compressible=False)
+        original = self.storage._save
+        calls = []
+
+        def failing_save(name, content):
+            calls.append(name)
+            if len(calls) == 2:
+                raise ValueError('EntityTooLarge')
+            return original(name, content)
+
+        try:
+            with patch.object(self.storage, '_save', failing_save), self.assertRaises(ValueError):
+                backup_views.persist_backup(path)
+            self.assertEqual(len(calls), 2)
+            self.assertFalse(self.storage.exists(calls[0]))
+            self.assertEqual(self.storage.listdir('respaldos')[1], [])
         finally:
             path.unlink(missing_ok=True)

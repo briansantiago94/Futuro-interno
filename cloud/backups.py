@@ -261,10 +261,13 @@ def import_records(path):
     return counts
 
 
-def record_backup(counts, storage_name=''):
+def record_backup(counts, storage_names=()):
+    names = [storage_names] if isinstance(storage_names, str) else list(storage_names)
+    names = [name for name in names if name]
     row, _ = Configuration.objects.get_or_create(pk=1)
     row.values = {**row.values, 'last_backup': {'generated_at': timezone.now().isoformat(),
-        'records': sum(counts.values()), 'tables': counts, 'storage_name': storage_name}}
+        'records': sum(counts.values()), 'tables': counts,
+        'storage_name': names[0] if names else '', 'storage_parts': names}}
     row.save(update_fields=['values'])
 
 

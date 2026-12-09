@@ -1,9 +1,12 @@
+import gzip
 import logging
+import shutil
 from datetime import datetime
 from pathlib import Path
 
 from django.conf import settings
 from django.core.files import File
+from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.http import FileResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import render
@@ -29,11 +32,59 @@ class TemporaryDownload:
         self.path.unlink(missing_ok=True)
 
 
+# El bucket privado rechaza objetos de más de 3 MB: cada parte queda por debajo con margen.
+REMOTE_BACKUP_PART_BYTES = 2 * 1024 * 1024 + 512 * 1024
+
+
+def compressed_copy(path):
+    """Devuelve una copia gzip temporal del respaldo; el JSON ya llega comprimido."""
+    if path.suffix == '.gz' or path.name.endswith('.json.gz'):
+        return path, False
+    target = backups.temporary_path(path.suffix + '.gz')
+    try:
+        with path.open('rb') as source, gzip.open(target, 'wb', compresslevel=9) as output:
+            shutil.copyfileobj(source, output, 1024 * 1024)
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
+    return target, True
+
+
 def persist_backup(path):
+    """Guarda la copia privada comprimida y, si aún excede el límite del bucket, en partes.
+
+    Devuelve los nombres guardados en orden. Para recuperar un respaldo en partes se
+    concatenan los archivos .parteNNN y se descomprime el resultado con gzip.
+    """
     if not getattr(settings, 'MEDIA_CONFIGURED', False):
-        return ''
-    with path.open('rb') as stream:
-        return default_storage.save('respaldos/' + timezone.now().strftime('%Y%m%d-%H%M%S-%f') + path.suffix, File(stream))
+        return []
+    part_bytes = getattr(settings, 'REMOTE_BACKUP_PART_BYTES', REMOTE_BACKUP_PART_BYTES)
+    compressed, temporary = compressed_copy(path)
+    suffix = ''.join(path.suffixes[-2:]) if path.name.endswith('.json.gz') else path.suffix + '.gz'
+    base = 'respaldos/' + timezone.now().strftime('%Y%m%d-%H%M%S-%f') + suffix
+    stored = []
+    try:
+        size = compressed.stat().st_size
+        with compressed.open('rb') as stream:
+            if size <= part_bytes:
+                stored.append(default_storage.save(base, File(stream)))
+                return stored
+            total = -(-size // part_bytes)
+            for number in range(1, total + 1):
+                chunk = ContentFile(stream.read(part_bytes))
+                stored.append(default_storage.save(f'{base}.parte{number:03d}-de-{total:03d}', chunk))
+        return stored
+    except Exception:
+        # Una copia incompleta no sirve para restaurar: no se deja a medias en el bucket.
+        for name in stored:
+            try:
+                default_storage.delete(name)
+            except Exception:
+                logger.exception('No se pudo eliminar una parte incompleta del respaldo remoto')
+        raise
+    finally:
+        if temporary:
+            compressed.unlink(missing_ok=True)
 
 
 @require_GET
@@ -47,7 +98,7 @@ def download(request):
             stored = persist_backup(path)
         except Exception:
             logger.exception('No se pudo almacenar la copia remota del respaldo descargado')
-            stored = ''
+            stored = []
         backups.record_backup(counts, stored)
         suffix = '.json.gz' if json_format else '.sqlite3'
         response = FileResponse(TemporaryDownload(path), as_attachment=True,
