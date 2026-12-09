@@ -1846,3 +1846,12 @@ html[data-theme="dark"] .outside-action .button.is-external { color:#93c5fd; bor
     nav.nav#main-nav .module-heading::after { margin-left: auto; padding-left: 0; }
     nav.nav#main-nav .module-heading > span { margin-right: 8px; }
 }
+
+/* Con el menú abierto la página de atrás no se desplaza y la barra de arriba
+   queda fija (html usa overflow-x:clip, así que el bloqueo va en html). */
+@media (max-width: 980px) {
+    html:has(body.nav-open) { overflow: hidden; overscroll-behavior: none; }
+    body.nav-open { overscroll-behavior: none; }
+    body.nav-open .app-header { position: fixed; top: var(--titlebar-h, 0px); left: 0; right: 0; }
+    body.nav-open nav.nav#main-nav { overscroll-behavior: contain; }
+}
