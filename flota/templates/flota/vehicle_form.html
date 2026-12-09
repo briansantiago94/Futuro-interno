@@ -1,4 +1,5 @@
 {% extends "flota/base.html" %}
+{% load flota_icons %}
 {% block title %}{{ title }} | Futuro Construcciones{% endblock %}
 {% block content %}
 {% url 'vehicle_list' as back_url %}
@@ -26,6 +27,19 @@
             {% if form.identifier.help_text %}<small class="field-help" id="{{ form.identifier.auto_id }}_helptext">{{ form.identifier.help_text }}</small>{% endif %}
             {{ form.identifier.errors }}
         </label>
+        <fieldset class="kind-picker span-all">
+            <legend>{{ form.kind.label|capfirst }}</legend>
+            <div class="kind-options">
+                {% for option in form.kind %}
+                    <label class="kind-option">
+                        {{ option.tag }}
+                        <span class="kind-tile">{% icon option.data.value %}<span>{{ option.choice_label }}</span></span>
+                    </label>
+                {% endfor %}
+            </div>
+            <small class="field-help">{{ form.kind.help_text }}</small>
+            {{ form.kind.errors }}
+        </fieldset>
         <label class="field checkbox">
             <span>{{ form.tracks_mileage.label }}</span>
             {{ form.tracks_mileage }}

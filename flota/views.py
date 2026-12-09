@@ -21,6 +21,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from django.utils.formats import date_format
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.text import Truncator, slugify
 from django.views.decorators.http import require_POST
@@ -244,6 +245,7 @@ def movement_activity_item(movement):
         "event_at": event_at,
         "type_label": "Vehículo empresa",
         "vehicle_label": movement.vehicle.display_name,
+        "vehicle_kind": movement.vehicle.kind,
         "driver_name": movement.driver_name,
         "destination": movement.destination,
         "status_label": movement.status_label,
@@ -276,7 +278,7 @@ def access_activity_item(entry):
         "vehicle_label": entry.vehicle_text,
         "driver_name": entry.driver_name,
         "destination": "",
-        "status_label": "En curso" if entry.is_open else "Finalizado",
+        "status_label": "Abierto" if entry.is_open else "Finalizado",
         "is_deleted": False,
         "is_open": entry.is_open,
         "time_is_uncertain": False,
@@ -519,30 +521,54 @@ def user_photo_change(request):
     return render(request, "flota/user_photo_form.html", {"form": form})
 
 
+LONG_OUTSIDE = timedelta(hours=3)
+RECENT_ACTIVITY_LIMIT = 8
+
+
+def can_run_view(user, name, method="POST"):
+    """Misma regla que require_full_access, para decidir qué botones mostrar."""
+    permitted = allowed(user, name, method)
+    return permitted is True or (permitted is None and user.can_manage_all)
+
+
+def day_label(moment, today):
+    day = timezone.localtime(moment).date()
+    if day == today:
+        return "Hoy"
+    if day == today - timedelta(days=1):
+        return "Ayer"
+    return date_format(day, "l j \\d\\e F").capitalize()
+
+
 @require_app_user
 def index(request):
-    open_movements = (
+    user = current_app_user(request)
+    now = timezone.now()
+    today = timezone.localdate()
+    open_movements = list(
         Movement.objects.open()
         .select_related("vehicle")
         .prefetch_related("remittances")
         .order_by("departure_at")
     )
-    can_manage_all = current_app_user(request).can_manage_all
-    vehicle_counts = (
-        # Los alias no pueden llamarse como el campo "active" que usa el filtro.
-        Vehicle.objects.aggregate(active_total=Count("id", filter=Q(active=True)), inactive_total=Count("id", filter=Q(active=False)))
-        if can_manage_all
-        else {"active_total": 0, "inactive_total": 0}
-    )
+    for movement in open_movements:
+        movement.is_long_outside = now - movement.departure_at >= LONG_OUTSIDE
+    open_accesses = list(AccessEntry.objects.filter(exited_at__isnull=True).order_by("entered_at"))
+    for entry in open_accesses:
+        entry.is_long_outside = now - entry.entered_at >= LONG_OUTSIDE
+    # Lo que sigue abierto ya está arriba; acá van los movimientos cerrados, agrupados por día.
+    recent_activity = [item for item in combined_activity(limit=RECENT_ACTIVITY_LIMIT * 2) if not item["is_open"]]
+    recent_activity = recent_activity[:RECENT_ACTIVITY_LIMIT]
+    for item in recent_activity:
+        item["day_label"] = day_label(item["event_at"], today)
     return render(
         request,
         "flota/index.html",
         {
             "open_movements": open_movements,
-            "recent_activity": combined_activity(limit=5),
-            "active_vehicle_count": vehicle_counts["active_total"],
-            "inactive_vehicle_count": vehicle_counts["inactive_total"],
-            "can_manage_all": can_manage_all,
+            "open_accesses": open_accesses,
+            "recent_activity": recent_activity,
+            "can_close_access": can_run_view(user, "access_close"),
         },
     )
 
@@ -872,6 +898,8 @@ def attendance_dashboard(request):
             "missing_members": missing_members,
             "today": today,
             "yesterday": today - timedelta(days=1),
+            "previous_date": selected_date - timedelta(days=1),
+            "next_date": selected_date + timedelta(days=1) if selected_date < today else None,
             "displayed_people_count": len(roster_rows),
             "selected_date": selected_date,
             "unknown_dnis": unknown_dnis,

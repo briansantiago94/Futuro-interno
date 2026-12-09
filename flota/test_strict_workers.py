@@ -87,7 +87,7 @@ class StrictWorkerRaceTests(TestCase):
                     self.assertEqual(request(client, 'POST', '/ingresar/', fields)['status'], 302)
                 fields = [tokens(request(client, 'GET', '/vehiculos/nuevo/')) for client in clients]
                 for index in range(2):
-                    fields[index].update(name=f'RACE_{index}', identifier=f'RACE_{index}', active='on')
+                    fields[index].update(name=f'RACE_{index}', identifier=f'RACE_{index}', kind='camion', active='on')
                 with ThreadPoolExecutor(max_workers=2) as pool:
                     responses = list(pool.map(lambda index: request(clients[index], 'POST', '/vehiculos/nuevo/', fields[index]), range(2)))
                 self.assertEqual(sorted(item['status'] for item in responses), [302, 409])

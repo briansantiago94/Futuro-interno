@@ -42,7 +42,9 @@
         }
         departureKmInput.disabled = false;
         departureKmField.classList.remove("muted-field");
-        departureKmMode.textContent = "Se completa con el último KM registrado. Corregilo si no coincide con el tablero.";
+        departureKmMode.textContent = data.current_km !== null
+            ? `Último KM registrado: ${Number(data.current_km).toLocaleString("es-AR")}. Corregilo si no coincide con el tablero.`
+            : "Todavía no hay un KM registrado para este vehículo.";
         if ((forceFill || !departureKmInput.value) && data.current_km !== null) {
             departureKmInput.value = data.current_km;
         }
@@ -154,12 +156,5 @@
         window.addEventListener("load", syncInitialKm);
         window.addEventListener("pageshow", syncInitialKm);
         fillDepartureKm(false);
-        document.querySelectorAll("[data-step-km]").forEach((button) => {
-            button.addEventListener("click", () => {
-                if (departureKmInput.disabled) return;
-                const current = Number(departureKmInput.value || 0);
-                departureKmInput.value = Math.max(0, current + Number(button.dataset.stepKm));
-            });
-        });
     }
 })();

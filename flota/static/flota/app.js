@@ -258,6 +258,11 @@
         if (warning) {
             liveClock.classList.add("is-offset");
             liveClock.title = warning;
+            // El aviso también se lee sin pasar el mouse (en el celular no hay hover).
+            const note = doc.createElement("span");
+            note.className = "live-clock-warning";
+            note.textContent = "Hora sin confirmar";
+            liveClock.append(note);
         }
         let lastDate = "";
         let timer = null;
@@ -795,7 +800,11 @@
                 if (!value) return true;
                 if (remits && (values.length >= 10 || value.length > 80 || /[\s,]/.test(value))) { message.textContent = "Hasta 10 remitos, sin espacios ni comas."; return false; }
                 if (!values.includes(value)) values.push(value);
-                editor.value = ""; editor.hidden = true; message.textContent = ""; sync(); return true;
+                editor.value = ""; message.textContent = ""; sync();
+                // Seguir escribiendo en el mismo campo, salvo que se haya abierto un
+                // diálogo encima (por ejemplo, la carga de peaje).
+                if (!editor.disabled && !document.querySelector("dialog[open]")) editor.focus();
+                return true;
             };
             editor.addEventListener("keydown", event => { if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); commit(); } });
             add.addEventListener("click", commit);

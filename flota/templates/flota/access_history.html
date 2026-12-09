@@ -68,7 +68,7 @@
                     {% for entry in entries %}
                         <tr>
                             <td data-label="Entrada" class="nowrap">{{ entry.entered_at|date:"d/m/Y H:i" }}</td>
-                            <td data-label="Salida" class="nowrap"><div>{% if entry.exited_at %}{{ entry.exited_at|date:"d/m/Y H:i" }}{% else %}<span class="status open">En curso</span>{% endif %}</div></td>
+                            <td data-label="Salida" class="nowrap"><div>{% if entry.exited_at %}{{ entry.exited_at|date:"d/m/Y H:i" }}{% else %}<span class="status open">En el predio</span>{% endif %}</div></td>
                             <td data-label="Chofer"><span class="text-clip" title="{{ entry.driver_name }}">{{ entry.driver_name }}</span></td>
                             <td data-label="Vehículo externo"><span class="text-clip wide" title="{{ entry.vehicle_text }}">{{ entry.vehicle_text }}</span></td>
                             <td data-label="Cargado por">{{ entry.created_by_name|default:"—" }}</td>

@@ -1,82 +1,84 @@
 {% extends "flota/base.html" %}
+{% load flota_icons %}
 {% block title %}Inicio | Futuro Construcciones{% endblock %}
 {% block content %}
 {% url 'departure_create' as departure_url %}
+{% with fleet_out=open_movements|length visitors_in=open_accesses|length %}
 <header class="page-heading">
     <div class="page-title">
-        <p class="eyebrow">Control interno</p>
         <h1>Portería</h1>
-        <p class="page-subtitle">Salidas y entradas de la flota y accesos externos.</p>
+        <p class="page-subtitle">
+            {% if fleet_out or visitors_in %}
+                {{ fleet_out }} vehículo{{ fleet_out|pluralize }} de la flota afuera · {{ visitors_in }} externo{{ visitors_in|pluralize }} en el predio
+            {% else %}
+                Toda la flota está en la base y no hay externos en el predio.
+            {% endif %}
+        </p>
     </div>
-    <div class="actions">
+    <div class="actions gate-actions">
         <a class="button primary" href="{{ departure_url }}">Registrar salida</a>
         <a class="button" href="{% url 'entry_list' %}">Registrar entrada</a>
     </div>
 </header>
 
-{% if can_manage_all %}
-    <section class="metrics" aria-label="Resumen de la flota">
-        <div class="metric{% if open_movements %} warning{% endif %}">
-            <span>Viajes abiertos</span>
-            <strong>{{ open_movements|length }}</strong>
-            <small>Vehículos fuera de la base</small>
-        </div>
-        <div class="metric">
-            <span>Vehículos activos</span>
-            <strong>{{ active_vehicle_count }}</strong>
-            <small>Se pueden elegir al registrar una salida</small>
-        </div>
-        <div class="metric">
-            <span>Vehículos inactivos</span>
-            <strong>{{ inactive_vehicle_count }}</strong>
-            <small>No aparecen al registrar salidas</small>
-        </div>
-    </section>
-{% endif %}
-
-<section class="section" aria-labelledby="open-trips-title">
+<section class="section" aria-labelledby="outside-title">
     <div class="section-title">
-        <h2 id="open-trips-title">Viajes abiertos</h2>
+        <h2 id="outside-title">Afuera ahora</h2>
     </div>
-    {% if open_movements %}
-        <div class="table-wrap table-medium table-stack">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Vehículo</th>
-                        <th>Salida</th>
-                        <th>Chofer</th>
-                        <th>Destino</th>
-                        <th class="num">KM salida</th>
-                        <th>Remitos</th>
-                        <th class="actions-col">Acción</th>
-                    </tr>
-                </thead>
-                <tbody>
+    {% if fleet_out or visitors_in %}
+        <div class="outside-panel">
+            {% if fleet_out %}
+                <ul class="outside-list" aria-label="Vehículos de la flota afuera">
                     {% for movement in open_movements %}
                         {% with remittances=movement.remittances.all %}
-                        <tr>
-                            <td data-label="Vehículo"><div title="{{ movement.vehicle.display_name }}"><strong>{{ movement.vehicle.name }}</strong>{% if movement.vehicle.identifier %}<span class="cell-subtext">{{ movement.vehicle.identifier }}</span>{% endif %}</div></td>
-                            <td data-label="Salida" class="nowrap">
-                                <div>{{ movement.departure_at|date:"d/m/Y H:i" }}<span class="cell-subtext" data-elapsed-since="{{ movement.departure_at|date:'c' }}">Hace {{ movement.departure_at|timesince }}</span></div>
-                            </td>
-                            <td data-label="Chofer"><span class="text-clip" title="{{ movement.driver_name }}">{{ movement.driver_name|linebreaksbr }}</span></td>
-                            <td data-label="Destino">
-                                {% if movement.destination %}<span class="text-clip" title="{{ movement.destination }}">{{ movement.destination|linebreaksbr }}</span>{% else %}<span class="muted">Sin destino</span>{% endif %}
-                            </td>
-                            <td data-label="KM salida" class="num{% if movement.departure_km is None %} is-empty{% endif %}">{{ movement.departure_km|floatformat:"0g"|default:"—" }}</td>
-                            <td data-label="Remitos"{% if not remittances %} class="is-empty"{% endif %}>
-                                <div>{% for remittance in remittances %}<span class="tag">{{ remittance.number }}</span>{% empty %}—{% endfor %}</div>
-                            </td>
-                            <td class="actions-col"><a class="button small" href="{% url 'entry_close' movement.pk %}">Registrar entrada</a></td>
-                        </tr>
+                        <li class="outside-row{% if movement.is_long_outside %} is-long{% endif %}">
+                            {% vehicle_icon movement.vehicle.kind %}
+                            <div class="outside-main">
+                                <p class="outside-name"><strong>{{ movement.vehicle.name }}</strong>{% if movement.vehicle.identifier %} <span class="plate">{{ movement.vehicle.identifier }}</span>{% endif %}</p>
+                                <p class="outside-detail">
+                                    <span class="text-clip" title="{{ movement.driver_name }}">{{ movement.driver_name }}</span>
+                                    {% if movement.destination %}<span aria-hidden="true">→</span> <span class="text-clip" title="{{ movement.destination }}">{{ movement.destination }}</span>{% endif %}
+                                    {% for remittance in remittances %}<span class="tag">{{ remittance.number }}</span>{% endfor %}
+                                </p>
+                            </div>
+                            <p class="outside-time">
+                                <span>Salió {{ movement.departure_at|date:"H:i" }}{% if movement.departure_km is not None %}<span class="outside-km"> · KM {{ movement.departure_km|floatformat:"0g" }}</span>{% endif %}</span>
+                                <strong data-elapsed-since="{{ movement.departure_at|date:'c' }}">Hace {{ movement.departure_at|timesince }}</strong>
+                            </p>
+                            <a class="button small outside-action" href="{% url 'entry_close' movement.pk %}" aria-label="Registrar entrada de {{ movement.vehicle.name }}"><span class="label-long">Registrar entrada</span><span class="label-short" aria-hidden="true">Entrada</span></a>
+                        </li>
                         {% endwith %}
                     {% endfor %}
-                </tbody>
-            </table>
+                </ul>
+            {% endif %}
+            {% if visitors_in %}
+                <h3 class="outside-group">Externos dentro del predio</h3>
+                <ul class="outside-list" aria-label="Externos dentro del predio">
+                    {% for entry in open_accesses %}
+                        <li class="outside-row is-external{% if entry.is_long_outside %} is-long{% endif %}">
+                            {% vehicle_icon "" external=True %}
+                            <div class="outside-main">
+                                <p class="outside-name"><strong class="text-clip" title="{{ entry.vehicle_text }}">{{ entry.vehicle_text }}</strong></p>
+                                <p class="outside-detail"><span class="text-clip" title="{{ entry.driver_name }}">{{ entry.driver_name }}</span>{% if entry.created_by_name %} · <span>Registró {{ entry.created_by_name }}</span>{% endif %}</p>
+                            </div>
+                            <p class="outside-time">
+                                <span>Entró {{ entry.entered_at|date:"H:i" }}</span>
+                                <strong data-elapsed-since="{{ entry.entered_at|date:'c' }}">Hace {{ entry.entered_at|timesince }}</strong>
+                            </p>
+                            {% if can_close_access %}
+                                <form method="post" action="{% url 'access_close' entry.pk %}" class="outside-action">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button class="button small is-external" type="submit" aria-label="Registrar salida de {{ entry.vehicle_text|truncatechars:40 }}"><span class="label-long">Registrar salida</span><span class="label-short" aria-hidden="true">Salida</span></button>
+                                </form>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
         </div>
     {% else %}
-        {% include "flota/_empty.html" with title="No hay viajes abiertos" text="Todos los vehículos de la empresa están en la base." action_url=departure_url action_label="Registrar salida" %}
+        {% include "flota/_empty.html" with title="No hay nadie afuera" text="Todos los vehículos de la empresa están en la base." action_url=departure_url action_label="Registrar salida" %}
     {% endif %}
 </section>
 
@@ -85,6 +87,52 @@
         <h2 id="recent-activity-title">Últimos movimientos</h2>
         <a href="{% url 'full_history' %}">Historial completo</a>
     </div>
-    {% include "flota/activity_table.html" with activity_items=recent_activity empty_title="Todavía no hay movimientos" empty_text="Las salidas, entradas y accesos externos que registres van a aparecer acá." %}
+    {% if recent_activity %}
+        <div class="day-feed">
+            {% regroup recent_activity by day_label as days %}
+            {% for day in days %}
+                <h3 class="day-feed-title">{{ day.grouper }}</h3>
+                <ul class="outside-list compact">
+                    {% for item in day.list %}
+                        <li class="outside-row{% if item.is_deleted %} is-deleted{% endif %}">
+                            <span class="feed-time">{% if item.time_is_uncertain %}Sin horario{% else %}{{ item.departure_at|date:"H:i" }} → {{ item.return_at|date:"H:i"|default:"—" }}{% endif %}</span>
+                            {% if item.kind == "access" %}{% vehicle_icon "" external=True %}{% else %}{% vehicle_icon item.vehicle_kind %}{% endif %}
+                            <div class="outside-main">
+                                <p class="outside-name"><strong class="text-clip" title="{{ item.vehicle_label }}">{{ item.vehicle_label }}</strong></p>
+                                <p class="outside-detail"><span class="text-clip" title="{{ item.driver_name }}">{{ item.driver_name }}</span>{% if item.destination %} <span aria-hidden="true">→</span> <span class="text-clip" title="{{ item.destination }}">{{ item.destination }}</span>{% endif %}{% if item.kind == "movement" and item.distance_km is not None %} · {{ item.distance_km|floatformat:"0g" }} km{% endif %}</p>
+                            </div>
+                            <span class="status {% if item.is_deleted %}deleted{% else %}closed{% endif %}">{{ item.status_label }}</span>
+                            {% if item.kind == "movement" and not item.is_deleted %}
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ item.vehicle_label }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        <a class="button small" href="{% url 'movement_edit' item.pk %}?next={{ request.get_full_path|urlencode }}">Editar</a>
+                                        <a class="button small danger-outline" href="{% url 'movement_delete' item.pk %}?next={{ request.get_full_path|urlencode }}">Eliminar</a>
+                                    </div>
+                                </details>
+                            {% elif item.kind == "access" and request.app_user.can_manage_all %}
+                                <details class="row-menu">
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ item.vehicle_label|truncatechars:40 }}">Acciones</summary>
+                                    <div class="row-menu-panel">
+                                        <a class="button small" href="{% url 'access_edit' item.pk %}?next={{ request.get_full_path|urlencode }}">Editar</a>
+                                    </div>
+                                </details>
+                            {% else %}
+                                <span class="row-menu-spacer" aria-hidden="true"></span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endfor %}
+        </div>
+    {% else %}
+        {% include "flota/_empty.html" with title="Todavía no hay movimientos cerrados" text="Cuando un vehículo vuelve o un externo se va, aparece acá." %}
+    {% endif %}
 </section>
+
+<nav class="gate-dock" aria-label="Acciones de portería">
+    <a class="button primary" href="{{ departure_url }}">Registrar salida</a>
+    <a class="button" href="{% url 'entry_list' %}">Registrar entrada</a>
+</nav>
+{% endwith %}
 {% endblock %}
