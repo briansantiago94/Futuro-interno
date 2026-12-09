@@ -61,40 +61,39 @@ class CloudAuthTests(TestCase):
     def test_login_requires_csrf(self):
         self.assertEqual(self.client.post('/api/auth/login', {'username':'Garita'}).status_code, 403)
 
-    def test_login_picker_shows_only_enabled_password_accounts(self):
-        AppUser.objects.create(name='Sin acceso', active=False, requires_password=True)
-        AppUser.objects.create(name='Sin clave', active=True, requires_password=False)
-        response = self.client.get('/ingresar/')
-        self.assertContains(response, 'type="hidden" name="username" value="Garita"')
-        self.assertContains(response, 'Ingresar como Garita')
-        self.assertNotContains(response, 'value="Sin acceso"')
-        self.assertNotContains(response, 'value="Sin clave"')
-        self.assertNotContains(response, 'name="password" value=')
+    def test_login_page_does_not_enumerate_users_or_photos(self):
+        from unittest.mock import PropertyMock
+        AppUser.objects.filter(pk=self.user.pk).update(photo='usuarios/garita/available.jpg')
+        with patch('django.db.models.fields.files.FieldFile.url', new_callable=PropertyMock,
+                   return_value='https://private.invalid/signed-avatar') as url, \
+                patch('cloud.views.restore_owner_admin') as restore:
+            response = self.client.get('/ingresar/')
+        self.assertContains(response, 'name="username"')
+        self.assertNotContains(response, 'Garita')
+        self.assertNotContains(response, 'Santiago')
+        self.assertNotContains(response, 'signed-avatar')
         self.assertNotContains(response, self.user.password_hash)
         self.assertIn('no-store', response['Cache-Control'])
+        url.assert_not_called()
+        restore.assert_not_called()
 
-    def test_login_picker_preserves_choice_after_wrong_password(self):
+    def test_login_preserves_username_after_wrong_password(self):
         response = self.client.post('/ingresar/', {'username': 'Garita', 'password': 'wrong',
             'csrfmiddlewaretoken': self.token()})
         self.assertEqual(response.status_code, 401)
-        self.assertContains(response, 'class="password-panel" open', status_code=401)
         self.assertContains(response, 'value="Garita"', status_code=401)
         self.assertNotContains(response, 'value="wrong"', status_code=401)
         response = self.client.post('/ingresar/', {'username': 'Garita',
             'password': 'Test-only-secret-2847', 'csrfmiddlewaretoken': self.token()})
         self.assertRedirects(response, '/')
 
-    def test_imported_missing_photo_does_not_block_login_page(self):
-        from requests import HTTPError
-        from unittest.mock import PropertyMock
-        AppUser.objects.filter(pk=self.user.pk).update(photo='usuarios/garita/missing.jpg')
-        with patch('django.db.models.fields.files.FieldFile.url', new_callable=PropertyMock,
-                   side_effect=HTTPError('Object not found')):
-            response = self.client.get('/ingresar/')
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Ingresar como Garita')
-        self.assertContains(response, 'class="avatar large"')
-        self.assertEqual(AppUser.objects.get(pk=self.user.pk).photo.name, 'usuarios/garita/missing.jpg')
+    def test_initial_public_password_never_opens_a_web_session(self):
+        kevin = AppUser.objects.get(name='Kevin')
+        self.assertTrue(kevin.must_change_password)
+        AppUser.objects.filter(pk=kevin.pk).update(active=True, requires_password=True)
+        response = self.post('/api/auth/login', {'username': 'Kevin', 'password': '1573'})
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn('app_user_id', self.client.session)
 
     def test_imported_missing_photo_does_not_block_authenticated_header(self):
         from requests import HTTPError
@@ -106,15 +105,6 @@ class CloudAuthTests(TestCase):
             response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'class="avatar small"')
-
-    def test_available_photo_still_renders_and_is_signed_once(self):
-        from unittest.mock import PropertyMock
-        AppUser.objects.filter(pk=self.user.pk).update(photo='usuarios/garita/available.jpg')
-        with patch('django.db.models.fields.files.FieldFile.url', new_callable=PropertyMock,
-                   return_value='https://private.invalid/signed-avatar') as url:
-            response = self.client.get('/ingresar/')
-        self.assertContains(response, 'src="https://private.invalid/signed-avatar"')
-        url.assert_called_once()
 
     def test_uninitialized_database_refuses_legacy_seed_passwords(self):
         Provision.objects.all().delete()
@@ -192,7 +182,7 @@ class CloudAuthTests(TestCase):
         response=self.client.get('/api/auth/google/start',{'action':'/api/admin/users'})
         self.assertEqual(response.status_code,302)
         flow=self.client.session['oauth_flow']
-        claims={'nonce':flow['nonce'],'email_verified':True,'email':'ruizbessonsanti@gmail.com',
+        claims={'nonce':flow['nonce'],'email_verified':True,'email':'owner@example.com',
                 'sub':'owner-sub','iat':timezone.now().timestamp()}
         claims.update(overrides or {})
         token=Mock(); token.json.return_value={'id_token':'verified-by-mock'}

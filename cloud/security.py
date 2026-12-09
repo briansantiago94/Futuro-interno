@@ -9,17 +9,25 @@ from .models import LoginBucket, AdminGrant
 import os
 from ipaddress import ip_address
 
-ADMIN_VERIFICATION_TTL = timedelta(hours=12)
+# Ventana corta: una verificación de Google habilita cambios sensibles durante 15 minutos.
+ADMIN_VERIFICATION_TTL = timedelta(minutes=15)
+# Destinos permitidos después de verificar con Google.
+VERIFIED_NEXT_PATHS = {'/usuarios/', '/configuracion/exportar-base/', '/configuracion/importar-base/',
+                       '/configuracion/restaurar-respaldo/', '/configuracion/descargar-ultimo-backup/'}
 
 
-def restore_santiago_admin():
+def restore_owner_admin():
+    """Repara al propietario (is_owner), nunca a quien se llame igual."""
     from flota.models import AppUser
-    from django.db.models import Q
-    users = AppUser.objects.filter(name__iexact='santiago')
+    users = AppUser.objects.filter(is_owner=True)
     users.exclude(role='admin', active=True, web_access_enabled=True,
                   requires_password=True, permissions__isnull=True).update(
         role='admin', active=True, web_access_enabled=True, requires_password=True, permissions=None)
-    return users.first()
+    return users.order_by('pk').first()
+
+
+# Nombre histórico conservado para comandos y pruebas existentes.
+restore_santiago_admin = restore_owner_admin
 
 
 def has_active_admin_session(request):
@@ -53,19 +61,26 @@ def admin_action(path):
 
 
 @transaction.atomic
+def consume_bucket(label, limit, window=timedelta(minutes=10)):
+    """Cuota persistente compartida entre funciones; True mientras no supere el límite."""
+    now = timezone.now()
+    key = salted_hmac('cloud.login', label).hexdigest()
+    LoginBucket.objects.get_or_create(key=key)
+    row = LoginBucket.objects.select_for_update().get(key=key)
+    if now - row.started_at >= window:
+        row.started_at, row.attempts = now, 0
+    row.attempts += 1
+    row.save(update_fields=['started_at', 'attempts'])
+    return row.attempts <= limit
+
+
+@transaction.atomic
 def allow_login(username, ip):
     now = timezone.now()
     LoginBucket.objects.filter(started_at__lt=now - timedelta(hours=24)).delete()
     # Cuota persistente compartida entre todas las funciones, incluso para nombres inexistentes.
     for label, limit in ((f'ip:{ip}', 30), (f'account:{username.casefold()}', 10)):
-        key = salted_hmac('cloud.login', label).hexdigest()
-        LoginBucket.objects.get_or_create(key=key)
-        row = LoginBucket.objects.select_for_update().get(key=key)
-        if now - row.started_at >= timedelta(minutes=10):
-            row.started_at, row.attempts = now, 0
-        row.attempts += 1
-        row.save(update_fields=['started_at', 'attempts'])
-        if row.attempts > limit:
+        if not consume_bucket(label, limit):
             return False
     return True
 
@@ -80,8 +95,9 @@ def grant_query(request, action):
 
 
 @transaction.atomic
-def consume_grant(request, action):
-    grant = grant_query(request, action).select_for_update().first()
-    if not grant:
-        return None
-    return grant
+def active_grant(request, action):
+    """Devuelve la verificación vigente sin consumirla: vale hasta ADMIN_VERIFICATION_TTL."""
+    return grant_query(request, action).select_for_update().first()
+
+
+consume_grant = active_grant

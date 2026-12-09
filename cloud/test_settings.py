@@ -9,10 +9,10 @@ ROOT_URLCONF = 'cloud.urls'
 MIDDLEWARE = [m for m in MIDDLEWARE if m not in ('flota.middleware.SharedRevisionMiddleware', 'flota.middleware.DatabaseSafetyMiddleware')]
 MIDDLEWARE.append('cloud.middleware.CloudGuard')
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
-GOOGLE_ADMIN_EMAIL = 'ruizbessonsanti@gmail.com'
+GOOGLE_ADMIN_EMAIL = 'owner@example.com'
 GOOGLE_CLIENT_ID = 'test-client'
 GOOGLE_CLIENT_SECRET = 'test-secret'
-GOOGLE_ADMIN_SUB = ''
+GOOGLE_ADMIN_SUB = 'owner-sub'
 APP_ORIGIN = 'https://testserver'
 MEDIA_CONFIGURED = False
 MAX_UPLOAD_BYTES = 3 * 1024 * 1024

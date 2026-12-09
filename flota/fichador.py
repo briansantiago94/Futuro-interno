@@ -3,7 +3,7 @@ import hashlib
 import json
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from django.db import DatabaseError, transaction
@@ -18,6 +18,16 @@ from .models import AttendanceImport, AttendancePunch, FichadorSync, StaffMember
 
 MAX_BYTES = 100_000
 ZONE = ZoneInfo('America/Argentina/Buenos_Aires')
+# Ventana aceptada: nada anterior al historial posible del reloj ni posterior a "ahora".
+EARLIEST_PUNCH = datetime(2015, 1, 1, tzinfo=ZONE)
+FUTURE_TOLERANCE = timedelta(minutes=10)
+# Intentos con token inválido por IP antes de responder 429 (sólo en la nube).
+FAILED_AUTH_LIMIT = 20
+
+
+def in_range(item, now=None):
+    now = now or timezone.now()
+    return EARLIEST_PUNCH <= item['punched_at'] <= now + FUTURE_TOLERANCE
 
 
 def validate(payload):
@@ -51,17 +61,33 @@ def existing_keys(parsed):
 
 def check_existing(parsed):
     existing = existing_keys(parsed)
-    found = [index for index, item in enumerate(parsed) if (item['dni'], item['punched_at']) in existing]
+    now = timezone.now()
+    # Fuera de rango cuenta como "existente": el agente lo confirma sin reenviarlo.
+    found = [index for index, item in enumerate(parsed)
+             if (item['dni'], item['punched_at']) in existing or not in_range(item, now)]
     found_set = set(found)
     return {'parsed': len(parsed), 'existing': found,
             'missing': [index for index in range(len(parsed)) if index not in found_set]}
 
 
 @transaction.atomic
-def receive(parsed):
+def receive(parsed, remote_ip=None):
     # One bounded status row also serializes API retries, including initial history.
     FichadorSync.objects.get_or_create(pk=1)
     state = FichadorSync.objects.select_for_update().get(pk=1)
+    # Fechas imposibles (reloj desconfigurado o lote falsificado) se descartan, pero el lote
+    # se confirma igual: si no, el agente reintentaría para siempre.
+    now = timezone.now()
+    out_of_range = [item for item in parsed if not in_range(item, now)]
+    parsed = [item for item in parsed if in_range(item, now)]
+    if not parsed:
+        state.last_ip = remote_ip
+        state.skipped_out_of_range += len(out_of_range)
+        state.save(update_fields=['last_ip', 'skipped_out_of_range'])
+        # Protocolo del agente: lo descartado se informa como ya confirmado ("duplicates");
+        # un "skipped" distinto de cero haría que el agente reintente el lote indefinidamente.
+        return {'parsed': len(out_of_range), 'imported': 0, 'duplicates': len(out_of_range), 'skipped': 0,
+                'unknown_people': 0, 'out_of_range': len(out_of_range)}
     from .attendance_import import lock_attendance_ids
     lock_attendance_ids(item['dni'] for item in parsed)
     ids = {item['dni'] for item in parsed}
@@ -73,8 +99,8 @@ def receive(parsed):
             novel.append(item)
             existing.add(key)
     known = set(StaffMember.objects.filter(dni__in=ids).values_list('dni', flat=True))
-    result = {'parsed': len(parsed), 'imported': 0, 'duplicates': len(parsed),
-              'skipped': 0, 'unknown_people': len(ids - known)}
+    result = {'parsed': len(parsed) + len(out_of_range), 'imported': 0, 'duplicates': len(parsed) + len(out_of_range),
+              'skipped': 0, 'unknown_people': len(ids - known), 'out_of_range': len(out_of_range)}
     if novel:
         # One audit import per day with new data; duplicate-only retries add no rows.
         name = 'Fichador MB360 ' + timezone.localdate(timezone=ZONE).isoformat()
@@ -86,7 +112,7 @@ def receive(parsed):
         raw = ('\n'.join(item['raw_line'] for item in novel)).encode()
         imported = import_attendance_punches(batch, raw, parsed_punches=novel)
         result['imported'] = imported['imported']
-        result['duplicates'] = len(parsed) - result['imported']
+        result['duplicates'] = len(parsed) + len(out_of_range) - result['imported']
         batch.total_lines += totals[0]
         batch.imported_punches += totals[1]
         batch.duplicate_punches += totals[2]
@@ -99,8 +125,28 @@ def receive(parsed):
     state.last_punch = max(item['punched_at'] for item in parsed)
     state.parsed, state.imported, state.duplicates = result['parsed'], result['imported'], result['duplicates']
     state.total_imported += result['imported']
+    state.skipped_out_of_range += len(out_of_range)
+    state.last_ip = remote_ip
     state.save()
     return result
+
+
+def failed_auth_allowed(request):
+    """Cuota de tokens inválidos por IP, compartida entre funciones serverless."""
+    from django.conf import settings
+    if not getattr(settings, 'CLOUD_MODE', False):
+        return True
+    from cloud.security import client_ip, consume_bucket
+    return consume_bucket('fichador:' + client_ip(request), FAILED_AUTH_LIMIT)
+
+
+def request_ip(request):
+    from django.conf import settings
+    if getattr(settings, 'CLOUD_MODE', False):
+        from cloud.security import client_ip
+        value = client_ip(request)
+        return None if value == 'unknown' else value
+    return request.META.get('REMOTE_ADDR') or None
 
 
 @transaction.non_atomic_requests
@@ -118,6 +164,8 @@ def recibir_fichadas(request):
         authorized = bool(digest and len(candidate) >= 32 and constant_time_compare(
             hashlib.sha256(candidate.encode()).hexdigest(), digest))
     if not authorized:
+        if not failed_auth_allowed(request):
+            return JsonResponse({'error': 'Demasiados intentos'}, status=429)
         return JsonResponse({'error': 'No autorizado'}, status=401)
     if not request.is_secure():
         return JsonResponse({'error': 'Se requiere HTTPS'}, status=400)
@@ -137,7 +185,7 @@ def recibir_fichadas(request):
         with timezone.override(ZONE):
             if request.headers.get('X-Fichador-Check') == '1':
                 return JsonResponse(check_existing(parsed))
-            return JsonResponse(receive(parsed))
+            return JsonResponse(receive(parsed, request_ip(request)))
     except DatabaseError:
         # The atomic block has rolled back; client retains all pending events.
         return JsonResponse({'error': 'No se confirmó el lote; reintentar'}, status=503)

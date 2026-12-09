@@ -32,7 +32,8 @@ class FichadorTest(TestCase):
         StaffMember.objects.create(dni='123', full_name='Prueba')
         a, b = self.send(), self.send()
         self.assertEqual(a.status_code, 200)
-        self.assertEqual(a.json(), {'parsed': 1, 'imported': 1, 'duplicates': 0, 'skipped': 0, 'unknown_people': 0})
+        self.assertEqual(a.json(), {'parsed': 1, 'imported': 1, 'duplicates': 0, 'skipped': 0, 'unknown_people': 0,
+                                    'out_of_range': 0})
         self.assertEqual(b.json()['duplicates'], 1)
         self.assertEqual(AttendancePunch.objects.count(), 1)
         self.assertEqual(AttendanceImport.objects.count(), 1)
@@ -154,6 +155,23 @@ class FichadorTest(TestCase):
             path.unlink()
         self.assertEqual(FichadorSync.objects.get(pk=1).token_digest, hashlib.sha256(self.token.encode()).hexdigest())
 
+    def test_out_of_range_dates_are_confirmed_but_never_imported(self):
+        payload = {'fichadas': [{'id': '123', 'fecha_hora': '2001-01-01T07:30:00'},
+                                {'id': '123', 'fecha_hora': '2099-01-01T07:30:00'},
+                                {'id': '123', 'fecha_hora': '2026-11-13T07:30:00'}]}
+        result = self.send(payload).json()
+        # El agente confirma el lote: imported + duplicates == parsed y skipped == 0.
+        self.assertEqual((result['parsed'], result['imported'], result['duplicates'], result['skipped']), (3, 1, 2, 0))
+        self.assertEqual(result['out_of_range'], 2)
+        self.assertEqual(AttendancePunch.objects.count(), 1)
+        self.assertEqual(FichadorSync.objects.get().skipped_out_of_range, 2)
+        check = self.send(payload, HTTP_X_FICHADOR_CHECK='1').json()
+        self.assertEqual(check['missing'], [])
+
+    def test_records_source_ip(self):
+        self.send(REMOTE_ADDR='198.51.100.7')
+        self.assertEqual(FichadorSync.objects.get().last_ip, '198.51.100.7')
+
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
@@ -181,3 +199,4 @@ class FichadorConcurrencyTest(TransactionTestCase):
         self.assertEqual(sum(result['duplicates'] for result in results), 1)
         self.assertEqual(AttendanceImport.objects.count(), 1)
         self.assertEqual(AttendanceDay.objects.count(), 1)
+

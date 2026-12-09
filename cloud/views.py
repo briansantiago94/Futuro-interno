@@ -25,7 +25,8 @@ from flota.models import AppUser
 from flota.permissions import KEYS, CHOICES
 from .models import AdminGrant, AdminAudit, Provision
 from flota.pwa import manifest
-from .security import allow_login, admin_action, consume_grant, grant_query, client_ip, ADMIN_VERIFICATION_TTL, restore_santiago_admin
+from .security import (allow_login, admin_action, active_grant, client_ip, ADMIN_VERIFICATION_TTL,
+                       VERIFIED_NEXT_PATHS, restore_owner_admin)
 
 # Hash señuelo con el mismo algoritmo/costo; no corresponde a ninguna cuenta.
 DUMMY_HASH = make_password(secrets.token_urlsafe(32))
@@ -55,11 +56,10 @@ def csrf(request):
 
 @require_http_methods(['GET', 'POST'])
 def login(request):
-    restore_santiago_admin()
+    # La página pública no lista usuarios ni fotos y no escribe en la base.
     def login_page(error=None, selected_username='', status=200):
-        users = AppUser.objects.filter(active=True, requires_password=True).only('name', 'photo').order_by('pk')
         response = render(request, 'cloud/login.html', {
-            'login_users': users, 'selected_username': selected_username, 'error': error,
+            'selected_username': selected_username, 'error': error,
         }, status=status)
         response['Cache-Control'] = 'no-store'
         return response
@@ -84,6 +84,13 @@ def login(request):
         if request.path.startswith('/api/'):
             return JsonResponse({'error': 'Usuario o contraseña incorrectos.'}, status=401)
         return login_page('Usuario o contraseña incorrectos.', name, status=401)
+    if user.must_change_password:
+        # La contraseña inicial es pública: en la web nunca abre una sesión.
+        message = ('Esta cuenta todavía tiene la contraseña inicial. Cambiala desde el escritorio '
+                   'o pedile al propietario una nueva con verificación de Google.')
+        if request.path.startswith('/api/'):
+            return JsonResponse({'error': message}, status=403)
+        return login_page(message, name, status=403)
     login_app_user(request, user)
     if request.path.startswith('/api/'):
         return JsonResponse({'user': {'id': user.pk, 'name': user.name, 'role': user.role}})
@@ -123,9 +130,13 @@ def google_start(request):
         return JsonResponse({'error': 'Acción no autorizada.'}, status=403)
     if not all((settings.GOOGLE_ADMIN_EMAIL, settings.GOOGLE_CLIENT_ID, settings.GOOGLE_CLIENT_SECRET)):
         return JsonResponse({'error': 'La autorización de Google todavía no está configurada.'}, status=503)
+    next_path = request.GET.get('next', '')
+    next_path = next_path if next_path in VERIFIED_NEXT_PATHS else ''
+    if recovery:
+        next_path = '/usuarios/'
     state, nonce, verifier = (secrets.token_urlsafe(32) for _ in range(3))
     request.session['oauth_flow'] = {'state': state, 'nonce': nonce, 'verifier': verifier,
-        'action': action, 'started': timezone.now().timestamp(), 'recovery': recovery,
+        'action': action, 'started': timezone.now().timestamp(), 'recovery': recovery, 'next': next_path,
         'fingerprint': '' if recovery else session_fingerprint(request.app_user)}
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
     params = {'client_id': settings.GOOGLE_CLIENT_ID, 'redirect_uri': settings.APP_ORIGIN + reverse('cloud_google_callback'),
@@ -160,15 +171,21 @@ def google_callback(request):
                 or claims.get('email_verified') is not True
                 or claims.get('email', '').lower() not in getattr(settings, 'FUTURO_ADMIN_GOOGLE_EMAILS', [settings.GOOGLE_ADMIN_EMAIL])
                 or not claims.get('sub')
-                or (settings.GOOGLE_ADMIN_SUB and claims['sub'] != settings.GOOGLE_ADMIN_SUB)
                 or not flow['started'] - 30 <= float(claims['iat']) <= now.timestamp() + 30):
             raise ValueError('Identidad no autorizada.')
     except (requests.RequestException, GoogleAuthError, ValueError, KeyError, TypeError):
         return JsonResponse({'error': 'Google no pudo verificar la cuenta administradora. Intentá nuevamente.'}, status=403)
+    if not settings.GOOGLE_ADMIN_SUB:
+        # Falla cerrado: el email solo no basta para fijar la identidad del propietario.
+        # El "sub" no es secreto; se muestra al email ya verificado para configurarlo.
+        return JsonResponse({'error': 'Falta GOOGLE_ADMIN_SUB. Configurá esta variable en el servidor y reintentá.',
+                             'GOOGLE_ADMIN_SUB': claims['sub']}, status=503)
+    if not constant_time_compare(claims['sub'], settings.GOOGLE_ADMIN_SUB):
+        return JsonResponse({'error': 'Google no pudo verificar la cuenta administradora. Intentá nuevamente.'}, status=403)
     if recovery:
-        user = restore_santiago_admin()
+        user = restore_owner_admin()
         if not user:
-            return JsonResponse({'error': 'No existe el administrador Santiago.'}, status=403)
+            return JsonResponse({'error': 'No existe un propietario configurado.'}, status=403)
         login_app_user(request, user)
     request.session.cycle_key()
     AdminGrant.objects.filter(user=request.app_user, consumed_at__isnull=True).update(consumed_at=now)
@@ -176,7 +193,8 @@ def google_callback(request):
         fingerprint=session_fingerprint(request.app_user), action=flow['action'],
         expires_at=now + ADMIN_VERIFICATION_TTL, google_subject=claims['sub'])
     request.session['admin_grant'] = str(grant.pk)
-    return redirect('user_list')
+    next_path = flow.get('next') if flow.get('next') in VERIFIED_NEXT_PATHS else ''
+    return redirect(next_path or 'user_list')
 
 
 @require_GET
@@ -210,7 +228,7 @@ def user_write(request, pk=None):
     except (ValueError, UnicodeError, ValidationError) as exc:
         return JsonResponse({'error': 'Datos inválidos o contraseña que no cumple los requisitos.'}, status=400)
     target = get_object_or_404(AppUser.objects.select_for_update(), pk=pk) if pk else AppUser()
-    grant = consume_grant(request, request.path)
+    grant = active_grant(request, request.path)
     if not grant:
         return JsonResponse({'error': 'Verificá tu identidad con Google antes de guardar.',
                              'verify': reverse('cloud_google_start') + '?' + urlencode({'action': request.path})}, status=403)

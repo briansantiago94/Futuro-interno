@@ -114,7 +114,8 @@ DATABASES = {
         'OPTIONS': {'timeout': 30, 'transaction_mode': 'IMMEDIATE'},
     }
 }
-SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
+# Sesiones en la base: revocables y sin depender de que nadie lea secret_key.
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
 
 
 # Password validation
@@ -126,6 +127,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 10},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
@@ -170,3 +172,5 @@ SESSION_COOKIE_AGE = int(os.environ.get("DJANGO_SESSION_COOKIE_AGE", "28800"))
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+TEST_RUNNER = 'flota.test_runner.Runner'

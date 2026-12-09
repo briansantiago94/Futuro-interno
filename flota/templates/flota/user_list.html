@@ -65,7 +65,7 @@
                                 <summary class="action-dot-button" aria-label="Acciones de {{ user.name }}">Acciones</summary>
                                 <div class="row-menu-panel">
                                     <a class="button small" href="{% url 'user_edit' user.pk %}">Editar</a>
-                                    {% if cloud_user_admin and user.name == 'Santiago' %}
+                                    {% if cloud_user_admin and user.is_owner %}
                                         <span class="muted">Administrador protegido</span>
                                     {% elif user.requires_password %}
                                         <form method="post" action="{% url 'user_toggle_password_required' user.pk %}" data-confirm="{{ user.name }} va a poder ingresar sin contraseña desde la pantalla de ingreso." data-confirm-title="¿Dejar de pedir contraseña?" data-confirm-label="No pedir contraseña" data-confirm-tone="danger">
