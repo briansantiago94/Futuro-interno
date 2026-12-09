@@ -10,8 +10,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: crmne/zapfast
           ref: 4497f08cee368235dedb4848990916bb40bfc88e
