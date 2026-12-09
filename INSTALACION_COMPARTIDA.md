@@ -101,3 +101,15 @@ Se retiraron el perfil remoto, sus comandos, dependencias exclusivas, plantillas
 El código anterior se preservó fuera del proyecto, en `F:\Futuro interno - Claudio Mejorado\Respaldo codigo antes de datos compartidos.zip`. Las plantillas NSIS locales proceden de electron-builder 26.15.3 y deben revisarse al actualizar esa dependencia.
 
 La política vigente de retención, purga y restauración está en `RESPALDOS_Y_CONCURRENCIA_1.4.0.md`. Esta política sustituye los respaldos heredados de versiones anteriores.
+
+## Permisos de la carpeta compartida (desde 2026-12-09)
+
+La carpeta `C:\ProgramData\FuturoConstrucciones` (base, clave de sesión, respaldos) ya no es modificable por todos los usuarios de Windows. El instalador crea el grupo local **FuturoConstrucciones**, agrega las cuentas locales habilitadas que existen al instalar y la cuenta con sesión abierta, y deja acceso sólo a ese grupo, a SYSTEM y a Administradores.
+
+Para habilitar una cuenta creada después (o una cuenta de dominio), desde una consola de administrador:
+
+```powershell
+net localgroup FuturoConstrucciones <usuario> /add
+```
+
+La cuenta debe cerrar sesión y volver a entrar para que el cambio aplique.

@@ -5,7 +5,16 @@ from datetime import timedelta
 from flota.models import AppUser
 from flota.access import session_fingerprint
 from cloud.models import Provision, AdminGrant
-from cloud.security import restore_santiago_admin
+from cloud.security import restore_santiago_admin as restore_owner
+
+
+def restore_santiago_admin():
+    """Propietario con contraseña propia: la inicial pública nunca abre sesión web."""
+    user = restore_owner()
+    if user.must_change_password:
+        user.set_password('Strong-test-2847-owner')
+        user.save()
+    return user
 
 
 class AdminRecoveryTests(TestCase):
@@ -18,15 +27,18 @@ class AdminRecoveryTests(TestCase):
                          ('Santiago', 'admin', True, None, True))
 
     def test_anonymous_google_recovery_requires_verified_owner(self):
+        AppUser.objects.filter(is_owner=True).update(must_change_password=True)
         response = self.client.get('/oauth/google/iniciar/', {'next': 'https://evil.invalid'})
         self.assertEqual(response.status_code,302)
         flow = self.client.session['oauth_flow']
-        claims = {'nonce':flow['nonce'], 'email_verified':True, 'email':'ruizbessonsanti@gmail.com',
+        claims = {'nonce':flow['nonce'], 'email_verified':True, 'email':'owner@example.com',
                   'sub':'owner-sub', 'iat':timezone.now().timestamp()}
         token = Mock(); token.json.return_value={'id_token':'test-only'}
         with patch('cloud.views.requests.post',return_value=token), patch('cloud.views.verify_oauth2_token',return_value=claims):
             response=self.client.get('/api/auth/google/callback',{'state':flow['state'],'code':'test-only'})
-        self.assertRedirects(response,'/usuarios/')
+        self.assertRedirects(response,'/usuarios/', fetch_redirect_response=False)
+        # Con la contraseña inicial pública, lo primero es definir una propia.
+        self.assertRedirects(self.client.get('/usuarios/'), '/mi-usuario/clave-inicial/', fetch_redirect_response=False)
         user=AppUser.objects.get(pk=self.client.session['app_user_id'])
         self.assertEqual(user.name,'Santiago')
         self.assertEqual(user.permissions,None)

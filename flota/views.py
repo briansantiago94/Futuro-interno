@@ -14,7 +14,7 @@ from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequ
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Max, OuterRef, Q, Subquery, Sum
+from django.db.models import Count, Max, Q, Sum
 from django.db.models.deletion import ProtectedError
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
@@ -360,9 +360,9 @@ class ActivityFeed:
 
 def login_is_limited(user, remote_addr):
     since = timezone.now() - timedelta(minutes=settings.LOGIN_LOCKOUT_MINUTES)
+    # Por cuenta: en el escritorio la dirección remota es siempre la misma.
     failed_attempts = LoginAttempt.objects.filter(
         user=user,
-        remote_addr=remote_addr,
         success=False,
         created_at__gte=since,
     ).count()
@@ -408,12 +408,30 @@ def logout_view(request):
     return redirect("login")
 
 
+def initial_password_change(request):
+    """Primer ingreso con la contraseña inicial pública: obliga a definir una propia."""
+    user = current_app_user(request)
+    if not user:
+        return redirect("login")
+    if not (user.must_change_password and user.requires_password):
+        return redirect("index")
+    form = PasswordChangeForm(user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        # La huella de sesión cambió con la contraseña: se renueva para no cerrar la sesión.
+        login_app_user(request, user)
+        messages.success(request, "Contraseña actualizada.")
+        return redirect("index")
+    return render(request, "flota/password_change.html", {"form": form, "initial_password": True})
+
+
 @require_full_access
 def password_change(request):
     user = current_app_user(request)
     form = PasswordChangeForm(user, request.POST or None)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        user = form.save()
+        login_app_user(request, user)
         messages.success(request, "Contraseña actualizada.")
         return redirect("index")
     return render(request, "flota/password_change.html", {"form": form})
@@ -427,7 +445,7 @@ def user_list(request):
 
 @require_full_access
 def user_create(request):
-    form = AppUserCreateForm(request.POST or None, request.FILES or None)
+    form = AppUserCreateForm(request.POST or None, request.FILES or None, current_user=current_app_user(request))
     if request.method == "POST" and form.is_valid():
         user = form.save()
         messages.success(request, f"Usuario {user.name} creado.")
@@ -451,7 +469,8 @@ def user_edit(request, pk):
     if request.method == "POST" and form.is_valid():
         user = form.save()
         if user.pk == current_user.pk:
-            request.app_user = user
+            # Editarse a sí mismo cambia la huella de sesión: se renueva para seguir dentro.
+            login_app_user(request, user)
         messages.success(request, f"Usuario {user.name} actualizado.")
         if getattr(settings, 'CLOUD_MODE', False):
             from cloud.security import audit_user_change
@@ -467,8 +486,8 @@ def user_edit(request, pk):
 @require_full_access
 def user_toggle_password_required(request, pk):
     user = get_object_or_404(AppUser, pk=pk)
-    if getattr(settings, 'CLOUD_MODE', False) and user.name.casefold() == 'santiago':
-        return HttpResponseBadRequest('Santiago debe conservar una contraseña de acceso.')
+    if getattr(settings, 'CLOUD_MODE', False) and user.is_owner:
+        return HttpResponseBadRequest('El propietario debe conservar una contraseña de acceso.')
     if request.method == "POST":
         if user.requires_password:
             user.requires_password = False
@@ -481,7 +500,7 @@ def user_toggle_password_required(request, pk):
         else:
             messages.error(request, f"Primero cargá una contraseña para {user.name}.")
         if user.pk == current_app_user(request).pk:
-            request.app_user = user
+            login_app_user(request, user)
         if getattr(settings, 'CLOUD_MODE', False):
             from cloud.security import audit_user_change
             audit_user_change(request, user)
@@ -790,31 +809,13 @@ def attendance_dashboard(request):
         messages.warning(request, "La fecha seleccionada no es válida. Elegí una fecha del calendario.")
         return redirect("attendance_dashboard")
 
-    general_view = not raw_date
-    if general_view:
-        # Sólo el último día de cada persona, sin recorrer todo el historial.
-        latest_day = (
-            AttendanceDay.objects.filter(staff_member=OuterRef("pk"))
-            .order_by("-work_date", "-updated_at")
-            .values("pk")[:1]
-        )
-        members = list(
-            StaffMember.objects.filter(active=True)
-            .select_related("group")
-            .annotate(latest_day_id=Subquery(latest_day))
-            .order_by("group__name", "full_name")
-        )
-        latest_days = AttendanceDay.objects.in_bulk(
-            [member.latest_day_id for member in members if member.latest_day_id]
-        )
-        roster_rows = [(member, latest_days.get(member.latest_day_id)) for member in members]
-    else:
-        selected_days = (
-            AttendanceDay.objects.filter(work_date=selected_date, staff_member__isnull=False)
-            .select_related("staff_member", "staff_member__group")
-            .order_by("staff_member__group__name", "staff_member__full_name")
-        )
-        roster_rows = [(day.staff_member, day) for day in selected_days]
+    selected_days = (
+        AttendanceDay.objects.filter(work_date=selected_date, staff_member__isnull=False)
+        .filter(Q(entry_at__isnull=False) | Q(exit_at__isnull=False))
+        .select_related("staff_member", "staff_member__group")
+        .order_by("staff_member__group__name", "staff_member__full_name")
+    )
+    roster_rows = [(day.staff_member, day) for day in selected_days]
 
     attendance_groups = []
     group_lookup = {}
@@ -839,8 +840,7 @@ def attendance_dashboard(request):
     # Resumen informativo: no genera ausencias ni modifica fichadas.
     active_members = list(StaffMember.objects.filter(active=True).select_related('group'))
     active_ids = {member.pk for member in active_members}
-    daily_days = ([day for member, day in roster_rows if member.pk in active_ids] if not general_view else
-                  AttendanceDay.objects.filter(work_date=selected_date, staff_member_id__in=active_ids))
+    daily_days = [day for member, day in roster_rows if member.pk in active_ids]
     present_ids = set()
     late_ids = set()
     active_lookup = {member.pk: member for member in active_members}
@@ -873,7 +873,6 @@ def attendance_dashboard(request):
             "today": today,
             "yesterday": today - timedelta(days=1),
             "displayed_people_count": len(roster_rows),
-            "general_view": general_view,
             "selected_date": selected_date,
             "unknown_dnis": unknown_dnis,
         },

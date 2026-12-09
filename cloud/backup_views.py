@@ -94,7 +94,7 @@ def backup_page(request):
                 for chunk in uploaded.chunks():
                     stream.write(chunk)
             # La copia previa debe quedar fuera de /tmp antes de cambiar un solo registro.
-            snapshot, counts = backups.export_sqlite()
+            snapshot, counts = backups.export_sqlite(redact=False)
             stored = persist_backup(snapshot)
             backups.record_backup(counts, stored)
             imported = backups.import_records(path)

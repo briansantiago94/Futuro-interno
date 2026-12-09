@@ -105,5 +105,5 @@ def allowed(user, name, method='GET'):
 
 
 def is_emergency_restore_internal_user(user):
-    return bool(user and user.active and user.name.casefold() == 'santiago' and
+    return bool(user and user.active and getattr(user, 'is_owner', False) and
                 (user.can_manage_all or (user.permissions is not None and 'users.manage' in user.permissions)))

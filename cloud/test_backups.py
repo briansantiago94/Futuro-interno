@@ -25,7 +25,11 @@ class BackupRoundTripTests(TransactionTestCase):
             backups.import_records(path)
             driver.refresh_from_db()
             self.assertEqual(driver.name, 'Fernando P')
-            self.assertEqual(AppUser.objects.filter(pk=user.pk).values().get(), original_user)
+            # Las credenciales y la versión de sesión de la web nunca se pisan desde un archivo.
+            current = AppUser.objects.filter(pk=user.pk).values().get()
+            self.assertEqual(str(current['session_version']), '00000000-0000-0000-0000-000000000001')
+            self.assertEqual({k: v for k, v in current.items() if k != 'session_version'},
+                             {k: v for k, v in original_user.items() if k != 'session_version'})
             self.assertEqual(FrequentDriver.objects.filter(pk=driver.pk).count(), 1)
             newer = FrequentDriver.objects.create(name='Nuevo')
             self.assertGreater(newer.pk, driver.pk)
@@ -92,3 +96,53 @@ class BackupRoundTripTests(TransactionTestCase):
             self.assertEqual(client_ip(request), '203.0.113.9')
         with patch.dict('os.environ', {}, clear=True):
             self.assertEqual(client_ip(request), '127.0.0.1')
+
+    def test_download_redacts_credentials_and_omits_sessions(self):
+        from django.contrib.sessions.backends.db import SessionStore
+        user = AppUser.objects.create(name='Con clave', role='operator')
+        user.set_password('Strong-test-2847-redact')
+        user.save()
+        session = SessionStore()
+        session['app_user_id'] = user.pk
+        session.save()
+        path, counts = backups.export_sqlite()
+        try:
+            with closing(sqlite3.connect(path)) as db:
+                hashes = [row[0] for row in db.execute('SELECT password_hash FROM flota_appuser')]
+                sessions = db.execute('SELECT COUNT(*) FROM django_session').fetchone()[0]
+            self.assertTrue(hashes)
+            self.assertEqual(set(hashes), {''})
+            self.assertEqual(sessions, 0)
+        finally:
+            path.unlink(missing_ok=True)
+        internal, _ = backups.export_sqlite(redact=False)
+        try:
+            with closing(sqlite3.connect(internal)) as db:
+                stored = db.execute('SELECT password_hash FROM flota_appuser WHERE id = ?', [user.pk]).fetchone()[0]
+            self.assertEqual(stored, user.password_hash)
+        finally:
+            internal.unlink(missing_ok=True)
+
+    def test_import_never_grants_access_or_ownership(self):
+        owner = AppUser.objects.filter(is_owner=True).first() or AppUser.objects.create(name='Santiago', role='admin')
+        self.assertTrue(owner.is_owner)
+        path, _ = backups.export_sqlite(redact=False)
+        try:
+            with closing(sqlite3.connect(path)) as db:
+                db.execute("UPDATE flota_appuser SET role='admin', permissions=NULL, active=1, password_hash='x' WHERE id != ?", [owner.pk])
+                db.execute("INSERT INTO flota_appuser (id, name, role, requires_password, password_hash, photo, active, permissions, "
+                           "web_access_enabled, session_version, mfa_secret, mfa_last_counter, is_owner, must_change_password) "
+                           "VALUES (9001, 'santiago', 'admin', 1, 'pbkdf2_sha256$1$x$y', '', 1, NULL, 1, ?, '', -1, 1, 0)",
+                           ['0' * 32])
+                db.commit()
+            before = {row['id']: row for row in AppUser.objects.values()}
+            backups.import_records(path)
+            for pk, row in before.items():
+                self.assertEqual(AppUser.objects.filter(pk=pk).values().get(), row)
+            imported = AppUser.objects.get(pk=9001)
+            self.assertEqual((imported.role, imported.permissions, imported.active, imported.password_hash,
+                              imported.is_owner, imported.web_access_enabled), ('operator', [], False, '', False, False))
+            self.assertNotEqual(imported.name.casefold(), 'santiago')
+            self.assertEqual(AppUser.objects.filter(is_owner=True).count(), 1)
+        finally:
+            path.unlink(missing_ok=True)

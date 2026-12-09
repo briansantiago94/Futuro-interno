@@ -1610,14 +1610,14 @@ class UserAccessTests(SeededCatalogTestCase):
             "/mi-usuario/clave/",
             {
                 "current_password": "1573",
-                "new_password": "2468",
-                "confirm_password": "2468",
+                "new_password": "Nueva-clave-2468",
+                "confirm_password": "Nueva-clave-2468",
             },
         )
 
         self.assertEqual(response.status_code, 302)
         user.refresh_from_db()
-        self.assertTrue(user.check_password("2468"))
+        self.assertTrue(user.check_password("Nueva-clave-2468"))
 
     def test_admin_can_edit_and_delete_movement_from_app(self):
         user = AppUser.objects.get(name="Santiago")
@@ -1906,8 +1906,8 @@ class UserAccessTests(SeededCatalogTestCase):
                 "name": "Porteria 2",
                 "role": AppUser.ROLE_OPERATOR,
                 "requires_password": "on",
-                "password": "4321",
-                "confirm_password": "4321",
+                "password": "Nueva-clave-4321",
+                "confirm_password": "Nueva-clave-4321",
                 "active": "on",
                 "photo": SimpleUploadedFile("foto.png", b"\x89PNG\r\n\x1a\n" + b"imagen", content_type="image/png"),
             },
@@ -1916,7 +1916,7 @@ class UserAccessTests(SeededCatalogTestCase):
         self.assertEqual(response.status_code, 302)
         user = AppUser.objects.get(name="Porteria 2")
         self.assertTrue(user.requires_password)
-        self.assertTrue(user.check_password("4321"))
+        self.assertTrue(user.check_password("Nueva-clave-4321"))
         self.assertTrue(user.photo.name)
 
     def test_admin_can_change_other_user_password(self):
@@ -1931,14 +1931,14 @@ class UserAccessTests(SeededCatalogTestCase):
                 "role": target.role,
                 "requires_password": "on",
                 "active": "on",
-                "new_password": "2468",
-                "confirm_password": "2468",
+                "new_password": "Nueva-clave-2468",
+                "confirm_password": "Nueva-clave-2468",
             },
         )
 
         self.assertEqual(response.status_code, 302)
         target.refresh_from_db()
-        self.assertTrue(target.check_password("2468"))
+        self.assertTrue(target.check_password("Nueva-clave-2468"))
 
     def test_admin_can_disable_user_password_requirement(self):
         admin = AppUser.objects.get(name="Kevin")

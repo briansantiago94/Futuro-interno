@@ -47,9 +47,11 @@ class CatalogosAdminUxTests(TestCase):
         vehicle = Vehicle.objects.create(name="Camioneta UX", identifier="UX001")
         supplier = Supplier.objects.create(name="Proveedor UX")
         delivery = ConcreteDelivery.objects.create(remittance_number="R-UX", cubic_meters="3", destination="Obra UX")
-        self.admin.set_password("1234")
+        self.admin.set_password("Clave-UX-2847")
         self.admin.requires_password = True
         self.admin.save()
+        # Cambiar la contraseña invalida la sesión abierta: se vuelve a ingresar.
+        self.client.post("/ingresar/", {"user_id": self.admin.pk, "password": "Clave-UX-2847"})
         checks = (
             ("/choferes-obras/", f'action="/choferes/{driver.pk}/eliminar/" data-confirm='),
             ("/choferes-obras/", f'action="/obras/{worksite.pk}/eliminar/" data-confirm='),

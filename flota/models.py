@@ -56,17 +56,33 @@ class AppUser(models.Model):
     session_version = models.UUIDField(default=uuid.uuid4, editable=False)
     mfa_secret = models.TextField(blank=True, editable=False)
     mfa_last_counter = models.BigIntegerField(default=-1, editable=False)
+    # Identidad del propietario anclada a la fila, nunca al nombre visible.
+    is_owner = models.BooleanField("propietario", default=False, editable=False)
+    # Contraseña inicial conocida: sólo habilita a definir una nueva.
+    must_change_password = models.BooleanField("debe cambiar la contraseña", default=False, editable=False)
+
+    OWNER_BOOTSTRAP_NAME = 'santiago'
 
     def save(self, *args, **kwargs):
         sensitive = ('password_hash', 'active', 'requires_password', 'web_access_enabled', 'role', 'permissions', 'mfa_secret')
-        old = type(self).objects.filter(pk=self.pk).values(*sensitive, 'name').first() if self.pk else None
-        protected = getattr(settings, 'CLOUD_MODE', False) and (
-            self.name.casefold() == 'santiago' or (old and old['name'].casefold() == 'santiago'))
+        old = type(self).objects.filter(pk=self.pk).values(*sensitive, 'name', 'is_owner').first() if self.pk else None
+        if old:
+            # El indicador de propietario no se cambia desde formularios ni importaciones.
+            self.is_owner = old['is_owner']
+        elif (self.name.casefold() == self.OWNER_BOOTSTRAP_NAME
+              and not type(self).objects.filter(is_owner=True).exists()):
+            # Sólo la primera alta, sin propietario previo, puede reclamar la propiedad.
+            self.is_owner = True
+        protected = getattr(settings, 'CLOUD_MODE', False) and self.is_owner
         if protected:
-            self.name, self.role, self.active, self.requires_password = 'Santiago', self.ROLE_ADMIN, True, True
+            if old:
+                self.name = old['name']
+            self.role, self.active, self.requires_password = self.ROLE_ADMIN, True, True
             self.permissions, self.web_access_enabled = None, True
             if kwargs.get('update_fields') is not None:
                 kwargs['update_fields'] = set(kwargs['update_fields']) | {'name', 'role', 'active', 'requires_password', 'permissions', 'web_access_enabled'}
+        if kwargs.get('update_fields') is not None and 'password_hash' in kwargs['update_fields']:
+            kwargs['update_fields'] = set(kwargs['update_fields']) | {'must_change_password'}
         fields = kwargs.get('update_fields')
         checked = sensitive if fields is None else [name for name in sensitive if name in fields]
         if old and any(old[name] != getattr(self, name) for name in checked):
@@ -122,6 +138,7 @@ class AppUser(models.Model):
 
     def set_password(self, raw_password):
         self.password_hash = make_password(raw_password)
+        self.must_change_password = False
 
     def check_password(self, raw_password):
         if not self.requires_password:
@@ -375,6 +392,8 @@ class FichadorSync(models.Model):
     imported = models.PositiveIntegerField(default=0)
     duplicates = models.PositiveIntegerField(default=0)
     total_imported = models.PositiveBigIntegerField(default=0)
+    last_ip = models.GenericIPAddressField(null=True, blank=True)
+    skipped_out_of_range = models.PositiveBigIntegerField(default=0)
 
 
 class AttendancePunch(models.Model):

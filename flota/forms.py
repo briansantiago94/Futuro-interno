@@ -28,6 +28,17 @@ from .models import (
     toll_worksite_for,
 )
 from .services.upload_safety import validate_upload
+from django.contrib.auth.hashers import check_password
+from django.contrib.auth.password_validation import validate_password
+
+# Contraseñas de arranque históricas, públicas en el repositorio.
+KNOWN_INITIAL_PASSWORDS = {'1573'}
+
+
+def check_new_password(password):
+    if password in KNOWN_INITIAL_PASSWORDS:
+        raise ValidationError("Esa es la contraseña inicial pública. Elegí otra.")
+    validate_password(password)
 from .services.suggestions import ranked_suggestions
 
 
@@ -52,7 +63,6 @@ class PasswordChangeForm(forms.Form):
     )
     new_password = forms.CharField(
         label="Nueva contraseña",
-        min_length=4,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
     confirm_password = forms.CharField(
@@ -68,6 +78,13 @@ class PasswordChangeForm(forms.Form):
         password = self.cleaned_data["current_password"]
         if not self.app_user.check_password(password):
             raise ValidationError("La contraseña no es correcta.")
+        return password
+
+    def clean_new_password(self):
+        password = self.cleaned_data["new_password"]
+        check_new_password(password)
+        if self.app_user.password_hash and check_password(password, self.app_user.password_hash):
+            raise ValidationError("La nueva contraseña tiene que ser distinta de la actual.")
         return password
 
     def clean(self):
@@ -145,20 +162,37 @@ class UserPermissionsMixin:
 class AppUserBaseForm(PhotoSizeMixin, UserPermissionsMixin, forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
-        if getattr(settings, 'CLOUD_MODE', False):
-            from django.contrib.auth.password_validation import validate_password
-            field = 'new_password' if 'new_password' in self.fields else 'password'
-            if cleaned.get(field):
-                try:
-                    validate_password(cleaned[field])
-                except ValidationError as error:
-                    self.add_error(field, error)
+        # Misma política en escritorio y web (AUTH_PASSWORD_VALIDATORS).
+        field = 'new_password' if 'new_password' in self.fields else 'password'
+        if cleaned.get(field):
+            try:
+                check_new_password(cleaned[field])
+            except ValidationError as error:
+                self.add_error(field, error)
+        self.check_delegated_limits(cleaned)
         return cleaned
+
+    def check_delegated_limits(self, cleaned):
+        """Quien administra usuarios sin ser administrador sólo delega lo que ya tiene."""
+        current = getattr(self, 'current_user', None)
+        if not current or current.can_manage_all:
+            return
+        if self.instance.pk and self.instance.pk != current.pk and (
+                self.instance.can_manage_all or self.instance.is_owner):
+            raise ValidationError("Sólo un administrador puede editar a otro administrador.")
+        if cleaned.get('role') == AppUser.ROLE_ADMIN:
+            self.add_error('role', "Sólo un administrador puede otorgar el rol de administrador.")
+        if not cleaned.get('custom_permissions'):
+            self.add_error('custom_permissions', "Elegí permisos individuales: no podés asignar los permisos del rol.")
+            return
+        extra = set(cleaned.get('permission_selection', [])) - set(current.permissions or [])
+        if extra:
+            self.add_error('permission_selection', "No podés otorgar permisos que no tenés.")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if getattr(settings, 'CLOUD_MODE', False) and self.instance.name.casefold() == 'santiago':
-            for key, value in {'name': 'Santiago', 'role': 'admin', 'active': True,
+        if getattr(settings, 'CLOUD_MODE', False) and self.instance.is_owner:
+            for key, value in {'name': self.instance.name, 'role': 'admin', 'active': True,
                                'requires_password': True, 'custom_permissions': False}.items():
                 if key in self.fields:
                     self.fields[key].disabled = True
@@ -181,9 +215,12 @@ class AppUserBaseForm(PhotoSizeMixin, UserPermissionsMixin, forms.ModelForm):
 
 
 class AppUserCreateForm(AppUserBaseForm):
+    def __init__(self, *args, current_user=None, **kwargs):
+        self.current_user = current_user
+        super().__init__(*args, **kwargs)
+
     password = forms.CharField(
         label="Contraseña",
-        min_length=4,
         required=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
@@ -220,7 +257,6 @@ class AppUserCreateForm(AppUserBaseForm):
 class AppUserEditForm(AppUserBaseForm):
     new_password = forms.CharField(
         label="Nueva contraseña",
-        min_length=4,
         required=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
