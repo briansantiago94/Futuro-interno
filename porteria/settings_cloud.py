@@ -23,14 +23,18 @@ query = [(key, value) for key, value in parse_qsl(parsed_url.query)
 url = urlunsplit(parsed_url._replace(query=urlencode(query)))
 if not url.startswith(('postgres://', 'postgresql://')):
     raise ImproperlyConfigured('DATABASE_URL debe apuntar a PostgreSQL remoto; no se permite SQLite.')
-DATABASES = {'default': dj_database_url.parse(url, conn_max_age=0, ssl_require=True)}
+# Con el pooler transaccional de Supabase (puerto 6543) una función serverless "tibia"
+# reutiliza su conexión en vez de repetir el handshake TLS en cada solicitud. Con una
+# conexión directa o de sesión se conserva 0 para no agotar las conexiones del servidor.
+default_max_age = 60 if parsed_url.port == 6543 else 0
+conn_max_age = int(os.environ.get('DJANGO_CONN_MAX_AGE', default_max_age))
+DATABASES = {'default': dj_database_url.parse(url, conn_max_age=conn_max_age, ssl_require=True)}
 DATABASES['default'].update(ATOMIC_REQUESTS=True, DISABLE_SERVER_SIDE_CURSORS=True)
 DATABASES['default']['CONN_HEALTH_CHECKS'] = True
 DATABASES['default']['OPTIONS'].update(connect_timeout=10, prepare_threshold=None)
-INSTALLED_APPS += ['cloud', 'corsheaders']
+INSTALLED_APPS += ['cloud']
 MIDDLEWARE = [m for m in MIDDLEWARE if m not in (
     'flota.middleware.SharedRevisionMiddleware', 'flota.middleware.DatabaseSafetyMiddleware')]
-MIDDLEWARE.insert(1, 'corsheaders.middleware.CorsMiddleware')
 MIDDLEWARE.append('cloud.middleware.CloudGuard')
 ROOT_URLCONF = 'cloud.urls'
 WSGI_APPLICATION = 'porteria.wsgi_cloud.application'
@@ -44,11 +48,12 @@ SESSION_COOKIE_HTTPONLY = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 31536000
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = True
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', ['futurointerno.app', 'futurogaritapersonal.vercel.app'])
 CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS', [
     'https://futurointerno.app', 'https://futurogaritapersonal.vercel.app'])
-CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS', [])
-CORS_ALLOW_CREDENTIALS = True
+# Sin CORS: la web y la PWA son del mismo origen; ningún sitio ajeno lee datos con cookies.
 APP_ORIGIN = os.environ.get('APP_ORIGIN', 'https://futurointerno.app').rstrip('/')
 if APP_ORIGIN not in CSRF_TRUSTED_ORIGINS or not APP_ORIGIN.startswith('https://'):
     raise ImproperlyConfigured('APP_ORIGIN debe ser HTTPS y estar en DJANGO_CSRF_TRUSTED_ORIGINS.')
@@ -91,3 +96,15 @@ else:
             'access_key': project_ref, 'secret_key': supabase_anon, 'security_token': supabase_service,
             'default_acl': None, 'file_overwrite': False, 'signature_version': 's3v4',
             'addressing_style': 'path', 'querystring_auth': True, 'querystring_expire': 300}}
+
+
+# Las fotos y adjuntos se muestran con URLs firmadas del almacenamiento privado.
+def storage_origin():
+    endpoint = os.environ.get('S3_ENDPOINT_URL', '') if os.environ.get('S3_ENDPOINT_URL') else os.environ.get('SUPABASE_URL', '')
+    parts = urlsplit(endpoint)
+    return f'{parts.scheme}://{parts.netloc}' if parts.scheme == 'https' and parts.netloc else ''
+
+
+CSP_IMG_SOURCES = CSP_IMG_SOURCES + ([storage_origin()] if storage_origin() else [])
+CSP_FORM_ACTIONS = CSP_FORM_ACTIONS + ['https://accounts.google.com']
+CONTENT_SECURITY_POLICY = build_content_security_policy(CSP_IMG_SOURCES, CSP_FORM_ACTIONS)

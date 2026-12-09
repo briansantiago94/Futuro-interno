@@ -495,6 +495,12 @@ const MIME_TYPES = {
 };
 // Un archivo subido por un usuario nunca se interpreta como página ni como script.
 const ACTIVE_EXTENSIONS = new Set(['.html', '.htm', '.xhtml', '.xml', '.svg', '.js', '.mjs']);
+// Todo el contenido sale del propio esquema: sin orígenes externos ni plugins.
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self'", "object-src 'none'",
+  "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
+].join('; ');
 
 async function serveFile(root, encodedPath, { userContent = false } = {}) {
   let relative;
@@ -521,7 +527,7 @@ async function serveFile(root, encodedPath, { userContent = false } = {}) {
     return textResponse(500, 'No se pudo leer el archivo.');
   }
   const extension = path.extname(file).toLowerCase();
-  const headers = { 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' };
+  const headers = { 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache', 'content-security-policy': CONTENT_SECURITY_POLICY };
   if (userContent && ACTIVE_EXTENSIONS.has(extension)) {
     headers['content-type'] = 'application/octet-stream';
     headers['content-disposition'] = 'attachment';
@@ -599,6 +605,7 @@ function buildResponse(request, result) {
   for (const [name, value] of result.headers) {
     if (name.toLowerCase() !== 'set-cookie') headers.append(name, value);
   }
+  if (!headers.has('content-security-policy')) headers.set('content-security-policy', CONTENT_SECURITY_POLICY);
   const withoutBody = method === 'HEAD' || [204, 205, 304].includes(result.status);
   return new Response(withoutBody ? null : result.body, { status: result.status, headers });
 }
@@ -620,9 +627,7 @@ async function handleLocalRequest(request) {
   }
   if (parsed.host !== 'app') return textResponse(404, 'No se encontró la página.');
   if (parsed.pathname.startsWith('/static/')) return serveFile(staticRoot(), parsed.pathname.slice('/static/'.length));
-  if (parsed.pathname.startsWith('/media/')) {
-    return serveFile(runtimePaths().media, parsed.pathname.slice('/media/'.length), { userContent: true });
-  }
+  // /media/ ya no se lee directo del disco: Django aplica los permisos de cada pantalla.
 
   try {
     const body = Buffer.from(await request.arrayBuffer());
@@ -730,6 +735,13 @@ function createWindow() {
     })()`).catch(() => {});
   });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // La ventana principal sólo navega dentro del esquema propio.
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith(`${scheme}://app/`)) event.preventDefault();
+  });
+  if (!isDevelopment) {
+    mainWindow.webContents.on('devtools-opened', () => mainWindow.webContents.closeDevTools());
+  }
   if (smokeTestFile) {
     runSmokeTest(mainWindow);
   } else {
@@ -805,7 +817,9 @@ function registerHandlers() {
   const defaultSession = session.defaultSession;
   defaultSession.webRequest.onBeforeRequest((details, callback) => {
     const localDownload = details.url.startsWith(`blob:${scheme}://app/`) && details.webContentsId === mainWindow?.webContents.id;
-    const allowed = details.url.startsWith(`${scheme}://`) || details.url.startsWith('devtools://') || localDownload;
+    // Las herramientas de desarrollo sólo se permiten en la app sin empaquetar.
+    const devtools = isDevelopment && details.url.startsWith('devtools://');
+    const allowed = details.url.startsWith(`${scheme}://`) || devtools || localDownload;
     callback({ cancel: !allowed });
   });
   // La app no usa cámara, micrófono, notificaciones ni ubicación.

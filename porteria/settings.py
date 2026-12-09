@@ -3,6 +3,7 @@ Django settings for porteria project.
 """
 
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -25,7 +26,9 @@ def env_list(name, default):
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
-DEBUG = env_bool("DJANGO_DEBUG", True)
+# Apagado salvo que se pida explícitamente (DJANGO_DEBUG=1) para desarrollo local.
+DEBUG = env_bool("DJANGO_DEBUG", False)
+RUNNING_TESTS = len(sys.argv) > 1 and sys.argv[1] == "test"
 SHARED_DATA = env_bool("FUTURO_SHARED_DATA", False)
 STRICT_EXTERNAL_REFRESH = env_bool("FUTURO_STRICT_EXTERNAL_REFRESH", True)
 DESKTOP_POLICY = env_bool("FUTURO_BACKUP_POLICY", False)
@@ -37,8 +40,10 @@ MAX_REQUEST_BYTES = 25 * 1024 * 1024
 # La clave fija sólo sirve para desarrollo y pruebas locales.
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
-    if not DEBUG:
-        raise ImproperlyConfigured("Falta DJANGO_SECRET_KEY: sin DEBUG no se usa la clave de desarrollo.")
+    if not (DEBUG or RUNNING_TESTS):
+        raise ImproperlyConfigured(
+            "Falta DJANGO_SECRET_KEY. Para desarrollo local definí DJANGO_DEBUG=1; "
+            "la app de escritorio genera y pasa su propia clave.")
     SECRET_KEY = "django-insecure-solo-desarrollo-local"
 
 # app.local es el host interno de la app de escritorio: no se resuelve ni se publica.
@@ -67,6 +72,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'flota.middleware.SecurityHeadersMiddleware',
     'flota.middleware.SharedRevisionMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -157,6 +163,24 @@ STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = '/media/'
 MEDIA_ROOT = APP_STORAGE_DIR / 'media'
+
+# Sin scripts en línea ni orígenes externos. Los estilos en línea quedan permitidos sólo
+# para la ventana de impresión, que escribe un documento con su propio <style>.
+CSP_IMG_SOURCES = ["'self'", 'data:', 'blob:']
+CSP_FORM_ACTIONS = ["'self'"]
+
+
+def build_content_security_policy(img_sources, form_actions):
+    return '; '.join([
+        "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+        'img-src ' + ' '.join(img_sources), "font-src 'self' data:", "connect-src 'self'",
+        "object-src 'none'", "base-uri 'self'", 'form-action ' + ' '.join(form_actions),
+        "frame-ancestors 'self'",
+    ])
+
+
+CONTENT_SECURITY_POLICY = build_content_security_policy(CSP_IMG_SOURCES, CSP_FORM_ACTIONS)
+PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), interest-cohort=()'
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"

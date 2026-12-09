@@ -4,8 +4,8 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const template = fs.readFileSync(path.join(__dirname, '..', '..', 'flota', 'templates', 'flota', 'departure_form.html'), 'utf8');
-const script = template.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+// El script vive en un archivo estático (CSP sin scripts en línea).
+const script = fs.readFileSync(path.join(__dirname, '..', '..', 'flota', 'static', 'flota', 'departure-form.js'), 'utf8');
 
 function element(value = '') {
   const listeners = new Map();
@@ -41,7 +41,7 @@ test('el campo oculto de obra no bloquea el KM automático', () => {
     querySelectorAll: () => [],
   };
   const window = element();
-  vm.runInNewContext(script, { document, window, JSON }, { filename: 'departure_form.html' });
+  vm.runInNewContext(script, { document, window, JSON }, { filename: 'departure-form.js' });
 
   nodes['id_vehicle'].value = '1';
   nodes['id_vehicle'].dispatch('change');

@@ -27,6 +27,7 @@ class AdminRecoveryTests(TestCase):
                          ('Santiago', 'admin', True, None, True))
 
     def test_anonymous_google_recovery_requires_verified_owner(self):
+        AppUser.objects.filter(is_owner=True).update(must_change_password=True)
         response = self.client.get('/oauth/google/iniciar/', {'next': 'https://evil.invalid'})
         self.assertEqual(response.status_code,302)
         flow = self.client.session['oauth_flow']

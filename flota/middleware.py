@@ -99,3 +99,20 @@ class SharedRevisionMiddleware:
                 response['Content-Length'] = str(len(response.content))
                 response['Cache-Control'] = 'no-store'
             return response
+
+
+class SecurityHeadersMiddleware:
+    """CSP sin scripts en línea y sin APIs del navegador que la app no usa."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        policy = getattr(settings, 'CONTENT_SECURITY_POLICY', '')
+        if policy and 'Content-Security-Policy' not in response:
+            response['Content-Security-Policy'] = policy
+        permissions = getattr(settings, 'PERMISSIONS_POLICY', '')
+        if permissions and 'Permissions-Policy' not in response:
+            response['Permissions-Policy'] = permissions
+        return response

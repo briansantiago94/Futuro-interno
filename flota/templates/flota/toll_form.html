@@ -1,4 +1,5 @@
 {% extends "flota/base.html" %}
+{% load static %}
 {% block title %}Editar peaje | Futuro Construcciones{% endblock %}
 {% block content %}
 <header class="page-heading">
@@ -43,14 +44,5 @@
         </div>
     </form>
 </section>
-<script>
-    (() => {
-        const toll = document.getElementById("id_is_toll");
-        const load = document.querySelector("[data-toll-load-field]");
-        if (!toll || !load) return;
-        const update = () => { load.hidden = !toll.checked && !load.querySelector(".errorlist"); };
-        toll.addEventListener("change", update);
-        update();
-    })();
-</script>
+<script src="{% static 'flota/toll-form.js' %}"></script>
 {% endblock %}

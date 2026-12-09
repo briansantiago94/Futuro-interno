@@ -88,9 +88,10 @@ class CloudAuthTests(TestCase):
         self.assertRedirects(response, '/')
 
     def test_initial_public_password_never_opens_a_web_session(self):
+        from django.contrib.auth.hashers import make_password
         kevin = AppUser.objects.get(name='Kevin')
-        self.assertTrue(kevin.must_change_password)
-        AppUser.objects.filter(pk=kevin.pk).update(active=True, requires_password=True)
+        AppUser.objects.filter(pk=kevin.pk).update(active=True, requires_password=True,
+                                                   password_hash=make_password('1573'), must_change_password=True)
         response = self.post('/api/auth/login', {'username': 'Kevin', 'password': '1573'})
         self.assertEqual(response.status_code, 403)
         self.assertNotIn('app_user_id', self.client.session)
