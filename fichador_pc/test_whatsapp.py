@@ -51,6 +51,34 @@ class SenderTest(unittest.TestCase):
         self.status={'bridge':1,'locked':False,'accounts':[{'id':'1','phone':CONFIG['phone'],'connected':True,'needs_link':False,'chats':[{'id':CONFIG['chat'],'name':'Persona prueba'}]}]}
         self.fresh=patch('whatsapp_runtime.fresh_status',lambda:self.status);self.fresh.start();self.addCleanup(self.fresh.stop)
 
+    def test_archive_writer_keeps_zapfast_open_hidden(self):
+        self.fresh.stop()
+        with patch('whatsapp_runtime.fresh_status',lambda:None), patch.object(Sender,'archive_writer',return_value=True):
+            self.sender.keep_archive(True)
+            self.sender.keep_archive(True)  # no relanza antes de un minuto
+        self.launcher.assert_called_once_with(self.root/'app'/'ZapFast-Futuro'/'zapfast.exe', hidden=True)
+        self.fresh.start()
+
+    def test_archive_not_launched_for_other_users_or_when_running(self):
+        with patch.object(Sender,'archive_writer',return_value=True):
+            self.sender.keep_archive(True)  # ZapFast ya responde
+        self.fresh.stop()
+        with patch('whatsapp_runtime.fresh_status',lambda:None), patch.object(Sender,'archive_writer',return_value=False):
+            self.sender.keep_archive(True)
+        with patch('whatsapp_runtime.fresh_status',lambda:None), patch.object(Sender,'archive_writer',return_value=True):
+            self.sender.keep_archive(False)  # sesión bloqueada o desconectada
+        self.fresh.start()
+        self.launcher.assert_not_called()
+
+    def test_archive_writer_requires_listed_sid(self):
+        with tempfile.TemporaryDirectory() as data, patch.dict('os.environ',{'ProgramData':data}):
+            self.assertFalse(self.sender.archive_writer())
+            atomic(Path(data)/'FuturoArchivo'/'config.json',{'version':1,'reader_sid':'S-1-5-21-1','writer_sids':['S-1-5-21-1']})
+            with patch('archivo_seguridad.current_sid',return_value='S-1-5-21-1'):
+                self.assertTrue(self.sender.archive_writer())
+            with patch('archivo_seguridad.current_sid',return_value='S-1-5-21-2'):
+                self.assertFalse(self.sender.archive_writer())
+
     def refresh_export(self):
         name='TEST_attlog.dat';(self.root/'exportaciones'/name).write_bytes(self.raw)
         atomic(self.root/'exportaciones/historial.json',{'at':time.time(),'name':name,'sha256':hashlib.sha256(self.raw).hexdigest(),'count':1})

@@ -40,6 +40,34 @@ revisar el chat: no se reenvía a ciegas para evitar duplicados. No garantiza le
 La exportación LAN debe ser completa y reciente; si el reloj falla, espera y muestra el problema.
 El formato LAN del MB360 todavía requiere comparación física con su archivo USB en la PC destino.
 
+## Hora del reloj
+
+El agente comprueba la hora del MB360 al iniciar y cada 5 minutos (igual que el envío a la web). Primero verifica la hora de Windows con
+NTP (time.windows.com, Cloudflare o Google; error máximo 2 minutos) y que la zona sea UTC-3. Ajusta el
+reloj solo si difiere más de 30 segundos, y confirma el ajuste leyéndolo de nuevo. Si algo falla no toca
+el reloj, lo muestra en el indicador ("Revisar hora del reloj") y reintenta a los 5 minutos.
+No lee ni borra usuarios o fichadas. Para desactivarlo: `"ajustar_hora": false` en `privado\config.json`.
+
+Reemplaza al programa separado «Futuro Reloj Fichador» (FuturoHoraFichador): el instalador lo borra
+de todas las cuentas (acceso de inicio, testigo, programa y su carpeta) para que no queden dos ajustando.
+
+## Archivo de WhatsApp (solo Santiago)
+
+Si la PC tiene las cuentas de Windows Santiago y Garita (y ambas iniciaron sesión alguna vez),
+el instalador activa el archivo de WhatsApp. ZapFast Futuro queda abierto oculto en las dos cuentas
+y guarda una copia cifrada de lo que recibe: textos, adjuntos y también los mensajes borrados
+(eliminados para todos o desde el teléfono). El agente del fichador junta esas copias en
+`ProgramData\FuturoArchivo\privado`, que solo Santiago y Windows pueden leer.
+
+Para consultarlo: clic derecho en el indicador > **Archivo de WhatsApp** (la opción solo aparece en
+Santiago). Permite buscar, ver solo eliminados y exportar adjuntos completos. No envía mensajes.
+
+No recupera mensajes borrados antes de la instalación ni lo que llegue con la PC apagada, sin internet
+o con WhatsApp desvinculado. No cerrar sesión de Windows. El archivo no se puede descifrar copiándolo
+a otra PC (usa la protección de esta instalación de Windows). No borrar `ProgramData\FuturoArchivo`.
+Si estaba instalado el «Archivo local - Santiago» por separado, el instalador lo reemplaza y conserva
+los datos ya capturados.
+
 ## Enviar ahora a la web
 
 Clic derecho en el indicador junto al reloj de Windows > **Enviar fichadas a la web**.

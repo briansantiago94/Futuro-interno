@@ -45,8 +45,12 @@ def security_warning(config):
     return ''
 
 
+TIME_CHECK_SECONDS = 300
+
+
 class Agent:
-    def __init__(self, root, config, token, clock_factory=None, send=None, monotonic=time.monotonic, check=None, manual_request=None):
+    def __init__(self, root, config, token, clock_factory=None, send=None, monotonic=time.monotonic, check=None, manual_request=None,
+                 adjust_time=None):
         self.root, self.config, self.token = Path(root), config, token
         self.clock_factory, self.sender, self.monotonic = clock_factory, send, monotonic
         self.checker, self.manual_request = check, manual_request
@@ -62,8 +66,13 @@ class Agent:
         self.snapshot_lock = threading.Lock()
         self.status = {'pid': os.getpid(), 'clock_error': '', 'web_error': '', 'last_read': None, 'last_send': None,
                        'sending': False, 'manual': self.manual, 'last_result': '', 'export_error': '',
-                       'security_warning': security_warning(config)}
+                       'security_warning': security_warning(config),
+                       'time_result': '', 'time_error': '', 'time_checked': None}
         self.serial = None
+        # Corrección de hora del reloj (ex FuturoHoraFichador): al iniciar y cada 5 minutos,
+        # igual que el envío a la web. Usa la conexión de la lectura: costo despreciable.
+        self.adjust_time = adjust_time
+        self.next_time_check = monotonic()
 
     def snapshot(self):
         with self.snapshot_lock:
@@ -102,8 +111,23 @@ class Agent:
                     if type(exc) is ValueError:
                         self.status['export_error'] = str(exc)[:160]
                     logging.warning(self.status['export_error'])
+            self.check_time(device)
         finally:
             device.disconnect()
+
+    def check_time(self, device):
+        if self.adjust_time is None or self.monotonic() < self.next_time_check:
+            return
+        try:
+            result = self.adjust_time(device)
+            self.status.update(time_result=result, time_error='', time_checked=datetime.now(timezone.utc).isoformat())
+            logging.info(result)
+            self.next_time_check = self.monotonic() + TIME_CHECK_SECONDS
+        except Exception as exc:
+            # Nunca frena la lectura de fichadas; reintenta en la próxima comprobación.
+            self.status['time_error'] = (str(exc) if isinstance(exc, RuntimeError) else 'No se pudo comprobar la hora del reloj (' + type(exc).__name__ + ')')[:200]
+            logging.warning(self.status['time_error'])
+            self.next_time_check = self.monotonic() + TIME_CHECK_SECONDS
 
     def post(self, payload, check=False):
         url = self.config['url'].rstrip('/') + '/api/fichador/fichadas'
@@ -199,6 +223,26 @@ class Agent:
         self.snapshot()
 
 
+def start_archive_collector():
+    """Archivo de WhatsApp (opcional): solo si el instalador lo configuró en esta PC."""
+    try:
+        from archivo_recolector import enabled, run
+        if not enabled():
+            return None
+    except Exception as exc:
+        logging.warning('Archivo de WhatsApp no disponible (%s)', type(exc).__name__)
+        return None
+    def target():
+        try:
+            run()
+        except Exception as exc:
+            logging.warning('Recolector del archivo detenido (%s); se reintenta', type(exc).__name__)
+    thread = threading.Thread(target=target, name='archivo-whatsapp', daemon=True)
+    thread.started = time.monotonic()
+    thread.start()
+    return thread
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', required=True)
@@ -206,8 +250,13 @@ def main():
     parser.add_argument('--whatsapp-worker', action='store_true')
     parser.add_argument('--whatsapp-open', action='store_true')
     parser.add_argument('--zapfast-exe')
+    parser.add_argument('--archivo', action='store_true', help='Abre el visor del archivo de WhatsApp')
     args = parser.parse_args()
     root = Path(args.root)
+    if args.archivo:
+        from archivo_visor import main as visor
+        visor()
+        return
     if args.whatsapp_worker or args.whatsapp_open:
         from whatsapp_runtime import run, open_zapfast
         if args.whatsapp_open:
@@ -258,7 +307,10 @@ def main():
     agent.manual_request = event.requested
     def reader():
         # Each thread owns a SQLite connection; HTTPS never blocks 10-second polling.
-        reader_agent = Agent(root, config, token)
+        adjust = None
+        if config.get('ajustar_hora', True):
+            from hora_reloj import ajustar as adjust
+        reader_agent = Agent(root, config, token, adjust_time=adjust)
         reader_agent.status = agent.status
         reader_agent.snapshot_lock = agent.snapshot_lock
         while True:
@@ -274,9 +326,13 @@ def main():
             time.sleep(max(0.1, 10 - (time.monotonic() - started)))
     thread = threading.Thread(target=reader, daemon=True)
     thread.start()
+    archive = start_archive_collector()
     while True:
         if not thread.is_alive():
             raise RuntimeError('Se detuvo la lectura; reiniciar agente')
+        if archive is not None and not archive.is_alive() and time.monotonic() - archive.started > 60:
+            # Un fallo del archivo nunca detiene las fichadas: se reintenta cada minuto.
+            archive = start_archive_collector()
         agent.poll_web()
         time.sleep(2)
 

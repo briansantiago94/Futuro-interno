@@ -59,7 +59,7 @@ def fresh_status(now=None):
     return status if status and status.get('bridge') == 1 and 0 <= now - status.get('at', 0) <= 15 else None
 
 
-def open_zapfast(exe):
+def open_zapfast(exe, hidden=False):
     path = Path(exe)
     if not path.is_file() or path.name.casefold() != 'zapfast.exe':
         raise ValueError('No se encontro ZapFast Futuro; revisar instalacion')
@@ -75,7 +75,9 @@ def open_zapfast(exe):
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
         except subprocess.TimeoutExpired:
             raise RuntimeError('ZapFast no se pudo cerrar normalmente; usar Salir desde su menu')
-    subprocess.Popen([str(path)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Oculto (archivo de WhatsApp): sigue vinculado y recibiendo sin mostrar ventana.
+    args = [str(path), '--start-hidden'] if hidden else [str(path)]
+    subprocess.Popen(args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 class Sender:
@@ -90,6 +92,23 @@ class Sender:
         self.last_launch = 0
         self.next_try = 0
         self.state = {'status': 'Sin configurar', 'alert': '', 'last_sent': ''}
+
+    def archive_writer(self):
+        """True si esta cuenta de Windows captura para el archivo de WhatsApp."""
+        config = read_json(Path(os.environ['ProgramData']) / 'FuturoArchivo' / 'config.json')
+        if not config or config.get('version') != 1:
+            return False
+        from archivo_seguridad import current_sid
+        return current_sid() in config.get('writer_sids', [])
+
+    def keep_archive(self, active=True):
+        # Reemplaza al supervisor separado del archivo: ZapFast debe estar siempre abierto
+        # (oculto) para no perder mensajes que luego se borren.
+        if not active or fresh_status() or time.time() - self.last_launch <= 60:
+            return
+        if self.archive_writer():
+            self.last_launch = time.time()
+            self.launcher(self.exe, hidden=True)
 
     def publish(self):
         self.state['heartbeat'] = time.time()
@@ -215,8 +234,14 @@ def run(root):
         return
     sender = Sender(root)
     while True:
+        active = False
         try:
-            sender.tick(active_session())
+            active = active_session()
+            sender.keep_archive(active)
+        except Exception:
+            pass
+        try:
+            sender.tick(active)
         except Exception as exc:
             text = str(exc)[:180] if type(exc) is ValueError else 'Envio pendiente (' + type(exc).__name__ + ')'
             sender.state.update(status=text, alert='')

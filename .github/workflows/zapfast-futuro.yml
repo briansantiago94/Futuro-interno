@@ -1,36 +1,65 @@
-name: ZapFast Futuro Windows
+name: Fichador Windows
 on:
   pull_request:
-    paths: ['integrations/zapfast/**', '.github/workflows/zapfast-futuro.yml']
+    paths: ['fichador_pc/**', 'integrations/zapfast/**', '.github/workflows/zapfast-futuro.yml']
+  push:
+    branches: [main]
+    paths: ['fichador_pc/**', 'integrations/zapfast/**', '.github/workflows/zapfast-futuro.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: fichador-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: crmne/zapfast
           ref: 4497f08cee368235dedb4848990916bb40bfc88e
           path: zapfast-source
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Dependencias del fichador
+        run: python -m pip install -r fichador_pc/requirements-build.txt
+      - name: Pruebas del fichador y del archivo (con DPAPI real)
+        run: python -m unittest discover -s fichador_pc -p 'test_*.py' -v
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: zapfast-source
           cache-on-failure: true
-      - name: Apply private-edition bridge
-        run: python integrations/zapfast/apply_bridge.py zapfast-source
-      - name: Compile Windows edition
+      - name: Aplicar puente del fichador y archivo de WhatsApp
+        run: |
+          python integrations/zapfast/apply_bridge.py zapfast-source
+          python integrations/zapfast/apply_archive.py zapfast-source
+      - name: Compilar ZapFast Futuro
         working-directory: zapfast-source
         run: cargo build --locked --release --bin zapfast
+      - name: Verificar productor nativo contra el recolector del fichador
+        working-directory: zapfast-source
+        run: |
+          $fixture = Join-Path $env:RUNNER_TEMP ('archivo-cifrado-'+[guid]::NewGuid().ToString('N'))
+          $events = cargo run --locked --release --bin futuro-archive-selftest -- $fixture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python ../fichador_pc/archivo_verificar_nativo.py $events
+      - name: Compilar FuturoFichador.exe
+        run: >
+          python -m PyInstaller --onefile --noupx --noconsole --name FuturoFichador
+          --paths fichador_pc --distpath fichador-dist --workpath fichador-build --specpath fichador-build
+          --hidden-import archivo_visor --hidden-import archivo_recolector --hidden-import whatsapp_runtime
+          --hidden-import hora_reloj --hidden-import clock_export --hidden-import manual_event --hidden-import zk
+          fichador_pc/agente.py
+      - name: Armar paquete
+        run: python fichador_pc/empaquetar.py fichador-dist/FuturoFichador.exe zapfast-source fichador-entrega
       - uses: actions/upload-artifact@v4
         with:
-          name: ZapFast-Futuro-Windows
+          name: Futuro-Fichador
           path: |
-            zapfast-source/target/release/zapfast.exe
-            zapfast-source/LICENSE
-            zapfast-source/THIRD-PARTY-NOTICES.md
-            zapfast-source/packaging/zapfast-portable.txt
+            fichador-entrega/Futuro-Fichador.zip
+            fichador-entrega/Futuro-Fichador.zip.sha256
