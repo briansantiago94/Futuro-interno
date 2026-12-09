@@ -1,6 +1,6 @@
 # Dependencias de la web (Vercel). Versiones fijas: cada despliegue instala exactamente
 # lo probado en CI. Dependabot propone las actualizaciones (.github/dependabot.yml).
-Django==5.2.18
+Django==6.1.4
 reportlab==5.1.3
 defusedxml==0.7.1
 dj-database-url==3.1.2

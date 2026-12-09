@@ -1,5 +1,5 @@
 # Dependencias locales verificadas en Windows con Python 3.12.
-Django==5.2.18
+Django==6.1.4
 asgiref==3.12.1
 sqlparse==0.6.1
 tzdata==2026.5
