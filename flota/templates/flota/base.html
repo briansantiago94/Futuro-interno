@@ -1,4 +1,4 @@
-{% load static tz %}{% get_current_timezone as TIME_ZONE %}
+{% load static tz flota_icons %}{% get_current_timezone as TIME_ZONE %}
 <!doctype html>
 <html lang="es">
 <head>
@@ -8,7 +8,7 @@
     <title>{% block title %}Futuro Construcciones{% endblock %}</title>
     {% include 'flota/_pwa_head.html' %}
     <script src="{% static 'flota/theme.js' %}"></script>
-    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261113-ui">
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261209-ux">
 </head>
 <body data-page="{{ request.resolver_match.url_name }}" data-time-zone="{{ TIME_ZONE }}" data-server-time="{% now 'U' %}">
     {% include "flota/_desktop_titlebar.html" %}
@@ -76,9 +76,9 @@
             </div>
         </div>
         <nav class="nav" id="main-nav" aria-label="Navegación principal" data-nav>
-            <a class="nav-link nav-home" href="{% url 'index' %}" aria-label="Inicio"><svg class="rail-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg><span>Inicio</span></a>
+            <a class="nav-link nav-home" href="{% url 'index' %}" aria-label="Portería">{% icon "porteria" css="rail-home-icon" %}<span>Portería</span></a>
             <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
-                <summary class="module-heading" id="nav-porteria"><svg class="module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7h12v10H3z M15 10h4l2 3v4h-6 M6 17a2 2 0 1 0 0 .1 M18 17a2 2 0 1 0 0 .1"/></svg><span>Flota<span class="module-description">Salidas, entradas y peajes</span></span></summary>
+                <summary class="module-heading" id="nav-porteria">{% icon "camion" css="module-icon" %}<span>Flota<span class="module-description">Salidas, entradas y peajes</span></span></summary>
                 <div class="module-links">
                     <a class="nav-link" href="{% url 'departure_create' %}">Registrar salida</a>
                     <a class="nav-link" href="{% url 'entry_list' %}">Registrar entrada</a>
@@ -91,7 +91,7 @@
             </details>
             {% if request.app_user.can_open_menus %}
             <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
-                <summary class="module-heading" id="nav-obras"><svg class="module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 21V8l9-5 9 5v13 M9 21v-8h6v8"/></svg><span>Recepción<span class="module-description">Visitas y entregas de materiales</span></span></summary>
+                <summary class="module-heading" id="nav-obras">{% icon "recepcion" css="module-icon" %}<span>Recepción<span class="module-description">Visitas y entregas de materiales</span></span></summary>
                 <div class="module-links">
                     <a class="nav-link" href="{% url 'access_history' %}">Accesos externos</a>
                     <a class="nav-link" href="{% url 'concrete_dashboard' %}">Entregas de hormigón</a>
@@ -101,14 +101,14 @@
                 </div>
             </details>
             <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
-                <summary class="module-heading" id="nav-personal"><svg class="module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M20 8v6 M17 11h6"/></svg><span>Personal<span class="module-description">Asistencia y horas trabajadas</span></span></summary>
+                <summary class="module-heading" id="nav-personal">{% icon "personal" css="module-icon" %}<span>Personal<span class="module-description">Asistencia y horas trabajadas</span></span></summary>
                 <div class="module-links">
                     <a class="nav-link" href="{% url 'attendance_dashboard' %}">Control de asistencia</a>
                     <a class="nav-link" href="{% url 'reports_dashboard' %}?section=asistencia">Reportes de asistencia</a>
                 </div>
             </details>
             <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
-                <summary class="module-heading" id="nav-configuracion"><svg class="module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16 M4 17h16 M8 4v6 M16 14v6"/></svg><span>Administración<span class="module-description">Catálogos y configuración</span></span></summary>
+                <summary class="module-heading" id="nav-configuracion">{% icon "configuracion" css="module-icon" %}<span>Administración<span class="module-description">Catálogos y configuración</span></span></summary>
                 <div class="module-links">
                     <a class="nav-link" href="{% url 'vehicle_list' %}">Catálogo de vehículos</a>
                     <a class="nav-link" href="{% url 'catalog_list' %}" data-nav-match="/choferes/ /obras/">Choferes y obras</a>
@@ -130,14 +130,14 @@
     </main>
     <div class="sr-only" aria-live="polite" data-live-announcer></div>
     <script src="{% static 'flota/quick-entry.js' %}"></script>
-    <script src="{% static 'flota/controls.js' %}?v=20261113-ui"></script>
+    <script src="{% static 'flota/controls.js' %}?v=20261209-ux"></script>
     {{ permission_routes|json_script:"user-permission-routes" }}
     <script src="{% static 'flota/permissions.js' %}"></script>
-    <script src="{% static 'flota/app.js' %}?v=20261113-ui"></script>
+    <script src="{% static 'flota/app.js' %}?v=20261209-ux"></script>
     <script src="{% static 'flota/full-history.js' %}"></script>
     <script src="{% static 'flota/desktop-shell.js' %}"></script>
     <script src="{% static 'flota/keyboard.js' %}"></script>
     <script src="{% static 'flota/exports.js' %}"></script>
-    <script src="{% static 'flota/datepicker.js' %}?v=20261113-ui"></script>
+    <script src="{% static 'flota/datepicker.js' %}?v=20261209-ux"></script>
 </body>
 </html>

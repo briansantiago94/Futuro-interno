@@ -139,7 +139,7 @@ class QueryCountTests(AdminClientMixin, TestCase):
             self.client.get("/")
         self.assertEqual(len(context.captured_queries), small)
         # Los últimos movimientos se cortan en SQL, no después de cargar todo el historial.
-        limited = [query["sql"] for query in context.captured_queries if "LIMIT 5" in query["sql"]]
+        limited = [query["sql"] for query in context.captured_queries if "LIMIT 16" in query["sql"]]
         self.assertTrue(any('FROM "flota_movement"' in sql for sql in limited))
         self.assertTrue(any('FROM "flota_accessentry"' in sql for sql in limited))
 

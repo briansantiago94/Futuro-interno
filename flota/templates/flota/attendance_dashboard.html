@@ -16,34 +16,25 @@
 </header>
 
 {% include "flota/_attendance_tabs.html" with current="asistencia" %}
-<section class="filters" aria-label="Sincronización del fichador">
-    <strong>Fichador automático</strong>
-    {% if fichador_sync.last_success %}
-    <p>Último lote recibido: {{ fichador_sync.last_success|date:"d/m/Y H:i:s" }} · {{ fichador_sync.imported }} nuevas · {{ fichador_sync.duplicates }} ya existentes.</p>
-    <p class="filter-note">{{ fichador_sync.total_imported }} fichadas incorporadas automáticamente. Sin fichadas nuevas, la PC no envía solicitudes. Este horario no indica si la PC está encendida; consultá su indicador local.</p>
-    {% else %}<p class="filter-note">Todavía no se recibieron fichadas del programa automático.</p>{% endif %}
+<section class="attendance-toolbar" aria-label="Día y estado del fichador">
+    <form method="get" action="{{ dashboard_url }}" class="filter-form attendance-day-picker">
+        <a class="button icon" href="{{ dashboard_url }}?fecha={{ previous_date|date:'Y-m-d' }}" aria-label="Día anterior" title="Día anterior">‹</a>
+        <label><span class="sr-only">Día</span><input type="date" name="fecha" value="{{ selected_date|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}"></label>
+        {% if next_date %}<a class="button icon" href="{{ dashboard_url }}?fecha={{ next_date|date:'Y-m-d' }}" aria-label="Día siguiente" title="Día siguiente">›</a>{% else %}<span class="button icon is-disabled" aria-hidden="true">›</span>{% endif %}
+        <a class="button small" href="{{ dashboard_url }}?fecha={{ today|date:'Y-m-d' }}"{% if selected_date == today %} aria-current="date"{% endif %}>Hoy</a>
+    </form>
+    <p class="fichador-status{% if fichador_sync.last_success %} is-ok{% endif %}" title="Sin fichadas nuevas, la PC no envía solicitudes. Este horario no indica si la PC está encendida; consultá su indicador local.">
+        <span class="status-dot" aria-hidden="true"></span>
+        {% if fichador_sync.last_success %}Fichador automático: último envío {{ fichador_sync.last_success|date:"d/m H:i" }} · {{ fichador_sync.imported }} nueva{{ fichador_sync.imported|pluralize }}{% else %}Fichador automático: todavía no mandó fichadas{% endif %}
+    </p>
 </section>
 <section class="attendance-daily-summary" aria-label="Resumen diario de asistencia">
-    <div class="attendance-summary-caption"><strong>Resumen del {{ selected_date|date:"d/m/Y" }}</strong><span>Personal activo · Tardanzas incluidas en presentes</span></div>
     <div class="attendance-kpis">
-        <div class="attendance-kpi"><span>Total personal</span><strong>{{ daily_summary.total }}</strong><small>personal activo registrado</small></div>
-        <div class="attendance-kpi kpi-present"><span>Presentes</span><strong>{{ daily_summary.present }}</strong><small>con fichadas en esta fecha</small></div>
-        <div class="attendance-kpi kpi-late"><span>Tardanzas</span><strong>{{ daily_summary.late }}</strong><small>según jornada y tolerancia actuales</small></div>
-        <div class="attendance-kpi kpi-missing"><span>Ausencias</span><strong>{{ daily_summary.absent }}</strong><small>sin fichada · pendientes de verificar</small></div>
+        <div class="attendance-kpi"><span>Personal</span><strong>{{ daily_summary.total }}</strong><small>activo registrado</small></div>
+        <div class="attendance-kpi kpi-present"><span>Presentes</span><strong>{{ daily_summary.present }}</strong><small>con fichadas, tardanzas incluidas</small></div>
+        <div class="attendance-kpi kpi-late"><span>Tardanzas</span><strong>{{ daily_summary.late }}</strong><small>según jornada y tolerancia</small></div>
+        <div class="attendance-kpi kpi-unpunched"><span>Sin fichada</span><strong>{{ daily_summary.absent }}</strong><small>no confirma una ausencia</small></div>
     </div>
-    <p class="filter-note">Las personas sin fichada no tienen una ausencia confirmada. Verificá que el archivo incluya toda la jornada.</p>
-</section>
-
-
-<section class="filters">
-    <form method="get" action="{{ dashboard_url }}" class="filter-form">
-        <label>Día <input type="date" name="fecha" value="{{ selected_date|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}"></label>
-        <div class="filter-actions attendance-date-shortcuts">
-            <a class="button small" href="{{ dashboard_url }}?fecha={{ yesterday|date:'Y-m-d' }}"{% if selected_date == yesterday %} aria-current="date"{% endif %}>Ayer</a>
-            <a class="button small" href="{{ dashboard_url }}?fecha={{ today|date:'Y-m-d' }}"{% if selected_date == today %} aria-current="date"{% endif %}>Hoy</a>
-        </div>
-    </form>
-    <p class="filter-note">Se muestran solo las personas que ficharon ese día. Tocá un nombre para ver el detalle.</p>
 </section>
 
 {% if unknown_dnis %}
@@ -130,7 +121,7 @@
             </div>
         </section>
     {% empty %}
-        {% include "flota/_empty.html" with title="Nadie fichó ese día" text="Elegí otro día o importá el archivo del fichador que incluya esa fecha." action_url=upload_url action_label="Importar fichadas" %}
+        {% if selected_date == today %}{% include "flota/_empty.html" with title="Todavía no hay fichadas de hoy" text="Cuando el fichador las mande aparecen solas. Si tenés el archivo del reloj, importalo ahora." action_url=upload_url action_label="Importar fichadas" %}{% else %}{% include "flota/_empty.html" with title="Nadie fichó ese día" text="Elegí otro día o importá el archivo del fichador que incluya esa fecha." action_url=upload_url action_label="Importar fichadas" %}{% endif %}
     {% endfor %}
 </section>
 {% endblock %}

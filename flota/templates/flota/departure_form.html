@@ -31,13 +31,7 @@
             {% if field.name == "departure_km" %}
                 <label class="field" id="departure-km-field">
                     <span>{{ field.label }}</span>
-                    <div class="km-stepper">
-                        {{ field }}
-                        <div class="stepper-buttons">
-                            <button class="button icon" type="button" data-step-km="-1" aria-label="Restar un kilómetro" title="Restar un kilómetro">−</button>
-                            <button class="button icon" type="button" data-step-km="1" aria-label="Sumar un kilómetro" title="Sumar un kilómetro">+</button>
-                        </div>
-                    </div>
+                    {{ field }}
                     <small class="field-help" id="departure-km-mode" aria-live="polite">{{ field.help_text }}</small>
                     {{ field.errors }}
                 </label>

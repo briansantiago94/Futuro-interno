@@ -18,7 +18,7 @@ class AttendancePresentationTests(AdminClientMixin, TestCase):
         self.assertEqual(response.context['daily_summary'], {'total': 3, 'present': 2, 'late': 1, 'absent': 1})
         self.assertEqual([m.pk for m in response.context['missing_members']], [members[2].pk])
         self.assertContains(response, 'attendance-status-late')
-        self.assertContains(response, 'sin fichada · pendientes de verificar')
+        self.assertContains(response, 'no confirma una ausencia')
         self.assertEqual(list(AttendanceDay.objects.values()), before)
 
     def test_default_view_does_not_carry_yesterdays_rows_forward(self):
@@ -31,7 +31,7 @@ class AttendancePresentationTests(AdminClientMixin, TestCase):
         self.assertEqual(response.context['daily_summary']['present'], 0)
         self.assertEqual(response.context['daily_summary']['absent'], 1)
         self.assertEqual(response.context['attendance_groups'], [])
-        self.assertContains(response, 'Nadie fichó ese día')
+        self.assertContains(response, 'Todavía no hay fichadas de hoy')
         self.assertNotContains(response, 'Ver resumen general')
         self.assertNotContains(response, 'Última asistencia de cada persona')
         self.assertContains(response, '?fecha='+yesterday.isoformat())

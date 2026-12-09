@@ -181,7 +181,28 @@ class LoginAttempt(models.Model):
 
 
 class Vehicle(models.Model):
+    KIND_TRUCK = "camion"
+    KIND_PICKUP = "camioneta"
+    KIND_CAR = "auto"
+    KIND_MACHINE = "maquina"
+    KIND_MOTORCYCLE = "moto"
+    KIND_CHOICES = [
+        (KIND_TRUCK, "Camión"),
+        (KIND_PICKUP, "Camioneta"),
+        (KIND_CAR, "Auto"),
+        (KIND_MACHINE, "Máquina"),
+        (KIND_MOTORCYCLE, "Moto"),
+    ]
+
     name = models.CharField("nombre", max_length=80)
+    kind = models.CharField(
+        "tipo",
+        max_length=12,
+        choices=KIND_CHOICES,
+        blank=True,
+        default="",
+        help_text="Define el dibujo que se muestra en Portería, salidas e historial.",
+    )
     identifier = models.CharField(
         "patente o identificador",
         max_length=32,

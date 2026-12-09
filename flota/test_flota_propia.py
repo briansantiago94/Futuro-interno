@@ -288,4 +288,6 @@ class EmptyValuesAndClippingTests(SeededFleetTestCase):
         for url in ["/", "/historial-completo/"]:
             with self.subTest(url=url):
                 response = self.client.get(url)
-                self.assertContains(response, f'<strong class="text-clip wide" title="{text}">', html=False)
+                # En Portería el acceso abierto va en "Afuera ahora"; en el historial, en la tabla.
+                expected = f'<strong class="text-clip" title="{text}">' if url == "/" else f'<strong class="text-clip wide" title="{text}">'
+                self.assertContains(response, expected, html=False)

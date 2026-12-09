@@ -1,4 +1,5 @@
 {% extends "flota/base.html" %}
+{% load flota_icons %}
 {% block title %}Vehículos | Futuro Construcciones{% endblock %}
 {% block page_class %} is-narrow{% endblock %}
 {% block content %}
@@ -31,7 +32,7 @@
                 <tbody class="sortable-body">
                     {% for vehicle in vehicles %}
                         <tr data-sort-name="{{ vehicle.name|lower }}" data-sort-status="{% if vehicle.active %}0{% else %}1{% endif %}" data-sort-km="{% if not vehicle.uses_estimated_distance %}{{ vehicle.current_km|default_if_none:'' }}{% endif %}">
-                            <td><span class="text-clip" title="{{ vehicle.name }}">{{ vehicle.name }}</span></td>
+                            <td><div class="vehicle-cell">{% vehicle_icon vehicle.kind %}<span class="text-clip" title="{{ vehicle.name }}">{{ vehicle.name }}</span></div></td>
                             <td data-label="Patente / ID"><div>{% if vehicle.identifier %}<span class="tag">{{ vehicle.identifier }}</span>{% else %}<span class="muted">Sin patente</span>{% endif %}</div></td>
                             <td data-label="Control de KM">
                                 <form class="status-toggle-form" method="post" action="{% url 'vehicle_cycle_mileage_mode' vehicle.pk %}">

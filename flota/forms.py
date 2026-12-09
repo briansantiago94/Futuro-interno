@@ -643,11 +643,19 @@ def recalculate_vehicle_current_km(vehicle):
 class VehicleForm(forms.ModelForm):
     class Meta:
         model = Vehicle
-        fields = ["name", "identifier", "tracks_mileage", "uses_estimated_distance", "active"]
+        fields = ["name", "identifier", "kind", "tracks_mileage", "uses_estimated_distance", "active"]
         widgets = {
             "name": forms.TextInput(attrs={"autofocus": True}),
             "identifier": forms.TextInput(attrs={"placeholder": "Opcional"}),
+            "kind": forms.RadioSelect,
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        kind = self.fields["kind"]
+        kind.required = True
+        kind.choices = Vehicle.KIND_CHOICES
+        kind.error_messages["required"] = "Elegí el tipo de vehículo."
 
 
 class FrequentDriverForm(forms.ModelForm):

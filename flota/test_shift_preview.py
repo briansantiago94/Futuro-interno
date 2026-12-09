@@ -27,7 +27,7 @@ class ShiftPreviewTests(StrictSharedTests):
         self.assertIn('Agregar una observación (opcional)', page)
         self.assertIn('departure-km-field', page)
         self.assertIn('data-chips', page)
-        self.assertEqual(page.count('class="module-icon"'), 4)
+        self.assertEqual(page.count('class="ico module-icon"'), 4)
 
     def test_database_failure_rolls_back_without_queries_in_error_page(self):
         from django.db import DatabaseError, transaction
