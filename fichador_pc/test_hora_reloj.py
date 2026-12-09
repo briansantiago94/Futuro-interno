@@ -84,22 +84,25 @@ class AgenteHoraTest(unittest.TestCase):
         self.agent = Agent(root, {}, '', clock_factory=lambda: None, monotonic=lambda: self.clock[0], adjust_time=adjust)
         self.addCleanup(self.agent.db.close)
 
-    def test_checks_at_start_then_hourly(self):
+    def test_checks_at_start_then_every_five_minutes(self):
         self.agent.check_time('reloj')
         self.agent.check_time('reloj')
         self.assertEqual(len(self.calls), 1)
-        self.clock[0] = 3601
+        self.clock[0] = 299
+        self.agent.check_time('reloj')
+        self.assertEqual(len(self.calls), 1)
+        self.clock[0] = 301
         self.agent.check_time('reloj')
         self.assertEqual(len(self.calls), 2)
         self.assertEqual(self.agent.status['time_error'], '')
 
-    def test_failure_is_reported_and_retried_in_ten_minutes(self):
+    def test_failure_is_reported_and_retried_in_five_minutes(self):
         self.fail = True
         self.agent.check_time('reloj')
         self.assertIn('no confirmó', self.agent.status['time_error'])
-        self.clock[0] = 599; self.agent.check_time('reloj')
+        self.clock[0] = 299; self.agent.check_time('reloj')
         self.assertEqual(len(self.calls), 1)
-        self.clock[0] = 601; self.agent.check_time('reloj')
+        self.clock[0] = 301; self.agent.check_time('reloj')
         self.assertEqual(len(self.calls), 2)
 
     def test_disabled_without_adjuster(self):

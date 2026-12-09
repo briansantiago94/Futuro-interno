@@ -45,6 +45,9 @@ def security_warning(config):
     return ''
 
 
+TIME_CHECK_SECONDS = 300
+
+
 class Agent:
     def __init__(self, root, config, token, clock_factory=None, send=None, monotonic=time.monotonic, check=None, manual_request=None,
                  adjust_time=None):
@@ -66,7 +69,8 @@ class Agent:
                        'security_warning': security_warning(config),
                        'time_result': '', 'time_error': '', 'time_checked': None}
         self.serial = None
-        # Corrección de hora del reloj (ex FuturoHoraFichador): al iniciar y cada hora.
+        # Corrección de hora del reloj (ex FuturoHoraFichador): al iniciar y cada 5 minutos,
+        # igual que el envío a la web. Usa la conexión de la lectura: costo despreciable.
         self.adjust_time = adjust_time
         self.next_time_check = monotonic()
 
@@ -118,12 +122,12 @@ class Agent:
             result = self.adjust_time(device)
             self.status.update(time_result=result, time_error='', time_checked=datetime.now(timezone.utc).isoformat())
             logging.info(result)
-            self.next_time_check = self.monotonic() + 3600
+            self.next_time_check = self.monotonic() + TIME_CHECK_SECONDS
         except Exception as exc:
-            # Nunca frena la lectura de fichadas; reintenta en 10 minutos.
+            # Nunca frena la lectura de fichadas; reintenta en la próxima comprobación.
             self.status['time_error'] = (str(exc) if isinstance(exc, RuntimeError) else 'No se pudo comprobar la hora del reloj (' + type(exc).__name__ + ')')[:200]
             logging.warning(self.status['time_error'])
-            self.next_time_check = self.monotonic() + 600
+            self.next_time_check = self.monotonic() + TIME_CHECK_SECONDS
 
     def post(self, payload, check=False):
         url = self.config['url'].rstrip('/') + '/api/fichador/fichadas'
