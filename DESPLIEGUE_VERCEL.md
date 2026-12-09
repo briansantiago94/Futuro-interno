@@ -4,9 +4,9 @@ Esta rama agrega un perfil web separado. La aplicación Electron, su instalador,
 
 ## Arquitectura y límites
 
-Django 5.2 conserva modelos, formularios y lógica de negocio. El cambio mínimo para la web es PostgreSQL remoto (Neon o Supabase), sesiones en PostgreSQL y almacenamiento privado S3 compatible para archivos. `/tmp` contiene únicamente vistas previas y respaldos descargables temporales; PostgreSQL sigue siendo la fuente de los datos. No se crean bases ni se ejecutan migraciones al atender solicitudes. Santiago puede descargar respaldos SQLite/JSON e importar datos del escritorio desde Configuración. Mantenga además respaldos/PITR del proveedor de PostgreSQL y del bucket.
+Django 5.2 conserva modelos, formularios y lógica de negocio. El cambio mínimo para la web es PostgreSQL remoto (Neon o Supabase), sesiones en PostgreSQL y almacenamiento privado S3 compatible para archivos. `/tmp` contiene únicamente vistas previas y respaldos descargables temporales; PostgreSQL sigue siendo la fuente de los datos. No se crean bases ni se ejecutan migraciones al atender solicitudes. El propietario puede descargar respaldos SQLite/JSON e importar datos del escritorio desde Configuración, siempre con verificación de Google vigente. Mantenga además respaldos/PITR del proveedor de PostgreSQL y del bucket.
 
-Las pantallas y `/api/` se sirven en el mismo origen. No necesitan CORS. No habilite `*` con credenciales. Los accesos HTTPS salientes a PostgreSQL, Google y S3 se hacen desde el servidor; CORS no corrige contraseñas incorrectas, DNS, restricciones del proveedor o límites de conexión. Use la URL de conexión agrupada (pooler) del proveedor, SSL y una región cercana a Vercel. Las conexiones se cierran entre solicitudes y se desactivan cursores de servidor y sentencias preparadas para compatibilidad con poolers de transacciones.
+Las pantallas y `/api/` se sirven en el mismo origen. No hay CORS: `django-cors-headers` se quitó. Los accesos HTTPS salientes a PostgreSQL, Google y S3 se hacen desde el servidor; CORS no corrige contraseñas incorrectas, DNS, restricciones del proveedor o límites de conexión. Use la URL de conexión agrupada (pooler) del proveedor, SSL y una región cercana a Vercel. Con el pooler transaccional (puerto 6543) la conexión se reutiliza 60 s entre solicitudes; con conexión directa se cierra. Se desactivan cursores de servidor y sentencias preparadas para compatibilidad con poolers de transacciones.
 
 ## Variables exactas: Vercel > Settings > Environment Variables
 
@@ -20,11 +20,11 @@ Marque como Sensitive los secretos. Configure Production y, para probar, Preview
 | `APP_ORIGIN` | `https://futurointerno.app` |
 | `DJANGO_ALLOWED_HOSTS` | `futurointerno.app,futurogaritapersonal.vercel.app` |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://futurointerno.app,https://futurogaritapersonal.vercel.app` |
-| `GOOGLE_ADMIN_EMAIL` | `ruizbessonsanti@gmail.com` |
+| `GOOGLE_ADMIN_EMAIL` | `<correo del propietario>` |
 | `GOOGLE_CLIENT_ID` | ID del cliente OAuth de tipo aplicación web |
 | `GOOGLE_CLIENT_SECRET` | Secreto de ese cliente OAuth |
-| `GOOGLE_ADMIN_SUB` | Opcional: identificador Google estable del propietario; refuerza la comprobación exacta del correo |
-| `CORS_ALLOWED_ORIGINS` | Vacío para esta arquitectura; sólo orígenes explícitos si se incorpora otro frontend |
+| `GOOGLE_ADMIN_SUB` | **Obligatorio.** Identificador Google estable del propietario. Sin él la verificación se rechaza con 503 y la respuesta muestra el valor a cargar |
+| `DJANGO_CONN_MAX_AGE` | Opcional. Por defecto 60 s con el pooler transaccional (puerto 6543) y 0 con conexión directa |
 | `S3_ENDPOINT_URL` | Endpoint HTTPS S3 del almacenamiento, por ejemplo el endpoint S3 que muestra Supabase |
 | `S3_REGION` | Región indicada por el proveedor |
 | `S3_BUCKET_NAME` | Bucket privado, sin lectura pública |
@@ -37,20 +37,20 @@ Los cinco valores S3 se necesitan para subir y leer adjuntos; si faltan, las car
 
 ## Google: configuración obligatoria
 
-1. En Google Cloud Console cree o seleccione un proyecto y configure Google Auth Platform / pantalla de consentimiento. Si está en modo de prueba, agregue `ruizbessonsanti@gmail.com` como usuario de prueba.
+1. En Google Cloud Console cree o seleccione un proyecto y configure Google Auth Platform / pantalla de consentimiento. Si está en modo de prueba, agregue `<correo del propietario>` como usuario de prueba.
 2. Cree credenciales OAuth **Aplicación web**. Origen autorizado: `https://futurointerno.app`.
 3. URI de redirección autorizada exacta: `https://futurointerno.app/api/auth/google/callback`.
 4. Copie ID y secreto a Vercel. No envíe el secreto por chat. Para Preview use un origen fijo permitido y registre su callback correspondiente.
 5. Pruebe que la cuenta propietaria autorice y que cualquier otra cuenta sea rechazada. Cada operación inicia una nueva selección/verificación de cuenta y exige un ID token recién emitido y vinculado a esa solicitud. Google puede reutilizar su sesión ya iniciada; no se promete que vuelva a pedir la contraseña de Google en cada operación.
 
-El flujo utiliza código OAuth con PKCE, state/nonce de un uso, validación del token por el SDK oficial y correo verificado exacto; opcionalmente también `sub`. No se almacenan tokens de acceso ni de refresco de Google. La autorización se vincula al operador y a la sesión, dura 12 horas y permite varios guardados del panel de usuarios. Cambiar de usuario o cerrar sesión la revoca. Cambiar clave, estado o permisos revoca las sesiones anteriores del operador afectado. Un rol `admin` histórico no evita la autorización de Google. Las rutas antiguas de edición quedan bloqueadas y Django admin no se publica. Las bajas se realizan deshabilitando la cuenta para conservar referencias y auditoría.
+El flujo utiliza código OAuth con PKCE, state/nonce de un uso, validación del token por el SDK oficial y correo verificado exacto y `sub` obligatorio. No se almacenan tokens de acceso ni de refresco de Google. La autorización se vincula al operador y a la sesión, dura 15 minutos y permite varios guardados del panel de usuarios y el uso de respaldos. Cambiar de usuario o cerrar sesión la revoca. Cambiar clave, estado o permisos revoca las sesiones anteriores del operador afectado. Un rol `admin` histórico no evita la autorización de Google. Las rutas antiguas de edición quedan bloqueadas y Django admin no se publica. Las bajas se realizan deshabilitando la cuenta para conservar referencias y auditoría.
 
 ## Preparación inicial de una base nueva
 
 Haga esto antes de enviar tráfico a producción. No use la base de producción para pruebas automatizadas.
 
 ```powershell
-Set-Location 'G:\Futuro interno - Claudio Mejorado\Futuro Control de Acceso Web'
+Set-Location '<carpeta del proyecto>'
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 # Cargue las variables de .env.example en el entorno del proceso.
@@ -116,10 +116,10 @@ Antes de actualizar, cree una instantánea PostgreSQL y conserve el bucket/versi
 
 ## Preparación local entregada y evidencia
 
-Los hashes iniciales y una clave aleatoria estable están fuera del repositorio, en `G:\Futuro interno - Claudio Mejorado\Configuracion privada Vercel\valores-iniciales.json`. Para cargarlos sin imprimirlos:
+Los hashes iniciales y una clave aleatoria estable están en un archivo privado fuera del repositorio (`valores-iniciales.json`). Para cargarlos sin imprimirlos:
 
 ```powershell
-. 'G:\Futuro interno - Claudio Mejorado\Configuracion privada Vercel\Cargar entorno.ps1'
+. '<carpeta privada>\Cargar entorno.ps1'
 ```
 
 Luego configure `DATABASE_URL` con la conexión directa real antes de migrar e inicializar. No sobrescriba el secreto de un despliegue existente sin planificar la invalidación de sesiones.
@@ -149,7 +149,7 @@ La comunicación S3 autenticada ocurre sólo en el servidor. Los enlaces de lect
 
 - `python manage_cloud.py migrate cloud 0002` aplica RLS y revoca PUBLIC, anon y authenticated; `hardening_db` permite repetir el endurecimiento. No cambia registros de negocio.
 - La descarga genera un snapshot PostgreSQL consistente con todas las tablas de modelos Django, índices y metadatos de migraciones. El SQLite se elimina al cerrar la respuesta. JSON comprimido contiene datos de flota compatibles con los serializadores de Django.
-- La importación exige a Santiago autenticado con administración, CSRF, confirmación IMPORTAR y almacenamiento privado para guardar una copia previa. Límite de respaldos: 4 MB por solicitud (adjuntos comunes: 3 MB); use JSON comprimido si corresponde.
+- La importación exige al propietario autenticado y verificado con Google con administración, CSRF, confirmación IMPORTAR y almacenamiento privado para guardar una copia previa. Límite de respaldos: 4 MB por solicitud (adjuntos comunes: 3 MB); use JSON comprimido si corresponde.
 - SQLite se abre solo para lectura, valida integridad, relaciones y esquema. Se importa por ID en una transacción con lotes de hasta 500 registros, conservando UUID, fechas UTC, decimales, booleanos y relaciones; al final se verifican FK y secuencias. Una incompatibilidad revierte la importación completa.
 - Los IDs coincidentes se actualizan; los registros cloud adicionales se conservan. No se importan sesiones Django, grants de Google ni configuración cloud. Los usuarios y sus credenciales de escritorio sí se copian: verificar antes de confirmar.
 - Los archivos adjuntos binarios no viven dentro de SQLite: deben estar disponibles en el bucket privado con los nombres referenciados.
@@ -160,3 +160,12 @@ La comunicación S3 autenticada ocurre sólo en el servidor. Los enlaces de lect
 `/usuarios/` usa la tabla y modales originales. Los guardados requieren verificación Google válida 12 horas. `/oauth/google/iniciar/` permite recuperar Santiago con el correo Google propietario configurado, incluso sin sesión local; no admite redirecciones externas. Santiago mantiene identidad, rol admin, estado activo y permisos heredados completos en cloud, incluso tras una importación. No almacenar contraseñas en el código.
 
 Aplicar `python manage_cloud.py migrate cloud` antes de publicar: 0003 repara Santiago y 0004 instala `futuro_rls_auto_enable`. `bootstrap_cloud_users` repara permisos incluso si ya existe Provision; las claves existentes solo se cambian con `--force-passwords` o rescate explícito de Santiago, usando hashes privados de entorno.
+
+## Endurecimiento de seguridad (2026-12-09)
+
+- **Propietario:** se identifica por el campo `is_owner`, no por el nombre "Santiago". La migración `flota.0049` lo asigna al Santiago existente; renombrar o crear otro usuario con ese nombre no otorga privilegios.
+- **Contraseña inicial pública (`1573`):** las migraciones históricas la sembraban y el repositorio es público. La migración `0049` marca esas cuentas con `must_change_password`: en el escritorio sólo permiten definir una nueva; en la web nunca abren sesión. `bootstrap_cloud_users` las reemplaza con los `*_PASSWORD_HASH` del entorno aunque la base ya esté inicializada. **Verificá que ninguna cuenta de producción siga con esa clave.**
+- **Login web:** formulario de usuario y contraseña, sin listado de perfiles ni fotos.
+- **Respaldos:** exigen verificación de Google vigente. El archivo descargable no incluye hashes de contraseña, secretos MFA, sesiones ni verificaciones de Google. Importar nunca cambia credenciales, roles, permisos ni la propiedad: las cuentas nuevas llegan deshabilitadas y sin permisos, y se habilitan desde el panel de usuarios. La copia interna previa a una importación conserva los hashes y queda sólo en el almacenamiento privado.
+- **Fichador:** el receptor responde en cualquier host de `DJANGO_ALLOWED_HOSTS` (no sólo en `APP_ORIGIN`), descarta fechas anteriores a 2015 o futuras sin bloquear al agente, registra la IP de origen y limita los tokens inválidos a 20 cada 10 minutos por IP. Configurá un Comm Key en el MB360 y en `clave_reloj`; el agente avisa si falta.
+- **Cabeceras:** CSP sin scripts en línea, `Permissions-Policy`, HSTS con subdominios y preload.

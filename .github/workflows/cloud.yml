@@ -3,7 +3,25 @@ on:
   pull_request:
   push:
     branches: [main, codex/vercel-persistencia-auth, codex/web-hardening-backups-ux]
+# Mínimo privilegio para el GITHUB_TOKEN de todos los jobs.
+permissions:
+  contents: read
 jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pip-audit
+      # Falla si alguna dependencia fijada tiene una vulnerabilidad publicada.
+      - run: pip-audit -r requirements.txt -r requirements-lock.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: desktop
   cloud-postgres:
     runs-on: ubuntu-latest
     services:
