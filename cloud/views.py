@@ -56,10 +56,13 @@ def csrf(request):
 
 @require_http_methods(['GET', 'POST'])
 def login(request):
-    # La página pública no lista usuarios ni fotos y no escribe en la base.
+    # Lista de perfiles con foto, a pedido del propietario. La página no escribe en la base
+    # y omite cuentas con la contraseña inicial pública, que igual no pueden ingresar.
     def login_page(error=None, selected_username='', status=200):
+        users = (AppUser.objects.filter(active=True, requires_password=True, must_change_password=False)
+                 .only('name', 'photo').order_by('pk'))
         response = render(request, 'cloud/login.html', {
-            'selected_username': selected_username, 'error': error,
+            'login_users': users, 'selected_username': selected_username, 'error': error,
         }, status=status)
         response['Cache-Control'] = 'no-store'
         return response
