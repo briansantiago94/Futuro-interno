@@ -199,6 +199,26 @@ class Agent:
         self.snapshot()
 
 
+def start_archive_collector():
+    """Archivo de WhatsApp (opcional): solo si el instalador lo configuró en esta PC."""
+    try:
+        from archivo_recolector import enabled, run
+        if not enabled():
+            return None
+    except Exception as exc:
+        logging.warning('Archivo de WhatsApp no disponible (%s)', type(exc).__name__)
+        return None
+    def target():
+        try:
+            run()
+        except Exception as exc:
+            logging.warning('Recolector del archivo detenido (%s); se reintenta', type(exc).__name__)
+    thread = threading.Thread(target=target, name='archivo-whatsapp', daemon=True)
+    thread.started = time.monotonic()
+    thread.start()
+    return thread
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', required=True)
@@ -206,8 +226,13 @@ def main():
     parser.add_argument('--whatsapp-worker', action='store_true')
     parser.add_argument('--whatsapp-open', action='store_true')
     parser.add_argument('--zapfast-exe')
+    parser.add_argument('--archivo', action='store_true', help='Abre el visor del archivo de WhatsApp')
     args = parser.parse_args()
     root = Path(args.root)
+    if args.archivo:
+        from archivo_visor import main as visor
+        visor()
+        return
     if args.whatsapp_worker or args.whatsapp_open:
         from whatsapp_runtime import run, open_zapfast
         if args.whatsapp_open:
@@ -274,9 +299,13 @@ def main():
             time.sleep(max(0.1, 10 - (time.monotonic() - started)))
     thread = threading.Thread(target=reader, daemon=True)
     thread.start()
+    archive = start_archive_collector()
     while True:
         if not thread.is_alive():
             raise RuntimeError('Se detuvo la lectura; reiniciar agente')
+        if archive is not None and not archive.is_alive() and time.monotonic() - archive.started > 60:
+            # Un fallo del archivo nunca detiene las fichadas: se reintenta cada minuto.
+            archive = start_archive_collector()
         agent.poll_web()
         time.sleep(2)
 

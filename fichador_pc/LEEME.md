@@ -40,6 +40,23 @@ revisar el chat: no se reenvía a ciegas para evitar duplicados. No garantiza le
 La exportación LAN debe ser completa y reciente; si el reloj falla, espera y muestra el problema.
 El formato LAN del MB360 todavía requiere comparación física con su archivo USB en la PC destino.
 
+## Archivo de WhatsApp (solo Santiago)
+
+Si la PC tiene las cuentas de Windows Santiago y Garita (y ambas iniciaron sesión alguna vez),
+el instalador activa el archivo de WhatsApp. ZapFast Futuro queda abierto oculto en las dos cuentas
+y guarda una copia cifrada de lo que recibe: textos, adjuntos y también los mensajes borrados
+(eliminados para todos o desde el teléfono). El agente del fichador junta esas copias en
+`ProgramData\FuturoArchivo\privado`, que solo Santiago y Windows pueden leer.
+
+Para consultarlo: clic derecho en el indicador > **Archivo de WhatsApp** (la opción solo aparece en
+Santiago). Permite buscar, ver solo eliminados y exportar adjuntos completos. No envía mensajes.
+
+No recupera mensajes borrados antes de la instalación ni lo que llegue con la PC apagada, sin internet
+o con WhatsApp desvinculado. No cerrar sesión de Windows. El archivo no se puede descifrar copiándolo
+a otra PC (usa la protección de esta instalación de Windows). No borrar `ProgramData\FuturoArchivo`.
+Si estaba instalado el «Archivo local - Santiago» por separado, el instalador lo reemplaza y conserva
+los datos ya capturados.
+
 ## Enviar ahora a la web
 
 Clic derecho en el indicador junto al reloj de Windows > **Enviar fichadas a la web**.

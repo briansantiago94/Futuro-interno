@@ -32,6 +32,55 @@ function Copy-FichadorFile([string]$Source, [string]$Destination) {
         }
     }
 }
+function Install-ArchivoWhatsApp([string]$ZapfastPath) {
+    # Archivo de WhatsApp (ex PR #17): copia cifrada de lo que recibe ZapFast en Garita y Santiago,
+    # incluidos los mensajes borrados. Solo Santiago puede abrirla. El agente SYSTEM la recolecta.
+    $reader = Get-LocalUser -Name 'Santiago' -ErrorAction SilentlyContinue
+    $garita = Get-LocalUser -Name 'Garita' -ErrorAction SilentlyContinue
+    if (-not $reader -or -not $garita) { Write-Host 'Archivo de WhatsApp: no se activa (faltan las cuentas Santiago y Garita).'; return }
+    $profiles = @()
+    foreach ($user in @($reader, $garita)) {
+        $key = 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\' + $user.SID.Value
+        $profilePath = [Environment]::ExpandEnvironmentVariables((Get-ItemProperty -LiteralPath $key -Name ProfileImagePath -ErrorAction SilentlyContinue).ProfileImagePath)
+        if (-not $profilePath -or -not (Test-Path -LiteralPath $profilePath -PathType Container)) {
+            Write-Host ('Archivo de WhatsApp: no se activa hasta que ' + $user.Name + ' inicie sesion una vez en Windows.'); return
+        }
+        $profiles += $profilePath
+    }
+    $dataRoot = Join-Path $env:ProgramData 'FuturoArchivo'
+    $private = Join-Path $dataRoot 'privado'
+    $configPath = Join-Path $dataRoot 'config.json'
+    if (Test-Path -LiteralPath $configPath) {
+        $previous = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($previous.reader_sid -ne $reader.SID.Value) { throw 'Cambio el SID de Santiago. Conservar el archivo anterior antes de migrar.' }
+    }
+    New-Item -ItemType Directory -Path $private -Force | Out-Null
+    & icacls.exe $dataRoot /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' ('*' + $reader.SID.Value + ':(OI)(CI)F') ('*' + $garita.SID.Value + ':(OI)(CI)RX') | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudieron proteger los permisos del archivo de WhatsApp' }
+    & icacls.exe $private /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' ('*' + $reader.SID.Value + ':(OI)(CI)F') | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo restringir el archivo de WhatsApp a Santiago' }
+    $config = @{version=1; reader_sid=$reader.SID.Value; writer_sids=@($reader.SID.Value, $garita.SID.Value); profiles=$profiles; zapfast_path=$ZapfastPath}
+    $config | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath ($configPath + '.tmp') -Encoding UTF8
+    Move-Item -LiteralPath ($configPath + '.tmp') -Destination $configPath -Force
+    # Lo instalado por separado antes (tareas, accesos y programa) queda reemplazado por el fichador.
+    foreach ($name in @('Futuro Archivo - Recolector', 'Futuro Archivo - Santiago', 'Futuro Archivo - Garita')) {
+        if (Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue) {
+            Stop-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
+            Unregister-ScheduledTask -TaskName $name -Confirm:$false
+        }
+    }
+    $oldProgram = Join-Path $env:ProgramFiles 'Futuro Archivo'
+    if (Test-Path -LiteralPath $oldProgram) {
+        $prefix = $oldProgram.TrimEnd('\') + '\'
+        Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 2
+        Remove-Item -LiteralPath $oldProgram -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    $oldShortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Archivo local - Santiago.lnk'
+    if (Test-Path -LiteralPath $oldShortcut) { Remove-Item -LiteralPath $oldShortcut -Force }
+    Write-Host 'Archivo de WhatsApp activo: captura en Garita y Santiago; se abre desde el indicador, solo en Santiago.'
+}
 $pauseWindow = $true
 $exitCode = 0
 $stage = 'Solicitar permisos de administrador'
@@ -115,6 +164,8 @@ if (-not (Test-Path -LiteralPath $keyPath)) {
     $plain = $null
     }
 }
+$stage = 'Configurar archivo de WhatsApp'
+Install-ArchivoWhatsApp -ZapfastPath (Join-Path $zapDir 'zapfast.exe')
 $psExe = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 $stage = 'Configurar tareas de inicio automatico'
 $action = New-ScheduledTaskAction -Execute $psExe -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $appDir 'supervisor.ps1') + '"')

@@ -31,6 +31,15 @@ $send.add_Click({
         [System.Windows.Forms.MessageBox]::Show('No se pudo contactar al agente. Esperá su recuperación automática y volvé a intentar.', 'Futuro - Fichador') | Out-Null
     }
 })
+# Archivo de WhatsApp: la opción solo aparece para la cuenta lectora (Santiago).
+$archiveConfig = $null
+try { $archiveConfig = Get-Content -LiteralPath (Join-Path $env:ProgramData 'FuturoArchivo\config.json') -Encoding UTF8 -Raw | ConvertFrom-Json } catch {}
+if ($archiveConfig -and $archiveConfig.reader_sid -eq [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) {
+    $archive = $menu.Items.Add('Archivo de WhatsApp')
+    $archive.add_Click({
+        Start-Process -FilePath (Join-Path $root 'app\FuturoFichador.exe') -ArgumentList @('--root',('"'+$root+'"'),'--archivo')
+    })
+}
 $web = $menu.Items.Add('Abrir Asistencia')
 $web.add_Click({ Start-Process 'https://futurogarita.vercel.app/asistencia/' })
 $script:summary = 'Esperando al proceso de sincronización.'
