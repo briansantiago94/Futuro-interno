@@ -134,7 +134,7 @@ def export_json(redact=True):
                             setattr(obj, name, value)
                     if not first:
                         output.write(',')
-                    output.write(serializers.serialize('json', [obj])[1:-1])
+                    output.write(serializers.serialize('json', [obj]).strip()[1:-1])
                     first = False
                     count += 1
                 counts[model._meta.db_table] = count
