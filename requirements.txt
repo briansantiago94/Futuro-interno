@@ -1,9 +1,11 @@
-Django>=5.2,<5.3
-reportlab>=5.0,<6.0
-defusedxml>=0.7.1,<0.8
-dj-database-url>=3,<4
-psycopg[binary]>=3.2,<4
-google-auth>=2.40,<3
-requests>=2.32,<3
-django-cors-headers>=4.7,<5
-django-storages[s3]>=1.14,<2
+# Dependencias de la web (Vercel). Versiones fijas: cada despliegue instala exactamente
+# lo probado en CI. Dependabot propone las actualizaciones (.github/dependabot.yml).
+Django==5.2.18
+reportlab==5.0.1
+defusedxml==0.7.1
+dj-database-url==3.1.2
+psycopg[binary]==3.3.10
+google-auth==2.63.4
+requests==2.34.2
+django-storages[s3]==1.14.6
+boto3==1.44.21

@@ -34,6 +34,17 @@ def unprotect(path):
         ctypes.windll.kernel32.LocalFree(target.data)
 
 
+def security_warning(config):
+    # Sin Comm Key, cualquier equipo de la red puede leer, borrar o agregar registros en el reloj.
+    try:
+        key = int(config.get('clave_reloj', 0))
+    except (TypeError, ValueError):
+        key = 0
+    if key == 0:
+        return 'El reloj no tiene clave de comunicación (Comm Key). Configurala en el MB360 y en clave_reloj.'
+    return ''
+
+
 class Agent:
     def __init__(self, root, config, token, clock_factory=None, send=None, monotonic=time.monotonic, check=None, manual_request=None):
         self.root, self.config, self.token = Path(root), config, token
@@ -50,7 +61,8 @@ class Agent:
         self.next_send = monotonic() if self.manual else monotonic() + 300
         self.snapshot_lock = threading.Lock()
         self.status = {'pid': os.getpid(), 'clock_error': '', 'web_error': '', 'last_read': None, 'last_send': None,
-                       'sending': False, 'manual': self.manual, 'last_result': ''}
+                       'sending': False, 'manual': self.manual, 'last_result': '',
+                       'security_warning': security_warning(config)}
 
     def snapshot(self):
         with self.snapshot_lock:
@@ -195,6 +207,8 @@ def main():
     if len(token) < 32:
         raise ValueError('Clave no configurada')
     config = json.loads((root / 'privado' / 'config.json').read_text(encoding='utf-8-sig'))
+    if security_warning(config):
+        logging.warning(security_warning(config))
     agent = Agent(root, config, token)
     if args.diagnostico:
         from zk import ZK

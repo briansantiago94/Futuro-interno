@@ -11,6 +11,7 @@ urlpatterns = [
     path("ingresar/", views.login_view, name="login"),
     path("salir/", views.logout_view, name="logout"),
     path("mi-usuario/clave/", views.password_change, name="password_change"),
+    path("mi-usuario/clave-inicial/", views.initial_password_change, name="initial_password_change"),
     path("mi-usuario/foto/", views.user_photo_change, name="user_photo_change"),
     path("mi-usuario/notificaciones/", views.notifications_list, name="notifications"),
     path("mi-usuario/notificaciones/<int:pk>/", views.notification_detail, name="notification_detail"),

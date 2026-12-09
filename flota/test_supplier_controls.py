@@ -88,6 +88,8 @@ class SupplierWorkflowTests(TestCase):
     def test_operator_cannot_read_or_write_supplier_data(self):
         self.user.role = AppUser.ROLE_OPERATOR
         self.user.save()
+        # Cambiar el rol invalida la sesión abierta: se vuelve a ingresar con el rol nuevo.
+        self.client.post("/ingresar/", {"user_id": self.user.pk})
         for path in ("/proveedores/", "/proveedores/historial/", "/proveedores/exportar-pdf/", "/configuracion/proveedores/"):
             self.assertEqual(self.client.get(path).status_code, 403)
         self.assertEqual(self.client.post("/proveedores/nueva-entrada/", self.data).status_code, 403)
