@@ -81,6 +81,10 @@ def open_zapfast(exe):
 class Sender:
     def __init__(self, root, now=lambda:datetime.now(ZONE), launcher=open_zapfast):
         self.root, self.now, self.launcher = Path(root), now, launcher
+        # Ruta fija dentro de la instalacion (solo administradores escriben en app/). No se
+        # toma de whatsapp/config.json: esa carpeta es editable por cualquier usuario local y
+        # permitiria que una cuenta haga ejecutar un programa propio en la sesion de otra.
+        self.exe = self.root / 'app' / 'ZapFast-Futuro' / 'zapfast.exe'
         self.owner = str(user_root()).casefold()
         self.ledger = Ledger(self.root / 'whatsapp' / 'envios.sqlite3')
         self.last_launch = 0
@@ -153,7 +157,7 @@ class Sender:
         status = fresh_status()
         if not status:
             if time.time() - self.last_launch > 60:
-                self.launcher(config['exe'])
+                self.launcher(self.exe)
                 self.last_launch = time.time()
             self.state['status'] = 'Abriendo ZapFast Futuro'
             self.publish(); return
@@ -165,7 +169,7 @@ class Sender:
             if any(a.get('needs_link') for a in status.get('accounts', [])):
                 self.state.update(status='WhatsApp pendiente de vincular', alert='Inicia sesion en ZapFast Futuro. Abri su ventana y escanea el QR con WhatsApp. El envio queda pendiente.')
                 if time.time() - self.last_launch > 60:
-                    self.launcher(config['exe'])
+                    self.launcher(self.exe)
                     self.last_launch = time.time()
             else:
                 self.state.update(status='Esperando conexion de la cuenta configurada', alert='Revisa internet y que ZapFast tenga vinculada la cuenta elegida. El envio queda pendiente.')

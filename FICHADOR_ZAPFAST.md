@@ -1,12 +1,11 @@
 # Fichador → ZapFast: revisión de compatibilidad
 
-Estado: implementación en rama codex/fichador-zapfast, PR #11 en borrador. Compilación Windows
-nativa correcta (Actions 43457992029), cliente empaquetado y 39 pruebas verificadas. Paquete para
-prueba en la PC del reloj; todavía no se eligió un destinatario real ni se enviaron mensajes.
+Estado: versión instalada en la PC del reloj (2026-12-09). La compilación Windows del puente la
+hace el workflow `zapfast-futuro.yml`. El envío por WhatsApp viene desactivado por defecto.
 
 ## Archivo real del usuario
 
-- `AEWD212260233_attlog.dat`: 93293 bytes, 2104 filas únicas, ASCII sin BOM, CRLF.
+- `<serie>_attlog.dat` exportado por USB del MB360: 93293 bytes, 2104 filas únicas, ASCII sin BOM, CRLF.
 - Seis columnas separadas por TAB. ID alineado a derecha en 14 caracteres; fecha/hora local con segundos.
 - Las cuatro columnas adicionales observadas contienen respectivamente: `1`; `0/1`; `1/3/15`; `0`.
 - El codec `fichador_pc/attlog.py` conserva todas las columnas y el orden sin deducir sus valores.

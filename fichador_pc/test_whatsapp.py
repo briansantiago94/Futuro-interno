@@ -89,7 +89,14 @@ class SenderTest(unittest.TestCase):
     def test_closed_app_is_launched_once_while_starting(self):
         self.status=None
         self.sender.tick();self.sender.tick()
-        self.launcher.assert_called_once_with(CONFIG['exe'])
+        self.launcher.assert_called_once_with(self.sender.root / 'app' / 'ZapFast-Futuro' / 'zapfast.exe')
+
+    def test_launcher_ignores_exe_from_shared_config(self):
+        # whatsapp/ es editable por cualquier usuario: no debe decidir qué se ejecuta.
+        atomic(self.root/'whatsapp/config.json',dict(CONFIG,exe=str(self.user/'otro'/'zapfast.exe')))
+        self.status=None
+        self.sender.tick()
+        self.launcher.assert_called_once_with(self.root/'app'/'ZapFast-Futuro'/'zapfast.exe')
 
     def test_uncertain_send_never_retries_automatically(self):
         self.sender.tick();row=self.result('uncertain','MESSAGE123')
