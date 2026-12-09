@@ -1,5 +1,10 @@
 {
   "enabledPlugins": {
     "caveman@caveman": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(gh api -X PUT repos/briansantiago94/Futuro-interno/pulls/*/merge*)"
+    ]
   }
 }
