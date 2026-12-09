@@ -11,6 +11,21 @@ INSTALLER = Path(__file__).with_name('instalar.ps1')
 
 @unittest.skipUnless(os.name == 'nt', 'Windows PowerShell 5.1 installer')
 class InstallerTest(unittest.TestCase):
+    def test_supervisor_restarts_reader_even_when_whatsapp_worker_survives(self):
+        source = INSTALLER.with_name('supervisor.ps1').read_text(encoding='utf-8-sig')
+        mocks = r'''
+$env:ProgramData='C:\TestOnly'
+function Get-CimInstance { param($ClassName,$Filter)
+    [pscustomobject]@{ExecutablePath='C:\TestOnly\FuturoFichador\app\FuturoFichador.exe';CommandLine='FuturoFichador.exe --root C:\TestOnly --whatsapp-worker';ProcessId=11}
+}
+function Get-Content { throw 'No hay estado del lector' }
+function Start-ScheduledTask { param($TaskName) Write-Output ('RESTART:'+ $TaskName) }
+function Stop-Process { throw 'No debe detener WhatsApp' }
+'''
+        result = self.run_script(mocks + source)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('RESTART:Futuro Fichador - Agente', result.stdout)
+
     def run_script(self, script):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'prueba.ps1'
@@ -75,3 +90,50 @@ function Read-Host { Write-Host 'PAUSA_REGISTRADA'; return '' }
         self.assertIn('ERROR_SIMULADO_UAC', result.stdout)
         self.assertIn('Registro del error:', result.stdout)
         self.assertIn('PAUSA_REGISTRADA', result.stdout)
+
+    def test_upgrade_closes_own_zapfast_before_copy_and_pauses_watchdogs(self):
+        source = INSTALLER.read_text(encoding='utf-8-sig')
+        start = source.index("$stage = 'Pausar indicadores durante la actualizacion'")
+        end = source.index('$configPath =', start)
+        with tempfile.TemporaryDirectory() as temp:
+            script = r'''
+$ErrorActionPreference='Stop'
+$tokens=$null; $parseErrors=$null
+$ast=[System.Management.Automation.Language.Parser]::ParseFile('__INSTALLER__',[ref]$tokens,[ref]$parseErrors)
+if ($parseErrors.Count) { throw 'Sintaxis incorrecta' }
+foreach ($definition in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst]},$false)) { Invoke-Expression $definition.Extent.Text }
+$root='__TEMP__'; $appDir=Join-Path $root 'app'; $exe=Join-Path $appDir 'FuturoFichador.exe'
+$script:indicatorOpen=$true; $script:agentOpen=$true; $script:zapOpen=$true; $script:stopped=@()
+function Get-CimInstance {
+    param($ClassName,$Filter)
+    if ($Filter -eq "Name='powershell.exe'" -and $script:indicatorOpen) {
+        [pscustomobject]@{CommandLine=('powershell -File "'+(Join-Path $appDir 'indicador.ps1')+'"');ProcessId=11}
+        [pscustomobject]@{CommandLine='powershell -File C:\Other\indicador.ps1';ProcessId=99}
+    }
+    if ($Filter -eq "Name='FuturoFichador.exe'" -and $script:agentOpen) {
+        [pscustomobject]@{ExecutablePath=$exe;ProcessId=12}
+    }
+    if ($Filter -eq "Name='zapfast.exe'") {
+        if ($script:zapOpen) { [pscustomobject]@{ExecutablePath=(Join-Path $appDir 'ZapFast-Futuro\zapfast.exe');ProcessId=13} }
+        [pscustomobject]@{ExecutablePath='C:\Other\zapfast.exe';ProcessId=99}
+    }
+}
+function Stop-Process {
+    [CmdletBinding()]param($Id,[switch]$Force)
+    $script:stopped += $Id
+    switch ($Id) { 11 {$script:indicatorOpen=$false}; 12 {$script:agentOpen=$false}; 13 {$script:zapOpen=$false}; default {throw 'Proceso ajeno'} }
+}
+function Start-Sleep { param($Milliseconds) }
+function Copy-Item {
+    [CmdletBinding()]param($LiteralPath,$Destination,[switch]$Force)
+    if (-not (Test-Path -LiteralPath (Join-Path $root 'actualizando.lock'))) { throw 'Watchdog sin pausar' }
+    if ([IO.Path]::GetFileName($Destination) -eq 'zapfast.exe' -and $script:zapOpen) { throw [IO.IOException]::new('Archivo en uso') }
+    if ([IO.Path]::GetFileName($Destination) -eq 'FuturoFichador.exe' -and $script:agentOpen) { throw 'Agente abierto' }
+}
+__COPY_BLOCK__
+if (($script:stopped -join ',') -ne '11,12,13') { throw 'Orden de cierre incorrecto' }
+Write-Output 'ZAPFAST_UPGRADE_OK'
+'''.replace('__INSTALLER__', str(INSTALLER).replace("'", "''")).replace('__TEMP__', temp.replace("'", "''")).replace('__COPY_BLOCK__', source[start:end])
+            result = self.run_script(script)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('ZAPFAST_UPGRADE_OK', result.stdout)

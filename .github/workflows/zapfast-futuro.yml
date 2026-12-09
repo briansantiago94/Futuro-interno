@@ -1,0 +1,36 @@
+name: ZapFast Futuro Windows
+on:
+  pull_request:
+    paths: ['integrations/zapfast/**', '.github/workflows/zapfast-futuro.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: crmne/zapfast
+          ref: 4497f08cee368235dedb4848990916bb40bfc88e
+          path: zapfast-source
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: zapfast-source
+          cache-on-failure: true
+      - name: Apply private-edition bridge
+        run: python integrations/zapfast/apply_bridge.py zapfast-source
+      - name: Compile Windows edition
+        working-directory: zapfast-source
+        run: cargo build --locked --release --bin zapfast
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZapFast-Futuro-Windows
+          path: |
+            zapfast-source/target/release/zapfast.exe
+            zapfast-source/LICENSE
+            zapfast-source/THIRD-PARTY-NOTICES.md
+            zapfast-source/packaging/zapfast-portable.txt
