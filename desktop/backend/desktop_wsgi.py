@@ -56,7 +56,8 @@ def apply_migrations_once():
                 executor = MigrationExecutor(connections['default'])
                 pending = executor.migration_plan(executor.loader.graph.leaf_nodes())
                 database = Path(connections['default'].settings_dict['NAME'])
-                if database.is_file() and (installed != version or pending):
+                # Primer arranque: la base recién creada no tiene datos que respaldar.
+                if database.is_file() and executor.loader.applied_migrations and (installed != version or pending):
                     from flota.services.upgrade_backup import create_upgrade_backup
                     from django.conf import settings
                     if settings.DESKTOP_POLICY:
