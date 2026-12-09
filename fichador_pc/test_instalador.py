@@ -74,6 +74,48 @@ Write-Output 'ACTUALIZACION_SIMULADA_OK'
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('ACTUALIZACION_SIMULADA_OK', result.stdout)
 
+    def test_old_clock_time_program_is_removed_from_every_profile(self):
+        with tempfile.TemporaryDirectory() as temp:
+            profiles = [Path(temp) / name for name in ('Santiago', 'Garita')]
+            for profile in profiles:
+                (profile / 'AppData/Local/FuturoHoraFichador').mkdir(parents=True)
+                (profile / 'AppData/Local/FuturoHoraFichador/registro.log').write_text('x')
+                startup = profile / 'AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup'
+                startup.mkdir(parents=True)
+                (startup / 'Futuro Reloj Fichador.vbs').write_text('x')
+                (startup / 'Otro programa.lnk').write_text('x')
+            script = r'''
+$ErrorActionPreference='Stop'
+$tokens=$null; $parseErrors=$null
+$ast=[System.Management.Automation.Language.Parser]::ParseFile('__INSTALLER__',[ref]$tokens,[ref]$parseErrors)
+if ($parseErrors.Count) { throw 'Error de sintaxis en PowerShell 5.1' }
+foreach ($d in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst]},$false)) { Invoke-Expression $d.Extent.Text }
+$script:profiles=@(__PROFILES__); $script:stopped=@(); $script:alive=$true
+function Get-ChildItem { param($LiteralPath,$ErrorAction) $script:profiles | ForEach-Object { [pscustomobject]@{PSPath=$_} } }
+function Get-ItemProperty { param($LiteralPath,$Name,$ErrorAction) [pscustomobject]@{ProfileImagePath=$LiteralPath} }
+function Get-CimInstance { param($ClassName)
+    if ($script:alive) {
+        [pscustomobject]@{Name='powershell.exe';ExecutablePath='C:\Windows\powershell.exe';CommandLine=('powershell -File "'+$script:profiles[0]+'\AppData\Local\FuturoHoraFichador\testigo.ps1"');ProcessId=21}
+        [pscustomobject]@{Name='FuturoHoraFichador.exe';ExecutablePath=($script:profiles[1]+'\AppData\Local\FuturoHoraFichador\FuturoHoraFichador.exe');CommandLine='x';ProcessId=22}
+    }
+    [pscustomobject]@{Name='powershell.exe';ExecutablePath='C:\Windows\powershell.exe';CommandLine='powershell -File C:\otro.ps1';ProcessId=99}
+}
+function Stop-Process { param($Id,[switch]$Force,$ErrorAction) $script:stopped += $Id; $script:alive=$false }
+function Start-Sleep { param($Seconds) }
+Remove-HoraFichadorAnterior
+if (($script:stopped | Sort-Object) -join ',' -ne '21,22') { throw ('Procesos detenidos: ' + ($script:stopped -join ',')) }
+Write-Output 'HORA_ANTERIOR_QUITADA'
+'''.replace('__INSTALLER__', str(INSTALLER).replace("'", "''")).replace(
+                '__PROFILES__', ','.join("'" + str(p).replace("'", "''") + "'" for p in profiles))
+            result = self.run_script(script)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn('HORA_ANTERIOR_QUITADA', result.stdout)
+            for profile in profiles:
+                self.assertFalse((profile / 'AppData/Local/FuturoHoraFichador').exists())
+                startup = profile / 'AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup'
+                self.assertFalse((startup / 'Futuro Reloj Fichador.vbs').exists())
+                self.assertTrue((startup / 'Otro programa.lnk').exists())
+
     def test_bootstrap_failure_records_error_and_pauses_without_elevation(self):
         text = INSTALLER.read_text(encoding='utf-8-sig')
         branch = 'if (-not $identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {'

@@ -40,6 +40,17 @@ revisar el chat: no se reenvía a ciegas para evitar duplicados. No garantiza le
 La exportación LAN debe ser completa y reciente; si el reloj falla, espera y muestra el problema.
 El formato LAN del MB360 todavía requiere comparación física con su archivo USB en la PC destino.
 
+## Hora del reloj
+
+El agente comprueba la hora del MB360 al iniciar y cada hora. Primero verifica la hora de Windows con
+NTP (time.windows.com, Cloudflare o Google; error máximo 2 minutos) y que la zona sea UTC-3. Ajusta el
+reloj solo si difiere más de 30 segundos, y confirma el ajuste leyéndolo de nuevo. Si algo falla no toca
+el reloj, lo muestra en el indicador ("Revisar hora del reloj") y reintenta a los 10 minutos.
+No lee ni borra usuarios o fichadas. Para desactivarlo: `"ajustar_hora": false` en `privado\config.json`.
+
+Reemplaza al programa separado «Futuro Reloj Fichador» (FuturoHoraFichador): el instalador lo borra
+de todas las cuentas (acceso de inicio, testigo, programa y su carpeta) para que no queden dos ajustando.
+
 ## Archivo de WhatsApp (solo Santiago)
 
 Si la PC tiene las cuentas de Windows Santiago y Garita (y ambas iniciaron sesión alguna vez),

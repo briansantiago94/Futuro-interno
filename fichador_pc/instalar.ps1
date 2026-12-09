@@ -32,6 +32,38 @@ function Copy-FichadorFile([string]$Source, [string]$Destination) {
         }
     }
 }
+function Remove-HoraFichadorAnterior {
+    # El programa de hora separado (FuturoHoraFichador) queda reemplazado por el agente:
+    # se borra de todas las cuentas para que no haya dos programas ajustando el reloj.
+    $profileList = 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList'
+    $profiles = @(Get-ChildItem -LiteralPath $profileList -ErrorAction SilentlyContinue | ForEach-Object {
+        [Environment]::ExpandEnvironmentVariables((Get-ItemProperty -LiteralPath $_.PSPath -Name ProfileImagePath -ErrorAction SilentlyContinue).ProfileImagePath)
+    } | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) })
+    $folders = @($profiles | ForEach-Object { Join-Path $_ 'AppData\Local\FuturoHoraFichador' })
+    # Primero el acceso de inicio, después el testigo (que reabre el programa) y el programa.
+    foreach ($profilePath in $profiles) {
+        $startup = Join-Path $profilePath 'AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Futuro Reloj Fichador.vbs'
+        if (Test-Path -LiteralPath $startup) { Remove-Item -LiteralPath $startup -Force }
+    }
+    $common = Join-Path ([Environment]::GetFolderPath('CommonStartup')) 'Futuro Reloj Fichador.vbs'
+    if (Test-Path -LiteralPath $common) { Remove-Item -LiteralPath $common -Force }
+    for ($attempt = 0; $attempt -lt 3; $attempt++) {
+        $old = @(Get-CimInstance Win32_Process | Where-Object {
+            ($_.ExecutablePath -and $_.ExecutablePath -match '(?i)\\AppData\\Local\\FuturoHoraFichador\\') -or
+            ($_.CommandLine -and $_.CommandLine -match '(?i)\\FuturoHoraFichador\\') -or
+            ($_.Name -ieq 'FuturoHoraFichador.exe')
+        })
+        if ($old.Count -eq 0) { break }
+        foreach ($p in $old) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 1
+    }
+    foreach ($folder in $folders) {
+        if (Test-Path -LiteralPath $folder) {
+            Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+            if (Test-Path -LiteralPath $folder) { Write-Host ('No se pudo borrar ' + $folder + '; se reintenta en la proxima instalacion.') }
+        }
+    }
+}
 function Install-ArchivoWhatsApp([string]$ZapfastPath) {
     # Archivo de WhatsApp (ex PR #17): copia cifrada de lo que recibe ZapFast en Garita y Santiago,
     # incluidos los mensajes borrados. Solo Santiago puede abrirla. El agente SYSTEM la recolecta.
@@ -164,6 +196,8 @@ if (-not (Test-Path -LiteralPath $keyPath)) {
     $plain = $null
     }
 }
+$stage = 'Quitar el programa de hora anterior'
+Remove-HoraFichadorAnterior
 $stage = 'Configurar archivo de WhatsApp'
 Install-ArchivoWhatsApp -ZapfastPath (Join-Path $zapDir 'zapfast.exe')
 $psExe = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"

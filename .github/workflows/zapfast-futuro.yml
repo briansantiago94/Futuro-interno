@@ -53,7 +53,7 @@ jobs:
           python -m PyInstaller --onefile --noupx --noconsole --name FuturoFichador
           --paths fichador_pc --distpath fichador-dist --workpath fichador-build --specpath fichador-build
           --hidden-import archivo_visor --hidden-import archivo_recolector --hidden-import whatsapp_runtime
-          --hidden-import clock_export --hidden-import manual_event --hidden-import zk
+          --hidden-import hora_reloj --hidden-import clock_export --hidden-import manual_event --hidden-import zk
           fichador_pc/agente.py
       - name: Armar paquete
         run: python fichador_pc/empaquetar.py fichador-dist/FuturoFichador.exe zapfast-source fichador-entrega

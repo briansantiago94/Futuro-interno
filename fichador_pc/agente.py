@@ -46,7 +46,8 @@ def security_warning(config):
 
 
 class Agent:
-    def __init__(self, root, config, token, clock_factory=None, send=None, monotonic=time.monotonic, check=None, manual_request=None):
+    def __init__(self, root, config, token, clock_factory=None, send=None, monotonic=time.monotonic, check=None, manual_request=None,
+                 adjust_time=None):
         self.root, self.config, self.token = Path(root), config, token
         self.clock_factory, self.sender, self.monotonic = clock_factory, send, monotonic
         self.checker, self.manual_request = check, manual_request
@@ -62,8 +63,12 @@ class Agent:
         self.snapshot_lock = threading.Lock()
         self.status = {'pid': os.getpid(), 'clock_error': '', 'web_error': '', 'last_read': None, 'last_send': None,
                        'sending': False, 'manual': self.manual, 'last_result': '', 'export_error': '',
-                       'security_warning': security_warning(config)}
+                       'security_warning': security_warning(config),
+                       'time_result': '', 'time_error': '', 'time_checked': None}
         self.serial = None
+        # Corrección de hora del reloj (ex FuturoHoraFichador): al iniciar y cada hora.
+        self.adjust_time = adjust_time
+        self.next_time_check = monotonic()
 
     def snapshot(self):
         with self.snapshot_lock:
@@ -102,8 +107,23 @@ class Agent:
                     if type(exc) is ValueError:
                         self.status['export_error'] = str(exc)[:160]
                     logging.warning(self.status['export_error'])
+            self.check_time(device)
         finally:
             device.disconnect()
+
+    def check_time(self, device):
+        if self.adjust_time is None or self.monotonic() < self.next_time_check:
+            return
+        try:
+            result = self.adjust_time(device)
+            self.status.update(time_result=result, time_error='', time_checked=datetime.now(timezone.utc).isoformat())
+            logging.info(result)
+            self.next_time_check = self.monotonic() + 3600
+        except Exception as exc:
+            # Nunca frena la lectura de fichadas; reintenta en 10 minutos.
+            self.status['time_error'] = (str(exc) if isinstance(exc, RuntimeError) else 'No se pudo comprobar la hora del reloj (' + type(exc).__name__ + ')')[:200]
+            logging.warning(self.status['time_error'])
+            self.next_time_check = self.monotonic() + 600
 
     def post(self, payload, check=False):
         url = self.config['url'].rstrip('/') + '/api/fichador/fichadas'
@@ -283,7 +303,10 @@ def main():
     agent.manual_request = event.requested
     def reader():
         # Each thread owns a SQLite connection; HTTPS never blocks 10-second polling.
-        reader_agent = Agent(root, config, token)
+        adjust = None
+        if config.get('ajustar_hora', True):
+            from hora_reloj import ajustar as adjust
+        reader_agent = Agent(root, config, token, adjust_time=adjust)
         reader_agent.status = agent.status
         reader_agent.snapshot_lock = agent.snapshot_lock
         while True:

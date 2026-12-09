@@ -76,10 +76,11 @@ $timer.add_Tick({
         if ($s.last_read) { $readAge = ([DateTimeOffset]::UtcNow - [DateTimeOffset]::Parse($s.last_read)).TotalSeconds }
         if ($s.clock_error -or $s.web_error -or $readAge -gt 60) { $label = 'Revisar conexión'; $icon.Icon = [System.Drawing.SystemIcons]::Error }
         elseif ([int]$s.pending -gt 0) { $label = 'Fichadas pendientes'; $icon.Icon = [System.Drawing.SystemIcons]::Warning }
+        elseif ($s.time_error) { $label = 'Revisar hora del reloj'; $icon.Icon = [System.Drawing.SystemIcons]::Warning }
         if ($s.sending) { $label = 'Enviando fichadas' }
         $text = 'Fichador: ' + $label
         $icon.Text = $text.Substring(0, [Math]::Min($text.Length, 63))
-        $script:summary = "Estado: $label`nPendientes web: $($s.pending)`nÚltima lectura: $($s.last_read)`nÚltimo envío web confirmado: $($s.last_send)`n$($s.clock_error)`n$($s.web_error)`n$($s.export_error)`n$($s.last_result)`n`n$script:waSummary`n`nConsulta cada 10 segundos. Envíos web cada 5 minutos, solo con novedades. Clic derecho > Enviar fichadas a la web permite enviarlas ahora."
+        $script:summary = "Estado: $label`nPendientes web: $($s.pending)`nÚltima lectura: $($s.last_read)`nÚltimo envío web confirmado: $($s.last_send)`n$($s.clock_error)`n$($s.web_error)`n$($s.export_error)`n$($s.last_result)`nHora del reloj: $(if ($s.time_error) { $s.time_error } elseif ($s.time_result) { $s.time_result } else { 'pendiente de la primera comprobación' })`n`n$script:waSummary`n`nConsulta cada 10 segundos. Envíos web cada 5 minutos, solo con novedades. Clic derecho > Enviar fichadas a la web permite enviarlas ahora."
     } catch {
         $send.Enabled = $true
         $send.Text = 'Enviar fichadas a la web'
