@@ -117,28 +117,34 @@ class DesktopMediaTests(TestCase):
         override.enable()
         self.addCleanup(override.disable)
 
+    def get(self, path):
+        # FileResponse keeps the file open; Windows can't delete the temp dir otherwise.
+        response = self.client.get(path)
+        response.close()
+        return response
+
     def login(self, **fields):
         user = AppUser.objects.create(name=fields.pop('name', 'Visor'), requires_password=False, **fields)
         self.client.post('/ingresar/', {'user_id': user.pk})
         return user
 
     def test_profile_photos_are_public_but_records_need_login(self):
-        self.assertEqual(self.client.get('/media/usuarios/garita/foto.png').status_code, 200)
+        self.assertEqual(self.get('/media/usuarios/garita/foto.png').status_code, 200)
         for path in ('/media/asistencia/2026/11/fichadas.dat', '/media/excel/2026/11/libro.xlsx', '/media/otros/nota.txt'):
-            self.assertEqual(self.client.get(path).status_code, 403)
+            self.assertEqual(self.get(path).status_code, 403)
 
     def test_operator_needs_the_matching_permission(self):
         self.login(role=AppUser.ROLE_OPERATOR, permissions=['files.view'])
-        self.assertEqual(self.client.get('/media/excel/2026/11/libro.xlsx').status_code, 200)
-        self.assertEqual(self.client.get('/media/asistencia/2026/11/fichadas.dat').status_code, 403)
-        self.assertEqual(self.client.get('/media/otros/nota.txt').status_code, 403)
+        self.assertEqual(self.get('/media/excel/2026/11/libro.xlsx').status_code, 200)
+        self.assertEqual(self.get('/media/asistencia/2026/11/fichadas.dat').status_code, 403)
+        self.assertEqual(self.get('/media/otros/nota.txt').status_code, 403)
 
     def test_active_content_downloads_and_traversal_is_rejected(self):
         self.login(role=AppUser.ROLE_ADMIN)
-        response = self.client.get('/media/excel/2026/11/pagina.html')
+        response = self.get('/media/excel/2026/11/pagina.html')
         self.assertEqual(response['Content-Type'], 'application/octet-stream')
         self.assertIn('attachment', response['Content-Disposition'])
-        self.assertEqual(self.client.get('/media/../porteria/settings.py').status_code, 404)
+        self.assertEqual(self.get('/media/../porteria/settings.py').status_code, 404)
 
 
 class SecurityHeaderTests(TestCase):
