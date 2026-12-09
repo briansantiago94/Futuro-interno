@@ -1834,3 +1834,12 @@ html[data-theme="dark"] .outside-action .button.is-external { color:#93c5fd; bor
 .page.is-narrow { max-width:var(--page-max); }
 /* Los formularios no se estiran: campos de 1000 px se leen peor. */
 .page:has(> .form-panel):not(:has(.table-wrap)) { max-width:var(--page-max); }
+
+/* Menú desplegado en celular/tablet: todas las opciones ocupan el mismo ancho
+   y la flecha queda alineada a la derecha. */
+@media (max-width: 980px) {
+    nav.nav#main-nav { align-items: stretch; }
+    nav.nav#main-nav > :is(.nav-home, .sidebar-module) { width: 100%; box-sizing: border-box; }
+    nav.nav#main-nav .module-heading { width: 100%; box-sizing: border-box; }
+    nav.nav#main-nav .module-heading::after { margin-left: auto; padding-left: 12px; }
+}
