@@ -61,20 +61,18 @@ class CloudAuthTests(TestCase):
     def test_login_requires_csrf(self):
         self.assertEqual(self.client.post('/api/auth/login', {'username':'Garita'}).status_code, 403)
 
-    def test_login_page_does_not_enumerate_users_or_photos(self):
-        from unittest.mock import PropertyMock
-        AppUser.objects.filter(pk=self.user.pk).update(photo='usuarios/garita/available.jpg')
-        with patch('django.db.models.fields.files.FieldFile.url', new_callable=PropertyMock,
-                   return_value='https://private.invalid/signed-avatar') as url, \
-                patch('cloud.views.restore_owner_admin') as restore:
+    def test_login_page_lists_profiles_without_writing_or_leaking_hashes(self):
+        from django.contrib.auth.hashers import make_password
+        kevin = AppUser.objects.get(name='Kevin')
+        AppUser.objects.filter(pk=kevin.pk).update(active=True, requires_password=True,
+                                                   password_hash=make_password('1573'), must_change_password=True)
+        with patch('cloud.views.restore_owner_admin') as restore:
             response = self.client.get('/ingresar/')
-        self.assertContains(response, 'name="username"')
-        self.assertNotContains(response, 'Garita')
-        self.assertNotContains(response, 'Santiago')
-        self.assertNotContains(response, 'signed-avatar')
+        self.assertContains(response, 'Ingresar como Garita')
+        # La contraseña inicial pública no abre sesión: tampoco se ofrece el perfil.
+        self.assertNotContains(response, 'Ingresar como Kevin')
         self.assertNotContains(response, self.user.password_hash)
         self.assertIn('no-store', response['Cache-Control'])
-        url.assert_not_called()
         restore.assert_not_called()
 
     def test_login_preserves_username_after_wrong_password(self):

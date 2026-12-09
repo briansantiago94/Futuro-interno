@@ -22,19 +22,29 @@
     <section class="login-access-panel" aria-labelledby="login-title">
         <header class="login-heading">
             <h2 id="login-title">Iniciar sesión</h2>
-            <p>Ingresá tu usuario y contraseña.</p>
+            <p>Seleccioná tu perfil para comenzar.</p>
         </header>
         {% if error %}<p class="message error" role="alert">{{ error }}</p>{% endif %}
         <div class="user-grid">
-            <div class="user-card is-active">
-                <form method="post" class="login-form">
-                    {% csrf_token %}
-                    <label>Usuario <input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" value="{{ selected_username }}" required{% if not selected_username %} autofocus{% endif %}></label>
-                    <label>Contraseña <input name="password" type="password" autocomplete="current-password" required{% if selected_username %} autofocus{% endif %}></label>
-                    <button class="button primary" type="submit">Entrar</button>
-                </form>
-            </div>
             <p><a href="{% url 'cloud_google_recovery' %}" target="_top">Recuperar administrador con Google</a></p>
+            {% for user in login_users %}
+            <div class="user-card">
+                <div class="login-user-head">
+                    {% if user.photo_url %}<img class="avatar large" src="{{ user.photo_url }}" alt="">
+                    {% else %}<span class="avatar large" aria-hidden="true">{{ user.initials }}</span>{% endif %}
+                    <div class="login-user-copy"><h4>{{ user.name }}</h4><p>Con contraseña</p></div>
+                </div>
+                <details class="password-panel"{% if user.name == selected_username %} open{% endif %}>
+                    <summary aria-label="Ingresar como {{ user.name }}">Ingresar</summary>
+                    <form method="post" class="login-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="username" value="{{ user.name }}">
+                        <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+                        <button class="button primary" type="submit">Entrar</button>
+                    </form>
+                </details>
+            </div>
+            {% empty %}<p class="empty">No hay usuarios habilitados para ingresar.</p>{% endfor %}
         </div>
     </section>
 </main>
