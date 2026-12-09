@@ -1,8 +1,8 @@
 # Dependencias locales verificadas en Windows con Python 3.12.
-Django==5.2.18
-asgiref==3.12.1
+Django==6.1.4
+asgiref==3.13.0
 sqlparse==0.6.1
-tzdata==2026.5
+tzdata==2026.6
 reportlab==5.1.3
 pillow==13.0.0
 charset-normalizer==3.5.2
