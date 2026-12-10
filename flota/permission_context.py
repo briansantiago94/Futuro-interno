@@ -3,9 +3,18 @@ from .permissions import allowed, is_emergency_restore_internal_user
 from django.conf import settings
 
 
+def suppliers_in_use():
+    """Entregas de proveedores solo aparece en el menú cuando hay proveedores o entregas cargadas."""
+    from .models import Supplier, SupplierDelivery
+    return Supplier.objects.exists() or SupplierDelivery.objects.exists()
+
+
 def user_permissions(request):
     user = current_app_user(request)
-    flags = {'cloud_backup_admin': getattr(settings, 'CLOUD_MODE', False) and is_emergency_restore_internal_user(user)}
+    flags = {
+        'cloud_backup_admin': getattr(settings, 'CLOUD_MODE', False) and is_emergency_restore_internal_user(user),
+        'suppliers_in_use': suppliers_in_use,
+    }
     if getattr(settings, 'CLOUD_MODE', False):
         from cloud.security import has_active_admin_session
         flags.update(cloud_user_admin=True, google_admin_verified=bool(user and has_active_admin_session(request)))

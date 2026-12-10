@@ -2412,6 +2412,7 @@ def monthly_report(request):
             "months": MONTHS,
             "selected_year": year,
             "selected_month": month,
+            "is_current_month": (year, month) == (timezone.localdate().year, timezone.localdate().month),
         },
     )
 
