@@ -1862,18 +1862,28 @@ html[data-theme="dark"] .outside-action .button.is-external { color:#93c5fd; bor
 /* Botón "Con basura" (salida, entrada y edición de viaje). */
 .trash-toggle-field { display: grid; gap: 6px; align-content: start; }
 .trash-toggle {
-    position: relative; display: inline-flex; align-items: center; gap: 10px; justify-self: start;
-    min-height: 46px; padding: 8px 16px 8px 12px; border: 1px solid var(--line-strong, var(--line)); border-radius: 12px;
-    background: var(--surface); color: var(--text); font-weight: 650; cursor: pointer; user-select: none;
-    transition: background var(--motion-fast, .15s), border-color var(--motion-fast, .15s), color var(--motion-fast, .15s);
+    position: relative; display: inline-grid; place-items: center; justify-self: start;
+    width: 56px; height: 56px; border: 1.5px solid var(--line-strong, var(--line)); border-radius: 14px;
+    background: var(--surface); color: var(--muted); cursor: pointer; user-select: none;
+    transition: background var(--motion-fast, .15s), border-color var(--motion-fast, .15s), color var(--motion-fast, .15s), transform var(--motion-fast, .15s);
 }
 .trash-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-.trash-toggle .ico { width: 24px; height: 24px; }
-.trash-toggle-state::before { content: "No"; color: var(--muted); font-weight: 600; font-size: .85em; }
-.trash-toggle:hover { border-color: var(--brand-strong); }
+.trash-toggle .ico { width: 30px; height: 30px; }
+.trash-toggle .ico :is(.a, .al) { stroke: currentColor; fill: currentColor; }
+.trash-toggle .ico .al { fill: none; }
+.trash-toggle:hover { border-color: var(--brand-strong); color: var(--brand-strong); }
+.trash-toggle:active { transform: scale(.94); }
 .trash-toggle:has(input:focus-visible) { outline: 3px solid var(--focus, var(--brand-strong)); outline-offset: 2px; }
-.trash-toggle:has(input:checked) { background: var(--brand-soft); border-color: var(--brand-strong); color: var(--brand-strong); }
-.trash-toggle:has(input:checked) .trash-toggle-state::before { content: "Sí"; color: inherit; }
+.trash-toggle:has(input:checked) { background: var(--brand-strong); border-color: var(--brand-strong); color: #fff; }
+.trash-toggle:has(input:checked) .ico .s { fill-opacity: .3; }
+.trash-toggle-check {
+    position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; padding: 3px; border-radius: 50%;
+    background: var(--surface); border: 2px solid var(--brand-strong); color: var(--brand-strong);
+    fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+    opacity: 0; transform: scale(.4); transition: opacity var(--motion-fast, .15s), transform var(--motion-fast, .15s);
+}
+.trash-toggle:has(input:checked) .trash-toggle-check { opacity: 1; transform: scale(1); }
+@media (prefers-reduced-motion: reduce) { .trash-toggle, .trash-toggle-check { transition: none; } }
 .trash-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 4px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-strong); font-size: .78rem; font-weight: 650; white-space: nowrap; }
 .trash-tag .ico { width: 16px; height: 16px; }
 :is(.filter-form, form.filters) > label.trash-filter, .trash-filter { flex-direction: row; flex-wrap: nowrap; display: inline-flex; align-items: center; gap: 6px; align-self: end; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 600; cursor: pointer; }

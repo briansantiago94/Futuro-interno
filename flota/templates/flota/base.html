@@ -8,7 +8,7 @@
     <title>{% block title %}Futuro Construcciones{% endblock %}</title>
     {% include 'flota/_pwa_head.html' %}
     <script src="{% static 'flota/theme.js' %}"></script>
-    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261210-basura">
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261210-basura2">
 </head>
 <body data-page="{{ request.resolver_match.url_name }}" data-time-zone="{{ TIME_ZONE }}" data-server-time="{% now 'U' %}">
     {% include "flota/_desktop_titlebar.html" %}
@@ -130,14 +130,14 @@
     </main>
     <div class="sr-only" aria-live="polite" data-live-announcer></div>
     <script src="{% static 'flota/quick-entry.js' %}"></script>
-    <script src="{% static 'flota/controls.js' %}?v=20261210-basura"></script>
+    <script src="{% static 'flota/controls.js' %}?v=20261210-basura2"></script>
     {{ permission_routes|json_script:"user-permission-routes" }}
     <script src="{% static 'flota/permissions.js' %}"></script>
-    <script src="{% static 'flota/app.js' %}?v=20261210-basura"></script>
+    <script src="{% static 'flota/app.js' %}?v=20261210-basura2"></script>
     <script src="{% static 'flota/full-history.js' %}"></script>
     <script src="{% static 'flota/desktop-shell.js' %}"></script>
     <script src="{% static 'flota/keyboard.js' %}"></script>
     <script src="{% static 'flota/exports.js' %}"></script>
-    <script src="{% static 'flota/datepicker.js' %}?v=20261210-basura"></script>
+    <script src="{% static 'flota/datepicker.js' %}?v=20261210-basura2"></script>
 </body>
 </html>
