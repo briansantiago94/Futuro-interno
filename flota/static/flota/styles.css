@@ -1855,3 +1855,6 @@ html[data-theme="dark"] .outside-action .button.is-external { color:#93c5fd; bor
     body.nav-open .app-header { position: fixed; top: var(--titlebar-h, 0px); left: 0; right: 0; }
     body.nav-open nav.nav#main-nav { overscroll-behavior: contain; }
 }
+
+/* Corrección de hora de salida (salida registrada tarde). */
+.departure-time-fix > .field { margin-top: 12px; }

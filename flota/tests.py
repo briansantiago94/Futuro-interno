@@ -434,6 +434,7 @@ class MileageRulesTests(SeededCatalogTestCase):
             current_km=5000,
         )
         movement = Movement.objects.create(
+            departure_at=timezone.now() - timedelta(hours=1),
             vehicle=vehicle,
             driver_name="Maria Lopez",
             departure_km=5000,
@@ -485,6 +486,7 @@ class MileageRulesTests(SeededCatalogTestCase):
             current_km=205709,
         )
         movement = Movement.objects.create(
+            departure_at=timezone.now() - timedelta(hours=1),
             vehicle=vehicle,
             driver_name="Maria Lopez",
             departure_km=205709,
@@ -498,6 +500,7 @@ class MileageRulesTests(SeededCatalogTestCase):
     def test_entry_close_estimated_distance_uses_return_km_as_distance(self):
         vehicle = Vehicle.objects.get(identifier="AYH294")
         movement = Movement.objects.create(
+            departure_at=timezone.now() - timedelta(hours=1),
             vehicle=vehicle,
             driver_name="Rudi",
         )
