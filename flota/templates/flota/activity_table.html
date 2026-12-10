@@ -41,7 +41,7 @@
                         {% if item.kind == "access" %}
                             <td data-label="Vehículo"><div class="vehicle-cell">{% vehicle_icon "" external=True %}<strong class="text-clip wide" title="{{ item.vehicle_label }}">{{ item.vehicle_label }}</strong></div></td>
                         {% else %}
-                            <td data-label="Vehículo" class="nowrap"><div class="vehicle-cell">{% vehicle_icon item.vehicle_kind %}<strong>{{ item.vehicle_label }}</strong></div></td>
+                            <td data-label="Vehículo" class="nowrap"><div class="vehicle-cell">{% vehicle_icon item.vehicle_kind %}<strong>{{ item.vehicle_label }}</strong>{% if item.has_trash %}<span class="trash-tag" title="Con basura">{% icon "basura" %}Basura</span>{% endif %}</div></td>
                         {% endif %}
                         <td data-label="Chofer"><span class="text-clip" title="{{ item.driver_name }}">{{ item.driver_name|linebreaksbr }}</span></td>
                         <td data-label="Destino">

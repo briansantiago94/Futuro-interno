@@ -18,12 +18,16 @@
         {{ form.non_field_errors }}
         {% for field in form.hidden_fields %}{{ field.errors }}{% endfor %}
         {% for field in form.visible_fields %}
+            {% if field.name == "has_trash" %}
+                {% include "flota/_trash_toggle.html" with field=field %}
+            {% else %}
             <label class="field{% if field.field.widget.input_type == 'checkbox' %} checkbox{% endif %}{% if field.name == 'destination' or field.name == 'remittances' or field.name == 'notes' %} span-all{% endif %}"{% if field.name == 'toll_load' %} data-toll-load-field{% endif %}>
                 <span>{{ field.label }}</span>
                 {{ field }}
                 {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% elif field.name == 'return_at' %}<small class="field-help">Dejala vacía si el viaje sigue abierto.</small>{% endif %}
                 {{ field.errors }}
             </label>
+            {% endif %}
         {% endfor %}
         <div class="form-actions">
             <button class="button primary" type="submit">Guardar cambios</button>

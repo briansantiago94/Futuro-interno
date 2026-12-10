@@ -38,7 +38,9 @@
         {% endif %}
         {% for field in form.hidden_fields %}{{ field.errors }}{% endfor %}
         {% for field in form.visible_fields %}
-            {% if field.name == "departure_time" %}
+            {% if field.name == "has_trash" %}
+                {% include "flota/_trash_toggle.html" with field=field %}
+            {% elif field.name == "departure_time" %}
                 {% if form.quick_return_warning or field.value or field.errors or form.is_quick_return %}
                 <details class="quick-notes departure-time-fix"{% if form.quick_return_warning or field.value or field.errors %} open{% endif %}>
                     <summary>¿Salió antes? Corregir hora de salida</summary>

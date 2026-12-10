@@ -1,4 +1,5 @@
 {% extends "flota/base.html" %}
+{% load flota_icons %}
 {% block title %}Historial completo | Futuro Construcciones{% endblock %}
 {% block content %}
 {% url 'full_history' as clear_url %}
@@ -62,18 +63,19 @@
                 {% for worksite in worksites %}<option value="{{ worksite.name }}"{% if selected_worksite == worksite.name %} selected{% endif %}>{{ worksite.name }}</option>{% endfor %}
             </select>
         </label>
-        {% if selected_year or selected_month or selected_day or selected_vehicle or selected_driver or selected_worksite or selected_remittance %}
+        <label class="trash-filter"><input type="checkbox" name="basura" value="1"{% if only_trash %} checked{% endif %}>{% icon "basura" %}Solo con basura</label>
+        {% if selected_year or selected_month or selected_day or selected_vehicle or selected_driver or selected_worksite or selected_remittance or only_trash %}
             <div class="filter-actions"><a class="button" href="{{ clear_url }}">Limpiar</a></div>
         {% endif %}
     </form>
     <p class="filter-note">
         <span id="history-loaded-count">{{ activity_items|length }}</span> registros cargados.
-        {% if selected_vehicle or selected_worksite or selected_remittance %}Con vehículo u obra elegidos se muestran solo vehículos de la empresa.{% endif %}
+        {% if selected_vehicle or selected_worksite or selected_remittance or only_trash %}Con vehículo u obra elegidos se muestran solo vehículos de la empresa.{% endif %}
     </p>
 </section>
 
 <section class="section" aria-label="Registros" id="full-history-results">
-    {% if selected_year or selected_month or selected_day or selected_vehicle or selected_driver or selected_worksite or selected_remittance %}
+    {% if selected_year or selected_month or selected_day or selected_vehicle or selected_driver or selected_worksite or selected_remittance or only_trash %}
         {% include "flota/activity_table.html" with activity_items=activity_items empty_title="No hay registros con estos filtros" empty_text="Probá con otro período, vehículo, chofer u obra." empty_action_url=clear_url empty_action_label="Limpiar filtros" %}
     {% else %}
         {% include "flota/activity_table.html" with activity_items=activity_items empty_title="Todavía no hay movimientos" empty_text="Las salidas, entradas y accesos externos van a aparecer acá." %}

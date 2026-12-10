@@ -34,7 +34,7 @@
                         <li class="outside-row{% if movement.is_long_outside %} is-long{% endif %}">
                             {% vehicle_icon movement.vehicle.kind %}
                             <div class="outside-main">
-                                <p class="outside-name"><strong>{{ movement.vehicle.name }}</strong>{% if movement.vehicle.identifier %} <span class="plate">{{ movement.vehicle.identifier }}</span>{% endif %}</p>
+                                <p class="outside-name"><strong>{{ movement.vehicle.name }}</strong>{% if movement.vehicle.identifier %} <span class="plate">{{ movement.vehicle.identifier }}</span>{% endif %}{% if movement.has_trash %} <span class="trash-tag" title="Con basura">{% icon "basura" %}Basura</span>{% endif %}</p>
                                 <p class="outside-detail">
                                     <span class="text-clip" title="{{ movement.driver_name }}">{{ movement.driver_name }}</span>
                                     {% if movement.destination %}<span aria-hidden="true">→</span> <span class="text-clip" title="{{ movement.destination }}">{{ movement.destination }}</span>{% endif %}
@@ -98,7 +98,7 @@
                             <span class="feed-time">{% if item.time_is_uncertain %}Sin horario{% else %}{{ item.departure_at|date:"H:i" }} → {{ item.return_at|date:"H:i"|default:"—" }}{% endif %}</span>
                             {% if item.kind == "access" %}{% vehicle_icon "" external=True %}{% else %}{% vehicle_icon item.vehicle_kind %}{% endif %}
                             <div class="outside-main">
-                                <p class="outside-name"><strong class="text-clip" title="{{ item.vehicle_label }}">{{ item.vehicle_label }}</strong></p>
+                                <p class="outside-name"><strong class="text-clip" title="{{ item.vehicle_label }}">{{ item.vehicle_label }}</strong>{% if item.has_trash %} <span class="trash-tag" title="Con basura">{% icon "basura" %}Basura</span>{% endif %}</p>
                                 <p class="outside-detail"><span class="text-clip" title="{{ item.driver_name }}">{{ item.driver_name }}</span>{% if item.destination %} <span aria-hidden="true">→</span> <span class="text-clip" title="{{ item.destination }}">{{ item.destination }}</span>{% endif %}{% if item.kind == "movement" and item.distance_km is not None %} · {{ item.distance_km|floatformat:"0g" }} km{% endif %}</p>
                             </div>
                             <span class="status {% if item.is_deleted %}deleted{% else %}closed{% endif %}">{{ item.status_label }}</span>

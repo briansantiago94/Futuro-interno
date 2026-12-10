@@ -1012,6 +1012,14 @@ def departure_time_field(label, help_text):
     )
 
 
+def trash_field():
+    return forms.BooleanField(
+        label="Con basura",
+        required=False,
+        help_text="Marcalo si el vehículo llevó o trajo basura en este viaje.",
+    )
+
+
 class MileageWarningMixin:
     mileage_warning = None
 
@@ -1077,6 +1085,7 @@ class DepartureForm(MovementChipsMixin, MileageWarningMixin, MovementSuggestions
         "Hora real de salida",
         "Solo si el vehículo salió antes y lo estás registrando ahora. Si lo dejás vacío se usa la hora actual.",
     )
+    has_trash = trash_field()
 
     class Meta:
         model = Movement
@@ -1106,6 +1115,7 @@ class DepartureForm(MovementChipsMixin, MileageWarningMixin, MovementSuggestions
                 "destination_custom",
                 "departure_km",
                 "remittances",
+                "has_trash",
                 "toll_load",
                 "departure_time",
                 "notes",
@@ -1193,6 +1203,7 @@ class DepartureForm(MovementChipsMixin, MileageWarningMixin, MovementSuggestions
             movement.departure_km = None
         if self.cleaned_data.get("departure_at"):
             movement.departure_at = self.cleaned_data["departure_at"]
+        movement.has_trash = bool(self.cleaned_data.get("has_trash"))
         if commit:
             movement.save()
             sync_remittances(movement, self.cleaned_data.get("remittances", ""))
@@ -1301,6 +1312,7 @@ class EntryCloseForm(MovementChipsMixin, MileageWarningMixin, forms.Form):
         required=False,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
+    has_trash = trash_field()
     departure_time = departure_time_field(
         "Hora real de salida",
         "Si el vehículo salió antes, escribí a qué hora salió.",
@@ -1312,6 +1324,7 @@ class EntryCloseForm(MovementChipsMixin, MileageWarningMixin, forms.Form):
         initial = kwargs.setdefault("initial", {})
         initial.setdefault("remittances", remittances_to_text(movement))
         initial.setdefault("notes", movement.notes)
+        initial.setdefault("has_trash", movement.has_trash)
         if movement.vehicle.uses_odometer and movement.departure_km is not None:
             initial.setdefault("return_km", int(str(movement.departure_km)[:3]))
         super().__init__(*args, **kwargs)
@@ -1371,6 +1384,7 @@ class EntryCloseForm(MovementChipsMixin, MileageWarningMixin, forms.Form):
         vehicle = self.movement.vehicle
         if self.cleaned_data.get("departure_at"):
             self.movement.departure_at = self.cleaned_data["departure_at"]
+        self.movement.has_trash = bool(self.cleaned_data.get("has_trash"))
         self.movement.return_at = timezone.now()
         self.movement.notes = self.cleaned_data.get("notes", "")
         if vehicle.tracks_mileage and vehicle.uses_estimated_distance:
@@ -1426,6 +1440,7 @@ class MovementEditForm(MovementChipsMixin, MovementSuggestionsMixin, forms.Form)
         widget=forms.TextInput(attrs={"placeholder": "Ej.: vacío, busca bobina"}),
         help_text="Obligatorio cuando el movimiento corresponde a un peaje.",
     )
+    has_trash = trash_field()
     notes = forms.CharField(
         label="Observación",
         required=False,
@@ -1445,6 +1460,7 @@ class MovementEditForm(MovementChipsMixin, MovementSuggestionsMixin, forms.Form)
         initial.setdefault("remittances", remittances_to_text(movement))
         initial.setdefault("is_toll", movement.is_toll)
         initial.setdefault("toll_load", movement.toll_load)
+        initial.setdefault("has_trash", movement.has_trash)
         initial.setdefault("notes", movement.notes)
         super().__init__(*args, **kwargs)
         self.fields["vehicle"].queryset = Vehicle.objects.all().order_by("name")
@@ -1517,6 +1533,7 @@ class MovementEditForm(MovementChipsMixin, MovementSuggestionsMixin, forms.Form)
         self.movement.notes = self.cleaned_data.get("notes", "")
         self.movement.is_toll = self.cleaned_data.get("is_toll", False)
         self.movement.toll_load = self.cleaned_data.get("toll_load", "")
+        self.movement.has_trash = bool(self.cleaned_data.get("has_trash"))
         if edited_by_name:
             self.movement.last_edited_by_name = edited_by_name
             self.movement.last_edited_at = timezone.now()
