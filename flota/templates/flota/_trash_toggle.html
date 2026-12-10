@@ -1,10 +1,10 @@
 {% load flota_icons %}
 <div class="trash-toggle-field{% if span_all %} span-all{% endif %}">
-    <label class="trash-toggle" title="{{ field.help_text }}">
+    <label class="trash-toggle" title="Con basura">
         {{ field }}
         {% icon "basura" css="trash-toggle-icon" %}
-        <span class="trash-toggle-text">Con basura</span>
-        <span class="trash-toggle-state" aria-hidden="true"></span>
+        <span class="sr-only">Con basura</span>
+        <svg class="trash-toggle-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>
     </label>
     <small class="field-help">{{ field.help_text }}</small>
     {{ field.errors }}
