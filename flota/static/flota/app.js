@@ -405,7 +405,7 @@
             const detail = errors[0] || (page ? cleanText(page.querySelector("main h1, h1")) : text.trim().slice(0, 240));
             return { ok: false, error: [statusMessage(response.status), detail].filter(Boolean).join(" ") };
         }
-        if (errors.length) return { ok: false, error: errors.join(" ") };
+        if (errors.length) return { ok: false, error: errors.join(" "), page };
         if (page?.querySelector(".login-shell")) return { ok: false, error: "La sesión se cerró. Volvé a ingresar e intentá nuevamente." };
         if (!page?.querySelector("main.page")) return { ok: false, error: "La aplicación respondió de forma inesperada. Recargá la pantalla para ver el estado actual." };
         return { ok: true, page, url: response.url || window.location.href };
@@ -497,6 +497,12 @@
                         return;
                     }
                     const result = await readResponse(response);
+                    // Avisos que se resuelven en el formulario (KM, hora de salida): mostrarlo con el aviso.
+                    if (!result.ok && result.page?.querySelector("main.page form .warning-strong")) {
+                        close();
+                        replaceMainWith(result.page, url.href);
+                        return;
+                    }
                     if (!result.ok) { showError(result.error); return; }
                     close();
                     replaceMainWith(result.page, result.url);

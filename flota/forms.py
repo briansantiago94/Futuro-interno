@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 import json
 import re
@@ -976,6 +977,41 @@ class SpreadsheetArchiveForm(forms.ModelForm):
         self.fields["period_year"].required = False
 
 
+QUICK_RETURN_MINUTES = 5
+
+
+def departure_datetime_for(vehicle, departure_time, exclude=None):
+    """Hora real de salida de hoy para una salida registrada tarde.
+
+    Devuelve un datetime con zona o lanza ValidationError si queda en el futuro o
+    antes de la última entrada registrada del mismo vehículo.
+    """
+    now = timezone.localtime()
+    moment = now.replace(hour=departure_time.hour, minute=departure_time.minute, second=0, microsecond=0)
+    if moment > now:
+        raise ValidationError("La hora de salida no puede ser posterior a la hora actual.")
+    previous = (
+        Movement.objects.filter(vehicle=vehicle, is_deleted=False, return_at__isnull=False)
+        .exclude(pk=getattr(exclude, "pk", None))
+        .order_by("-return_at")
+        .first()
+    )
+    if previous and moment < previous.return_at:
+        last = timezone.localtime(previous.return_at).strftime("%H:%M del %d/%m")
+        raise ValidationError(f"La hora de salida no puede ser anterior a la última entrada de este vehículo ({last}).")
+    return moment
+
+
+def departure_time_field(label, help_text):
+    return forms.TimeField(
+        label=label,
+        required=False,
+        input_formats=["%H:%M"],
+        widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+        help_text=help_text,
+    )
+
+
 class MileageWarningMixin:
     mileage_warning = None
 
@@ -1037,6 +1073,10 @@ class DepartureForm(MovementChipsMixin, MileageWarningMixin, MovementSuggestions
         required=False,
         widget=forms.HiddenInput(),
     )
+    departure_time = departure_time_field(
+        "Hora real de salida",
+        "Solo si el vehículo salió antes y lo estás registrando ahora. Si lo dejás vacío se usa la hora actual.",
+    )
 
     class Meta:
         model = Movement
@@ -1067,6 +1107,7 @@ class DepartureForm(MovementChipsMixin, MileageWarningMixin, MovementSuggestions
                 "departure_km",
                 "remittances",
                 "toll_load",
+                "departure_time",
                 "notes",
             ]
         )
@@ -1109,6 +1150,13 @@ class DepartureForm(MovementChipsMixin, MileageWarningMixin, MovementSuggestions
         if Movement.objects.filter(vehicle=vehicle, return_at__isnull=True).exists():
             self.add_error("vehicle", "Este vehículo ya tiene un viaje abierto.")
 
+        cleaned["departure_at"] = None
+        if cleaned.get("departure_time"):
+            try:
+                cleaned["departure_at"] = departure_datetime_for(vehicle, cleaned["departure_time"])
+            except ValidationError as error:
+                self.add_error("departure_time", error)
+
         if vehicle.tracks_mileage and vehicle.uses_estimated_distance:
             cleaned["departure_km"] = None
         elif vehicle.tracks_mileage:
@@ -1143,6 +1191,8 @@ class DepartureForm(MovementChipsMixin, MileageWarningMixin, MovementSuggestions
             movement.toll_load = ""
         if not movement.vehicle.tracks_mileage or movement.vehicle.uses_estimated_distance:
             movement.departure_km = None
+        if self.cleaned_data.get("departure_at"):
+            movement.departure_at = self.cleaned_data["departure_at"]
         if commit:
             movement.save()
             sync_remittances(movement, self.cleaned_data.get("remittances", ""))
@@ -1251,6 +1301,11 @@ class EntryCloseForm(MovementChipsMixin, MileageWarningMixin, forms.Form):
         required=False,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
+    departure_time = departure_time_field(
+        "Hora real de salida",
+        "Si el vehículo salió antes, escribí a qué hora salió.",
+    )
+    quick_return_warning = None
 
     def __init__(self, movement, *args, **kwargs):
         self.movement = movement
@@ -1291,10 +1346,31 @@ class EntryCloseForm(MovementChipsMixin, MileageWarningMixin, forms.Form):
         else:
             cleaned["return_km"] = None
 
+        cleaned["departure_at"] = None
+        departure_time = cleaned.get("departure_time")
+        if departure_time:
+            try:
+                cleaned["departure_at"] = departure_datetime_for(vehicle, departure_time, exclude=self.movement)
+            except ValidationError as error:
+                self.add_error("departure_time", error)
+        elif self.is_quick_return() and self.data.get("confirm_quick_return") != "1":
+            minutes = max(0, int((timezone.now() - self.movement.departure_at).total_seconds() // 60))
+            elapsed = "menos de un minuto" if minutes < 1 else f"{minutes} minuto{'s' if minutes != 1 else ''}"
+            self.quick_return_warning = (
+                f"La salida se registró hace {elapsed}. Si el vehículo salió antes, "
+                "escribí la hora real de salida; si no, confirmá la entrada."
+            )
+            self.add_error(None, "Revisá la hora de salida antes de guardar la entrada.")
+
         return cleaned
+
+    def is_quick_return(self):
+        return timezone.now() - self.movement.departure_at < timedelta(minutes=QUICK_RETURN_MINUTES)
 
     def save(self):
         vehicle = self.movement.vehicle
+        if self.cleaned_data.get("departure_at"):
+            self.movement.departure_at = self.cleaned_data["departure_at"]
         self.movement.return_at = timezone.now()
         self.movement.notes = self.cleaned_data.get("notes", "")
         if vehicle.tracks_mileage and vehicle.uses_estimated_distance:

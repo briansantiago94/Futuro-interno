@@ -20,24 +20,50 @@
     <form method="post" class="form-grid cols-2">
         {% csrf_token %}
         {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+        {% if request.POST.confirm_mileage == "1" %}<input type="hidden" name="confirm_mileage" value="1">{% endif %}
+        {% if request.POST.confirm_quick_return == "1" %}<input type="hidden" name="confirm_quick_return" value="1">{% endif %}
         {% if form.mileage_warning %}
             <div class="warning-strong" role="alert">
                 <strong>Revisá el kilometraje</strong>
                 <p>{{ form.mileage_warning }}</p>
             </div>
         {% endif %}
-        {{ form.non_field_errors }}
+        {% if form.quick_return_warning %}
+            <div class="warning-strong" role="alert">
+                <strong>¿El vehículo salió recién?</strong>
+                <p>{{ form.quick_return_warning }}</p>
+            </div>
+        {% else %}
+            {{ form.non_field_errors }}
+        {% endif %}
         {% for field in form.hidden_fields %}{{ field.errors }}{% endfor %}
         {% for field in form.visible_fields %}
+            {% if field.name == "departure_time" %}
+                {% if form.quick_return_warning or field.value or field.errors or form.is_quick_return %}
+                <details class="quick-notes departure-time-fix"{% if form.quick_return_warning or field.value or field.errors %} open{% endif %}>
+                    <summary>¿Salió antes? Corregir hora de salida</summary>
+                    <label class="field">
+                        <span>{{ field.label }}</span>
+                        {{ field }}
+                        <small class="field-help">{{ field.help_text }}</small>
+                        {{ field.errors }}
+                    </label>
+                </details>
+                {% endif %}
+            {% else %}
             <label class="field{% if field.name == 'return_km' %} row-alone{% endif %}">
                 <span>{{ field.label }}</span>
                 {{ field }}
                 {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
                 {{ field.errors }}
             </label>
+            {% endif %}
         {% endfor %}
         <div class="form-actions">
-            {% if form.mileage_warning %}
+            {% if form.quick_return_warning and not form.mileage_warning %}
+                <button class="button primary" type="submit">Guardar con la hora corregida</button>
+                <button class="button" type="submit" name="confirm_quick_return" value="1">Salió recién, guardar igual</button>
+            {% elif form.mileage_warning %}
                 <button class="button primary" type="submit" name="confirm_mileage" value="1">Confirmar kilometraje</button>
                 <label class="button" for="id_return_km">Corregir kilometraje</label>
             {% else %}
