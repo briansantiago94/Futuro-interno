@@ -246,6 +246,7 @@ def movement_activity_item(movement):
         "type_label": "Vehículo empresa",
         "vehicle_label": movement.vehicle.display_name,
         "vehicle_kind": movement.vehicle.kind,
+        "has_trash": movement.has_trash,
         "driver_name": movement.driver_name,
         "destination": movement.destination,
         "status_label": movement.status_label,
@@ -2055,6 +2056,7 @@ def full_history(request):
     selected_driver = request.GET.get("driver", "").strip()
     selected_worksite = request.GET.get("worksite", "").strip()
     selected_remittance = request.GET.get("remittance", "")
+    only_trash = request.GET.get("basura") == "1"
     if len(selected_remittance) > 80 or any(c.isspace() for c in selected_remittance) or "," in selected_remittance:
         return HttpResponseBadRequest("El remito admite hasta 80 caracteres, sin espacios ni comas.")
 
@@ -2085,6 +2087,9 @@ def full_history(request):
     if selected_remittance:
         movements = movements.filter(remittances__number__icontains=selected_remittance).distinct()
         access_entries = access_entries.none()
+    if only_trash:
+        movements = movements.filter(has_trash=True)
+        access_entries = access_entries.none()
     if request.resolver_match and request.resolver_match.url_name == "full_history_export":
         filter_labels = []
         date_parts = []
@@ -2105,14 +2110,20 @@ def full_history(request):
             filter_labels.append(f"Chofer {selected_driver}")
         if selected_worksite:
             filter_labels.append(f"Obra {selected_worksite}")
+        if only_trash:
+            filter_labels.append("Con basura")
         export_label = " · ".join(filter_labels)
         items = combined_activity(movements=movements, access_entries=access_entries)
         rows = [[timezone.localtime(item["departure_at"]).strftime("%d/%m/%Y %H:%M"),
                  item["vehicle_label"], item["driver_name"], item["destination"],
-                 ", ".join(remit.number for remit in item["remittances"]) or "S/R", item["status_label"]]
+                 ", ".join(remit.number for remit in item["remittances"]) or "S/R",
+                 "Sí" if item.get("has_trash") else "", item["status_label"]]
                 for item in items]
-        return export_table_response(request, "Historial completo", export_label or "Todos los registros",
-            ["Salida / ingreso", "Vehículo", "Choferes", "Destinos", "Remitos", "Estado"], rows, export_filename("historial-completo", period_label=export_label))
+        title = "Viajes con basura" if only_trash else "Historial completo"
+        meta = [("Viajes con basura", len(rows))] if only_trash else None
+        return export_table_response(request, title, export_label or "Todos los registros",
+            ["Salida / ingreso", "Vehículo", "Choferes", "Destinos", "Remitos", "Basura", "Estado"], rows,
+            export_filename("basura" if only_trash else "historial-completo", period_label=export_label), meta=meta)
 
     try:
         activity_items, has_more, next_cursor = ActivityFeed(
@@ -2159,6 +2170,7 @@ def full_history(request):
             "selected_driver": selected_driver,
             "selected_worksite": selected_worksite,
             "selected_remittance": selected_remittance,
+            "only_trash": only_trash,
         },
     )
 

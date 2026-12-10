@@ -625,6 +625,12 @@ class Movement(models.Model):
     destination = models.TextField("obra/destino", blank=True)
     is_toll = models.BooleanField("incluye peaje", default=False)
     toll_load = models.CharField("carga del peaje", max_length=240, blank=True)
+    has_trash = models.BooleanField(
+        "con basura",
+        default=False,
+        db_default=False,
+        help_text="El vehículo llevó o trajo basura en este viaje.",
+    )
     notes = models.TextField("observación", blank=True)
     source_archive = models.ForeignKey(
         "SpreadsheetArchive",

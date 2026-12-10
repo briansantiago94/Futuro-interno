@@ -36,6 +36,8 @@
                     {{ field.errors }}
                 </label>
                 <p class="alert info" id="toll-rule-notice" role="status" hidden></p>
+            {% elif field.name == "has_trash" %}
+                {% include "flota/_trash_toggle.html" with field=field %}
             {% elif field.name == "departure_time" %}
                 <details class="quick-notes departure-time-fix"{% if field.value or field.errors %} open{% endif %}>
                     <summary>¿Salió antes? Corregir hora de salida</summary>

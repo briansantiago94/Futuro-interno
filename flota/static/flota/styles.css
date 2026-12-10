@@ -1858,3 +1858,25 @@ html[data-theme="dark"] .outside-action .button.is-external { color:#93c5fd; bor
 
 /* Corrección de hora de salida (salida registrada tarde). */
 .departure-time-fix > .field { margin-top: 12px; }
+
+/* Botón "Con basura" (salida, entrada y edición de viaje). */
+.trash-toggle-field { display: grid; gap: 6px; align-content: start; }
+.trash-toggle {
+    position: relative; display: inline-flex; align-items: center; gap: 10px; justify-self: start;
+    min-height: 46px; padding: 8px 16px 8px 12px; border: 1px solid var(--line-strong, var(--line)); border-radius: 12px;
+    background: var(--surface); color: var(--text); font-weight: 650; cursor: pointer; user-select: none;
+    transition: background var(--motion-fast, .15s), border-color var(--motion-fast, .15s), color var(--motion-fast, .15s);
+}
+.trash-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.trash-toggle .ico { width: 24px; height: 24px; }
+.trash-toggle-state::before { content: "No"; color: var(--muted); font-weight: 600; font-size: .85em; }
+.trash-toggle:hover { border-color: var(--brand-strong); }
+.trash-toggle:has(input:focus-visible) { outline: 3px solid var(--focus, var(--brand-strong)); outline-offset: 2px; }
+.trash-toggle:has(input:checked) { background: var(--brand-soft); border-color: var(--brand-strong); color: var(--brand-strong); }
+.trash-toggle:has(input:checked) .trash-toggle-state::before { content: "Sí"; color: inherit; }
+.trash-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 4px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-strong); font-size: .78rem; font-weight: 650; white-space: nowrap; }
+.trash-tag .ico { width: 16px; height: 16px; }
+:is(.filter-form, form.filters) > label.trash-filter, .trash-filter { flex-direction: row; flex-wrap: nowrap; display: inline-flex; align-items: center; gap: 6px; align-self: end; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 600; cursor: pointer; }
+.trash-filter input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand-strong); }
+.trash-filter .ico { width: 20px; height: 20px; }
+.trash-filter:has(input:checked) { background: var(--brand-soft); border-color: var(--brand-strong); color: var(--brand-strong); }

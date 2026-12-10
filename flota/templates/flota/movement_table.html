@@ -1,3 +1,4 @@
+{% load flota_icons %}
 {% comment %}Movimientos de vehículos de la empresa. Opcional: empty_title, empty_text, empty_action_url, empty_action_label.{% endcomment %}
 {% if movements %}
     <div class="table-wrap table-wide table-stack" data-label="Movimientos de vehículos">
@@ -31,7 +32,7 @@
                             </div>
                         </td>
                         <td data-label="Vehículo">
-                            <div title="{{ movement.vehicle.display_name }}"><strong>{{ movement.vehicle.name }}</strong>{% if movement.vehicle.identifier or movement.is_toll %}<span class="cell-subtext">{{ movement.vehicle.identifier }}{% if movement.vehicle.identifier and movement.is_toll %} · {% endif %}{% if movement.is_toll %}Peaje{% endif %}</span>{% endif %}</div>
+                            <div title="{{ movement.vehicle.display_name }}"><strong>{{ movement.vehicle.name }}</strong>{% if movement.vehicle.identifier or movement.is_toll %}<span class="cell-subtext">{{ movement.vehicle.identifier }}{% if movement.vehicle.identifier and movement.is_toll %} · {% endif %}{% if movement.is_toll %}Peaje{% endif %}</span>{% endif %}{% if movement.has_trash %}<span class="trash-tag" title="Con basura">{% icon "basura" %}Basura</span>{% endif %}</div>
                         </td>
                         <td data-label="Chofer"><span class="text-clip" title="{{ movement.driver_name }}">{{ movement.driver_name|linebreaksbr }}</span></td>
                         <td data-label="Destino">
