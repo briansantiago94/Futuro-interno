@@ -8,7 +8,7 @@
     <title>{% block title %}Futuro Construcciones{% endblock %}</title>
     {% include 'flota/_pwa_head.html' %}
     <script src="{% static 'flota/theme.js' %}"></script>
-    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261210-basura2">
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261210-botones">
 </head>
 <body data-page="{{ request.resolver_match.url_name }}" data-time-zone="{{ TIME_ZONE }}" data-server-time="{% now 'U' %}">
     {% include "flota/_desktop_titlebar.html" %}
@@ -95,7 +95,7 @@
                 <div class="module-links">
                     <a class="nav-link" href="{% url 'access_history' %}">Accesos externos</a>
                     <a class="nav-link" href="{% url 'concrete_dashboard' %}">Entregas de hormigón</a>
-                    <a class="nav-link" href="{% url 'supplier_dashboard' %}">Entregas de proveedores</a>
+                    {% if suppliers_in_use %}<a class="nav-link" href="{% url 'supplier_dashboard' %}">Entregas de proveedores</a>{% endif %}
                     <a class="nav-link" href="{% url 'access_report_monthly' %}">Reporte mensual de accesos</a>
                     <a class="nav-link" href="{% url 'access_report_yearly' %}">Reporte anual de accesos</a>
                 </div>
@@ -130,14 +130,14 @@
     </main>
     <div class="sr-only" aria-live="polite" data-live-announcer></div>
     <script src="{% static 'flota/quick-entry.js' %}"></script>
-    <script src="{% static 'flota/controls.js' %}?v=20261210-basura2"></script>
+    <script src="{% static 'flota/controls.js' %}?v=20261210-botones"></script>
     {{ permission_routes|json_script:"user-permission-routes" }}
     <script src="{% static 'flota/permissions.js' %}"></script>
-    <script src="{% static 'flota/app.js' %}?v=20261210-basura2"></script>
+    <script src="{% static 'flota/app.js' %}?v=20261210-botones"></script>
     <script src="{% static 'flota/full-history.js' %}"></script>
     <script src="{% static 'flota/desktop-shell.js' %}"></script>
     <script src="{% static 'flota/keyboard.js' %}"></script>
     <script src="{% static 'flota/exports.js' %}"></script>
-    <script src="{% static 'flota/datepicker.js' %}?v=20261210-basura2"></script>
+    <script src="{% static 'flota/datepicker.js' %}?v=20261210-botones"></script>
 </body>
 </html>

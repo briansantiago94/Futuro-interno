@@ -36,7 +36,7 @@
                             <tr data-sort-name="{{ driver.name|lower }}" data-sort-status="{% if driver.active %}0{% else %}1{% endif %}">
                                 <td><span class="text-clip" title="{{ driver.name }}">{{ driver.name }}</span></td>
                                 <td data-label="Estado">
-                                    <form class="status-toggle-form" method="post" action="{% url 'driver_toggle_active' driver.pk %}">
+                                    <form class="status-toggle-form" method="post" action="{% url 'driver_toggle_active' driver.pk %}" data-confirm="{% if driver.active %}Deja de ofrecerse al registrar salidas. Los viajes anteriores se conservan.{% else %}Vuelve a ofrecerse al registrar salidas.{% endif %}" data-confirm-title="¿{% if driver.active %}Inactivar{% else %}Activar{% endif %} {{ driver.name }}?" data-confirm-label="{% if driver.active %}Inactivar{% else %}Activar{% endif %}">
                                         {% csrf_token %}
                                         <button class="status-toggle {% if driver.active %}closed{% else %}inactive{% endif %}" type="submit" title="{% if driver.active %}Cambiar a Inactivo{% else %}Cambiar a Activo{% endif %}" aria-label="Estado de {{ driver.name }}: {% if driver.active %}Activo. Cambiar a Inactivo{% else %}Inactivo. Cambiar a Activo{% endif %}">{% if driver.active %}Activo{% else %}Inactivo{% endif %}</button>
                                     </form>
@@ -110,7 +110,7 @@
                                 </td>
                                 {% endwith %}
                                 <td data-label="Estado">
-                                    <form class="status-toggle-form" method="post" action="{% url 'worksite_toggle_active' worksite.pk %}">
+                                    <form class="status-toggle-form" method="post" action="{% url 'worksite_toggle_active' worksite.pk %}" data-confirm="{% if worksite.active %}Deja de ofrecerse al registrar salidas. Los viajes anteriores se conservan.{% else %}Vuelve a ofrecerse al registrar salidas.{% endif %}" data-confirm-title="¿{% if worksite.active %}Inactivar{% else %}Activar{% endif %} {{ worksite.name }}?" data-confirm-label="{% if worksite.active %}Inactivar{% else %}Activar{% endif %}">
                                         {% csrf_token %}
                                         <button class="status-toggle {% if worksite.active %}closed{% else %}inactive{% endif %}" type="submit" title="{% if worksite.active %}Cambiar a Inactiva{% else %}Cambiar a Activa{% endif %}" aria-label="Estado de {{ worksite.name }}: {% if worksite.active %}Activa. Cambiar a Inactiva{% else %}Inactiva. Cambiar a Activa{% endif %}">{% if worksite.active %}Activa{% else %}Inactiva{% endif %}</button>
                                     </form>

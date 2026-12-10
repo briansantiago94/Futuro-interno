@@ -32,7 +32,7 @@
             Año
             <select name="year">{% include "flota/_year_options.html" with selected=selected_year %}</select>
         </label>
-        <div class="filter-actions"><a class="button" href="{% url 'report_current_month' %}">Mes actual</a></div>
+        {% if not is_current_month %}<div class="filter-actions"><a class="button" href="{% url 'report_current_month' %}">Mes actual</a></div>{% endif %}
     </form>
 </section>
 

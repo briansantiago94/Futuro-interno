@@ -16,14 +16,11 @@
             <p class="page-subtitle">Consultá el uso de la flota en pantalla o exportalo.</p>
         {% endif %}
     </div>
+    {% if attendance_section %}
     <div class="actions">
-        {% if attendance_section %}
-            <a class="button" href="{% url 'attendance_dashboard' %}">Ver asistencia</a>
-        {% else %}
-            <a class="button" href="{% url 'report_current_month' %}">Resumen del mes actual</a>
-            <a class="button" href="{% url 'history' %}">Ver movimientos</a>
-        {% endif %}
+        <a class="button" href="{% url 'attendance_dashboard' %}">Ver asistencia</a>
     </div>
+    {% endif %}
 </header>
 
 <nav class="tabs" aria-label="Tipo de reporte">
