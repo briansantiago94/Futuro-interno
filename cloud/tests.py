@@ -352,7 +352,10 @@ class ColdStartImportTests(TestCase):
         code = ("import django, sys; django.setup(); import cloud.urls; "
                 "from django.urls import get_resolver; get_resolver().url_patterns; "
                 "print(sorted(m for m in ('reportlab', 'PIL', 'google.auth', 'cryptography') if m in sys.modules))")
-        env = {**os.environ, "DJANGO_SETTINGS_MODULE": "cloud.test_settings"}
-        result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, timeout=120)
+        from django.conf import settings
+        env = {**os.environ, "DJANGO_SETTINGS_MODULE": "cloud.test_settings",
+               "DJANGO_SECRET_KEY": "solo-para-medir-el-arranque-en-pruebas"}
+        result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env,
+                                cwd=settings.BASE_DIR, timeout=120)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip().splitlines()[-1], "[]")
