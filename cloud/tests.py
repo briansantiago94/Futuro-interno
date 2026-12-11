@@ -344,3 +344,18 @@ class CachedStaticStorageTests(TestCase):
         with tempfile.TemporaryDirectory() as root:
             storage = CachedStaticStorage(location=root, base_url="/static/")
             self.assertEqual(storage.url("flota/styles.css"), "/static/flota/styles.css")
+
+
+class ColdStartImportTests(TestCase):
+    def test_startup_does_not_load_export_or_google_libraries(self):
+        import subprocess, sys, os
+        code = ("import django, sys; django.setup(); import cloud.urls; "
+                "from django.urls import get_resolver; get_resolver().url_patterns; "
+                "print(sorted(m for m in ('reportlab', 'PIL', 'google.auth', 'cryptography') if m in sys.modules))")
+        from django.conf import settings
+        env = {**os.environ, "DJANGO_SETTINGS_MODULE": "cloud.test_settings",
+               "DJANGO_SECRET_KEY": "solo-para-medir-el-arranque-en-pruebas"}
+        result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env,
+                                cwd=settings.BASE_DIR, timeout=120)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip().splitlines()[-1], "[]")

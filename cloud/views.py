@@ -1,4 +1,5 @@
 import base64
+import functools
 import hashlib
 import json
 import secrets
@@ -17,9 +18,6 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
-from google.auth.exceptions import GoogleAuthError
-from google.auth.transport.requests import Request
-from google.oauth2.id_token import verify_oauth2_token
 from flota.access import login_app_user, logout_app_user, session_fingerprint
 from flota.models import AppUser
 from flota.permissions import KEYS, CHOICES
@@ -29,7 +27,10 @@ from .security import (allow_login, admin_action, active_grant, client_ip, ADMIN
                        VERIFIED_NEXT_PATHS, restore_owner_admin)
 
 # Hash señuelo con el mismo algoritmo/costo; no corresponde a ninguna cuenta.
-DUMMY_HASH = make_password(secrets.token_urlsafe(32))
+@functools.cache
+def dummy_hash():
+    """Hash de relleno para igualar tiempos de login; se calcula una vez, al primer uso."""
+    return make_password(secrets.token_urlsafe(32))
 
 
 def payload(request):
@@ -82,7 +83,7 @@ def login(request):
     if not allow_login(name, client_ip(request)):
         return JsonResponse({'error': 'Demasiados intentos. Esperá diez minutos.'}, status=429)
     user = AppUser.objects.filter(name__iexact=name, active=True).first()
-    valid = check_password(password, user.password_hash if user and user.requires_password else DUMMY_HASH)
+    valid = check_password(password, user.password_hash if user and user.requires_password else dummy_hash())
     if not user or not user.requires_password or not valid:
         if request.path.startswith('/api/'):
             return JsonResponse({'error': 'Usuario o contraseña incorrectos.'}, status=401)
@@ -149,8 +150,25 @@ def google_start(request):
     return redirect('https://accounts.google.com/o/oauth2/v2/auth?' + urlencode(params))
 
 
+def verify_oauth2_token(token, request, audience):
+    # Google (y su criptografía) se carga solo al verificar: acelera el arranque en frío.
+    from google.oauth2.id_token import verify_oauth2_token as verify
+    return verify(token, request, audience)
+
+
+def _bounded_google_request():
+    from google.auth.transport.requests import Request
+
+    class BoundedRequest(Request):
+        def __call__(self, *args, **kwargs):
+            kwargs['timeout'] = 8
+            return super().__call__(*args, **kwargs)
+    return BoundedRequest()
+
+
 @require_GET
 def google_callback(request):
+    from google.auth.exceptions import GoogleAuthError
     flow = request.session.pop('oauth_flow', None)
     now = timezone.now()
     recovery = bool(flow and flow.get('recovery'))
@@ -165,11 +183,7 @@ def google_callback(request):
             'redirect_uri': settings.APP_ORIGIN + reverse('cloud_google_callback')}, timeout=8)
         token_response.raise_for_status()
         # El SDK oficial valida firma, audiencia, emisor y vencimiento.
-        class BoundedRequest(Request):
-            def __call__(self, *args, **kwargs):
-                kwargs['timeout'] = 8
-                return super().__call__(*args, **kwargs)
-        claims = verify_oauth2_token(token_response.json()['id_token'], BoundedRequest(), settings.GOOGLE_CLIENT_ID)
+        claims = verify_oauth2_token(token_response.json()['id_token'], _bounded_google_request(), settings.GOOGLE_CLIENT_ID)
         if (not constant_time_compare(claims.get('nonce', ''), flow['nonce'])
                 or claims.get('email_verified') is not True
                 or claims.get('email', '').lower() not in getattr(settings, 'FUTURO_ADMIN_GOOGLE_EMAILS', [settings.GOOGLE_ADMIN_EMAIL])
