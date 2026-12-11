@@ -335,3 +335,12 @@ class CloudAuthTests(TestCase):
                     cursor.execute('SET LOCAL ROLE anon')
                     cursor.execute('SELECT * FROM cloud_configuration')
         self.assertTrue(Provision.objects.filter(pk=1).exists())
+
+
+class CachedStaticStorageTests(TestCase):
+    def test_falls_back_to_plain_name_without_manifest(self):
+        import tempfile
+        from cloud.storage import CachedStaticStorage
+        with tempfile.TemporaryDirectory() as root:
+            storage = CachedStaticStorage(location=root, base_url="/static/")
+            self.assertEqual(storage.url("flota/styles.css"), "/static/flota/styles.css")

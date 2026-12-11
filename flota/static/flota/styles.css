@@ -1890,3 +1890,4 @@ html[data-theme="dark"] .outside-action .button.is-external { color:#93c5fd; bor
 .trash-filter input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand-strong); }
 .trash-filter .ico { width: 20px; height: 20px; }
 .trash-filter:has(input:checked) { background: var(--brand-soft); border-color: var(--brand-strong); color: var(--brand-strong); }
+.form-actions:has(> [data-screen-view]) { align-items: flex-end; }

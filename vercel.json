@@ -7,5 +7,16 @@
       "maxDuration": 60,
       "excludeFiles": "{desktop/**,auditoria/**,.claude/**,**/test_*.py,**/tests/**,**/__pycache__/**,**/*.db,**/*.sqlite3,backups/**,config/**,logs/**,media/**,.env*}"
     }
-  }
+  },
+  "headers": [
+    {
+      "source": "/static/(.*)\\.([0-9a-f]{12})\\.(css|js|png|svg|ico|webp|woff2?)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ]
 }

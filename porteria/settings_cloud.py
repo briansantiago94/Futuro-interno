@@ -70,7 +70,8 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_REQUEST_BYTES
 MEDIA_CONFIGURED = all(os.environ.get(k) for k in (
     'S3_ENDPOINT_URL', 'S3_REGION', 'S3_BUCKET_NAME', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'))
 STORAGES = {'default': {'BACKEND': 'cloud.storage.UnconfiguredMediaStorage'},
-            'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'}}
+            # Nombres con hash: el navegador guarda estilos, scripts e imágenes sin volver a consultarlos.
+            'staticfiles': {'BACKEND': 'cloud.storage.CachedStaticStorage'}}
 if MEDIA_CONFIGURED:
     STORAGES['default'] = {'BACKEND': 'storages.backends.s3.S3Storage', 'OPTIONS': {
         'endpoint_url': os.environ['S3_ENDPOINT_URL'], 'region_name': os.environ['S3_REGION'],
