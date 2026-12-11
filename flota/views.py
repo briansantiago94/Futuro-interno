@@ -113,7 +113,32 @@ from .reports import (
     vehicle_stats,
     year_period,
 )
-from .pdf_exports import export_format, export_table, export_table_pdf, export_vehicle_usage, export_vehicle_usage_pdf
+
+
+# reportlab y PIL se cargan recién al exportar: Portería y las listas arrancan más rápido en frío.
+def export_format(value):
+    from .pdf_exports import export_format as selected
+    return selected(value)
+
+
+def export_table(*args, **kwargs):
+    from .pdf_exports import export_table as build
+    return build(*args, **kwargs)
+
+
+def export_table_pdf(*args, **kwargs):
+    from .pdf_exports import export_table_pdf as build
+    return build(*args, **kwargs)
+
+
+def export_vehicle_usage(*args, **kwargs):
+    from .pdf_exports import export_vehicle_usage as build
+    return build(*args, **kwargs)
+
+
+def export_vehicle_usage_pdf(*args, **kwargs):
+    from .pdf_exports import export_vehicle_usage_pdf as build
+    return build(*args, **kwargs)
 from .spreadsheet_preview import build_spreadsheet_preview
 from .permissions import allowed
 
