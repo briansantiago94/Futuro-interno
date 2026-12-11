@@ -19,7 +19,7 @@ class ButtonCleanupTests(SeededCatalogTestCase):
     def test_reports_dashboard_has_no_duplicate_header_buttons(self):
         page = self.client.get("/reportes/").content.decode()
         self.assertNotIn("Resumen del mes actual", page)
-        self.assertIn("Ver resumen", page)
+        self.assertIn("Ver en pantalla", page)
 
     def test_current_month_button_only_outside_current_month(self):
         today = timezone.localdate()
@@ -45,3 +45,37 @@ class ButtonCleanupTests(SeededCatalogTestCase):
         self.assertIn("Inactivar", vehicles)
         catalogs = self.client.get("/choferes-obras/").content.decode()
         self.assertIn("data-confirm-title=\"¿Inactivar", catalogs)
+
+
+@modify_settings(MIDDLEWARE={"remove": ["flota.middleware.DatabaseSafetyMiddleware"]})
+class UnifiedVehicleReportTests(SeededCatalogTestCase):
+    """Un solo formulario de reportes de vehículos: ver en pantalla o exportar con los mismos filtros."""
+
+    def setUp(self):
+        user = AppUser.objects.get(name="Kevin")
+        user.requires_password = False
+        user.save(update_fields=["requires_password"])
+        self.client.post("/ingresar/", {"user_id": user.pk})
+
+    def test_dashboard_has_single_filter_form(self):
+        page = self.client.get("/reportes/").content.decode()
+        self.assertEqual(page.count('name="vehicle"'), 1)
+        self.assertIn("Ver en pantalla", page)
+        self.assertNotIn("Resumen por vehículo", page)
+
+    def test_screen_view_redirects_to_monthly_and_yearly_summary(self):
+        monthly = self.client.get("/reportes/?view=1&period=monthly&month=3&year=2026&vehicle=")
+        self.assertRedirects(monthly, "/reportes/mensual/?year=2026&month=3", fetch_redirect_response=False)
+        yearly = self.client.get("/reportes/?view=1&period=yearly&year=2026&vehicle=")
+        self.assertRedirects(yearly, "/reportes/anual/?year=2026", fetch_redirect_response=False)
+
+    def test_yearly_export_covers_whole_year(self):
+        from django.test import RequestFactory
+        from .reports import period_from_request
+        kind, _date, start, end, label = period_from_request(RequestFactory().get("/", {"period": "yearly", "year": "2025", "month": "4"}))
+        self.assertEqual(label, "Todos los meses de 2025")
+        self.assertEqual((timezone.localtime(start).month, timezone.localtime(end).year), (1, 2026))
+
+    def test_export_filters_vehicle_in_database(self):
+        response = self.client.get("/reportes/vehiculos/exportar-pdf/?period=monthly&month=1&year=2026&vehicle=999999&format=xlsx")
+        self.assertEqual(response.status_code, 200)

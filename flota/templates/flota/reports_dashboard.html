@@ -82,70 +82,37 @@
     </form>
 </section>
 {% else %}
-<section class="report-options">
-    <form class="option-panel" method="get" action="{{ reports_url }}">
-        <div>
-            <h2>Resumen por vehículo</h2>
-            <p class="muted text-sm">Viajes, kilómetros y destinos de cada vehículo, en pantalla.</p>
-        </div>
-        <label>
-            Tipo de resumen
-            <select name="vehicle_period" id="vehicle-report-period">
-                <option value="monthly">Mensual</option>
-                <option value="yearly">Anual</option>
-            </select>
-        </label>
-        <label>
-            Vehículo
-            <select name="vehicle">
-                <option value="">Todos los vehículos</option>
-                {% for vehicle in vehicles %}<option value="{{ vehicle.pk }}">{{ vehicle.display_name }}</option>{% endfor %}
-            </select>
-        </label>
-        <div class="report-date-range">
-            <label class="field">
-                Mes
-                <select name="month" id="vehicle-report-month">
-                    <option value="">Todos los meses</option>
-                    {% for value, label in months %}<option value="{{ value }}" {% if value == current_month %}selected{% endif %}>{{ label }}</option>{% endfor %}
-                </select>
-            </label>
-            <label class="field">Año<select name="year">{% include "flota/_year_options.html" with selected=current_year %}</select></label>
-        </div>
-        <button class="button primary" type="submit">Ver resumen</button>
-    </form>
-
-    <form class="option-panel export-period-form" method="get" action="{{ vehicle_export_url }}">
-        <div>
+<section class="form-panel">
+    <form class="form-grid cols-2 export-period-form" method="get" action="{{ vehicle_export_url }}">
+        <div class="span-all">
             <h2>Uso de vehículos</h2>
-            <p class="muted text-sm">Detalle de viajes de la semana o del mes.</p>
+            <p class="muted text-sm">Viajes, kilómetros y destinos. Elegí el período y miralo en pantalla o exportalo.</p>
         </div>
-        <label>
-            Período
+        <label class="field">
+            <span>Período</span>
             <select name="period" class="export-period">
                 <option value="weekly">Semanal</option>
                 <option value="monthly" selected>Mensual</option>
+                <option value="yearly">Anual</option>
             </select>
         </label>
-        <label>
-            Vehículo
+        <label class="field">
+            <span>Vehículo</span>
             <select name="vehicle">
                 <option value="">Todos los vehículos</option>
                 {% for vehicle in vehicles %}<option value="{{ vehicle.pk }}">{{ vehicle.display_name }}</option>{% endfor %}
             </select>
         </label>
-        <div class="report-date-range">
-            <label class="field report-month">
-                Mes
-                <select name="month">
-                    <option value="">Todos los meses</option>
-                    {% for value, label in months %}<option value="{{ value }}" {% if value == current_month %}selected{% endif %}>{{ label }}</option>{% endfor %}
-                </select>
-            </label>
-            <label class="field report-week" hidden>Semana<select name="week" disabled></select></label>
-            <label class="field report-year">Año<select name="year">{% include "flota/_year_options.html" with selected=current_year %}</select></label>
-        </div>
-        <div class="form-actions">
+        <label class="field report-month">
+            <span>Mes</span>
+            <select name="month">
+                {% for value, label in months %}<option value="{{ value }}" {% if value == current_month %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </label>
+        <label class="field report-week" hidden><span>Semana</span><select name="week" disabled></select></label>
+        <label class="field report-year"><span>Año</span><select name="year">{% include "flota/_year_options.html" with selected=current_year %}</select></label>
+        <div class="form-actions span-all">
+            <button class="button" type="submit" formaction="{{ reports_url }}" name="view" value="1" data-screen-view>Ver en pantalla</button>
             {% include "flota/_export_controls.html" with export_url=vehicle_export_url submit_export=True %}
         </div>
     </form>

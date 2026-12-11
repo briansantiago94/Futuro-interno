@@ -38,3 +38,22 @@ class SupabasePrivateStorage(S3Storage):
         if secret in signed or 'X-Amz-Security-Token' in signed:
             raise ValueError('La firma no puede incluir credenciales del servicio.')
         return origin + '/storage/v1' + signed
+
+
+from django.contrib.staticfiles.storage import ManifestStaticFilesStorage, StaticFilesStorage
+
+
+class CachedStaticStorage(ManifestStaticFilesStorage):
+    """Estáticos con hash en el nombre para cachearlos sin revalidar.
+
+    Si falta el manifiesto o una entrada, sirve el nombre sin hash en lugar de
+    devolver error: la página sigue funcionando, solo sin la caché larga.
+    """
+
+    manifest_strict = False
+
+    def url(self, name, force=False):
+        try:
+            return super().url(name, force)
+        except ValueError:
+            return StaticFilesStorage.url(self, name)

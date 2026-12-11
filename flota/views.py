@@ -1862,11 +1862,14 @@ def toll_pdf_export(request):
 @require_full_access
 def vehicle_usage_pdf_export(request):
     _kind, _date, start, end, label = period_from_request(request)
-    movements = list(movements_started_in_period(start, end))
+    movements = movements_started_in_period(start, end)
     selected_vehicle = request.GET.get("vehicle")
     selected_vehicle_label = ""
+    vehicle_id = parse_int(selected_vehicle, minimum=1) if selected_vehicle else None
+    if vehicle_id is not None:
+        movements = movements.filter(vehicle_id=vehicle_id)
+    movements = list(movements)
     if selected_vehicle:
-        movements = [movement for movement in movements if str(movement.vehicle_id) == selected_vehicle]
         selected_vehicle_label = Vehicle.objects.filter(pk=parse_int(selected_vehicle)).values_list("name", "identifier").first() or ""
         if selected_vehicle_label:
             name, identifier = selected_vehicle_label
@@ -2357,6 +2360,8 @@ def reports_dashboard(request):
     today = timezone.localdate()
     attendance_section = request.GET.get("section") == "asistencia"
     vehicle_period = request.GET.get("vehicle_period")
+    if request.GET.get("view") == "1" and request.GET.get("period") in {"monthly", "yearly"}:
+        vehicle_period = request.GET["period"]
     selected_vehicle = parse_int(request.GET.get("vehicle"), minimum=1)
     if vehicle_period == "monthly" and request.GET.get("month") == "":
         vehicle_period = "yearly"

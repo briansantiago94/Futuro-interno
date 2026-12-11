@@ -239,6 +239,10 @@ def period_from_request(request, prefix=""):
     """Obtiene un período diario, semanal o mensual desde un formulario GET."""
     today = timezone.localdate()
     kind = request.GET.get(f"{prefix}period", "monthly")
+    month_value = request.GET.get(f"{prefix}month")
+    if kind == "yearly":
+        # Anual equivale a "todos los meses" del año elegido.
+        kind, month_value = "monthly", ""
     if kind not in {"daily", "weekly", "monthly"}:
         kind = "monthly"
 
@@ -250,7 +254,6 @@ def period_from_request(request, prefix=""):
         if kind == "daily"
         else None
     )
-    month_value = request.GET.get(f"{prefix}month")
     all_months = kind == "monthly" and month_value == ""
     selected_year = parse_year_value(request.GET.get(f"{prefix}year", today.year))
     selected_month = parse_int(month_value or today.month)

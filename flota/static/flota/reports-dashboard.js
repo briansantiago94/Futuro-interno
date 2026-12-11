@@ -25,14 +25,17 @@
             weekInput.innerHTML = Array.from({ length: total }, (_, index) => `<option value="${index + 1}">${index + 1}</option>`).join("");
             if (previous && Number(previous) <= total) weekInput.value = previous;
         };
+        const screenView = form.querySelector("[data-screen-view]");
         const refresh = () => {
             const weekly = select.value === "weekly";
             const monthly = select.value === "monthly";
+            const yearly = select.value === "yearly";
+            if (screenView) screenView.hidden = weekly;
             if (weekly && monthInput && !monthInput.value) monthInput.value = currentMonth;
             setVisible(date, !monthly && !weekly);
             setVisible(month, monthly || weekly);
             setVisible(week, weekly);
-            setVisible(year, monthly || weekly);
+            setVisible(year, monthly || weekly || yearly);
             syncWeeks();
         };
         select.addEventListener("change", refresh);
@@ -40,14 +43,6 @@
         yearInput?.addEventListener("change", syncWeeks);
         refresh();
     });
-
-    const periodSelect = document.getElementById("vehicle-report-period");
-    const monthSelect = document.getElementById("vehicle-report-month");
-    if (periodSelect && monthSelect) {
-        const updateMonthVisibility = () => { monthSelect.closest("label").hidden = periodSelect.value === "yearly"; };
-        periodSelect.addEventListener("change", updateMonthVisibility);
-        updateMonthVisibility();
-    }
 
     document.querySelectorAll("[data-attendance-person-picker]").forEach((picker) => {
         const select = picker.querySelector("[data-person-select]");
