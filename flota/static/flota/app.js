@@ -493,6 +493,12 @@
                             method: "POST", body: formDataWith(form, submitter), credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" },
                         });
                     } catch {
+                        // Sin internet: la entrada queda guardada en el equipo y se envía al volver la conexión.
+                        if (form.matches("[data-offline-kind]") && window.FuturoOffline) {
+                            close();
+                            window.FuturoOffline.queueForm(form, submitter);
+                            return;
+                        }
                         showError("No se pudo conectar con la aplicación. Revisá que siga abierta e intentá nuevamente.");
                         return;
                     }

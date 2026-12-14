@@ -1,0 +1,125 @@
+{% load static flota_icons %}<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#0f172a">
+    <title>Portería sin conexión | Futuro Construcciones</title>
+    <link rel="icon" type="image/png" href="{% static 'flota/app-icon-tight.png' %}">
+    <link rel="manifest" href="/manifest.json">
+    <script src="{% static 'flota/theme.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}">
+</head>
+<body data-page="offline_shell" class="offline-page">
+    <div class="offline-topbar">
+        <a class="offline-brand" href="/" data-offline-home>
+            <img src="{% static 'flota/app-icon-tight.png' %}" alt="" width="32" height="32">
+            <span>Futuro Construcciones</span>
+        </a>
+        <span class="offline-status" data-offline-status role="status" aria-live="polite">Revisando conexión…</span>
+    </div>
+
+    <main class="page" id="main-content" tabindex="-1">
+        <p class="alert warning" data-offline-route hidden>No hay conexión para abrir esa pantalla. Mientras tanto podés registrar salidas y entradas acá.</p>
+        <p class="offline-flash" data-offline-flash role="status" aria-live="polite" hidden></p>
+
+        <header class="page-heading">
+            <div class="page-title">
+                <h1>Portería sin conexión</h1>
+                <p class="page-subtitle" data-offline-subtitle>Lo que registres se guarda en este equipo y se envía solo cuando vuelve internet.</p>
+            </div>
+            <div class="actions gate-actions">
+                <button class="button primary" type="button" data-offline-open-departure>Registrar salida</button>
+                <a class="button" href="/" data-offline-back hidden>Volver a Portería</a>
+            </div>
+        </header>
+
+        <div class="empty" data-offline-no-data hidden>
+            <p class="empty-title">Este equipo todavía no tiene datos guardados</p>
+            <p>Abrí Portería una vez con internet y con tu usuario. Desde ese momento vas a poder registrar salidas y entradas aunque se corte la conexión.</p>
+        </div>
+
+        <section class="section offline-queue-section" aria-labelledby="offline-queue-title" data-offline-queue-section hidden>
+            <div class="section-title">
+                <h2 id="offline-queue-title">Pendientes de enviar</h2>
+                <button class="button small" type="button" data-offline-sync-now>Enviar ahora</button>
+            </div>
+            <ul class="offline-queue" data-offline-queue></ul>
+        </section>
+
+        <section class="section" aria-labelledby="offline-outside-title" data-offline-outside-section>
+            <div class="section-title"><h2 id="offline-outside-title">Afuera ahora</h2></div>
+            <div data-offline-outside></div>
+        </section>
+
+        <dialog class="app-dialog offline-dialog" data-offline-dialog aria-labelledby="offline-dialog-title">
+            <form class="form-grid cols-2" data-offline-form novalidate>
+                <h2 class="span-all" id="offline-dialog-title" data-offline-form-title>Registrar salida</h2>
+                <p class="offline-form-vehicle span-all" data-offline-form-subtitle hidden></p>
+
+                <label class="field span-all" data-for="departure">
+                    <span>Patente / vehículo</span>
+                    <select name="vehicle" data-offline-vehicle></select>
+                </label>
+                <label class="field" data-for="departure">
+                    <span>Chofer habitual</span>
+                    <select name="driver_choice" data-offline-drivers></select>
+                </label>
+                <label class="field" data-for="departure">
+                    <span>Otro chofer</span>
+                    <input name="driver_custom" maxlength="120" autocomplete="off" placeholder="Escribir si no está en la lista">
+                </label>
+                <label class="field" data-for="departure">
+                    <span>Obra</span>
+                    <select name="worksite_choice" data-offline-worksites></select>
+                </label>
+                <label class="field" data-for="departure">
+                    <span>Otro destino</span>
+                    <input name="destination_custom" maxlength="160" autocomplete="off" placeholder="Escribir si no está en la lista">
+                </label>
+                <label class="field" data-offline-km-field>
+                    <span data-offline-km-label>KM de salida</span>
+                    <input name="km" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-offline-km>
+                    <small class="field-help" data-offline-km-help></small>
+                </label>
+                <label class="field" data-offline-toll-field hidden>
+                    <span>Carga de peaje</span>
+                    <input name="toll_load" maxlength="240" autocomplete="off" placeholder="Qué lleva el vehículo">
+                    <small class="field-help" data-offline-toll-help></small>
+                </label>
+                <label class="field span-all">
+                    <span>Remitos</span>
+                    <input name="remittances" autocomplete="off" placeholder="Separalos con espacios" data-offline-remits>
+                    <small class="field-help">Opcional. Hasta 10 remitos, sin comas.</small>
+                </label>
+                <div class="trash-toggle-field">
+                    <label class="trash-toggle" title="Con basura">
+                        <input type="checkbox" name="has_trash">
+                        {% icon "basura" css="trash-toggle-icon" %}
+                        <span class="sr-only">Con basura</span>
+                        <svg class="trash-toggle-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>
+                    </label>
+                    <small class="field-help">Marcalo si el vehículo lleva o trae basura.</small>
+                </div>
+                <label class="field">
+                    <span>Observación</span>
+                    <textarea name="notes" rows="2"></textarea>
+                </label>
+                <div class="warning-strong span-all" data-offline-km-confirm hidden>
+                    <strong>Revisá el kilometraje</strong>
+                    <p data-offline-km-confirm-text></p>
+                    <label class="offline-confirm"><input type="checkbox" name="confirm_mileage" value="1"> El kilometraje es correcto</label>
+                </div>
+                <p class="offline-form-error span-all" data-offline-form-error role="alert" hidden></p>
+                <div class="form-actions span-all">
+                    <button class="button primary" type="submit" data-offline-submit>Guardar salida</button>
+                    <button class="button" type="button" data-offline-cancel>Cancelar</button>
+                </div>
+            </form>
+        </dialog>
+    </main>
+    <script src="{% static 'flota/offline-sync.js' %}"></script>
+    <script src="{% static 'flota/offline-porteria.js' %}"></script>
+</body>
+</html>

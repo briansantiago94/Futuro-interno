@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import views
+from . import offline, views
 from .fichador import recibir_fichadas
 
 
@@ -25,6 +25,10 @@ urlpatterns = [
     path("usuarios/<int:pk>/editar/", views.user_edit, name="user_edit"),
     path("usuarios/<int:pk>/clave/", views.user_toggle_password_required, name="user_toggle_password_required"),
     path("", views.index, name="index"),
+    path("sw.js", offline.service_worker, name="service_worker"),
+    path("sin-conexion/", offline.offline_shell, name="offline_shell"),
+    path("api/porteria/sin-conexion/datos", offline.offline_snapshot, name="offline_snapshot"),
+    path("api/porteria/sin-conexion/enviar", offline.offline_submit, name="offline_submit"),
     path("vehiculos/", views.vehicle_list, name="vehicle_list"),
     path("vehiculos/nuevo/", views.vehicle_create, name="vehicle_create"),
     path("vehiculos/<int:pk>/editar/", views.vehicle_edit, name="vehicle_edit"),

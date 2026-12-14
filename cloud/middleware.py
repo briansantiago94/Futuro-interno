@@ -5,7 +5,9 @@ from django.shortcuts import redirect
 from django.utils.crypto import constant_time_compare
 from flota.access import current_app_user, logout_app_user, session_fingerprint
 
-PUBLIC = {'cloud_login', 'cloud_csrf', 'cloud_health', 'manifest', 'cloud_google_recovery', 'cloud_google_callback'}
+# La pantalla sin conexión y el service worker no contienen datos: los datos llegan con sesión.
+PUBLIC = {'cloud_login', 'cloud_csrf', 'cloud_health', 'manifest', 'cloud_google_recovery', 'cloud_google_callback',
+          'service_worker', 'offline_shell'}
 LEGACY_WRITES = {'password_change'}
 BACKUP_VIEWS = {'database_export', 'database_import', 'database_restore', 'database_download'}
 FICHADOR_PATH = '/api/fichador/fichadas'
