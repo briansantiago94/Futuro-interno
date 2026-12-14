@@ -45,7 +45,10 @@
                                 <span>Salió {{ movement.departure_at|date:"H:i" }}{% if movement.departure_km is not None %}<span class="outside-km"> · KM {{ movement.departure_km|floatformat:"0g" }}</span>{% endif %}</span>
                                 <strong data-elapsed-since="{{ movement.departure_at|date:'c' }}">Hace {{ movement.departure_at|timesince }}</strong>
                             </p>
-                            <a class="button small outside-action" href="{% url 'entry_close' movement.pk %}" aria-label="Registrar entrada de {{ movement.vehicle.name }}"><span class="label-long">Registrar entrada</span><span class="label-short" aria-hidden="true">Entrada</span></a>
+                            <div class="outside-action outside-actions">
+                                <a class="button small" href="{% url 'entry_close' movement.pk %}" aria-label="Registrar entrada de {{ movement.vehicle.name }}"><span class="label-long">Registrar entrada</span><span class="label-short" aria-hidden="true">Entrada</span></a>
+                                <a class="button small outside-edit" href="{% url 'movement_edit' movement.pk %}?next={{ request.get_full_path|urlencode }}" aria-label="Editar viaje de {{ movement.vehicle.name }}" title="Editar viaje">{% icon "editar" %}</a>
+                            </div>
                         </li>
                         {% endwith %}
                     {% endfor %}
@@ -99,7 +102,7 @@
                             {% if item.kind == "access" %}{% vehicle_icon "" external=True %}{% else %}{% vehicle_icon item.vehicle_kind %}{% endif %}
                             <div class="outside-main">
                                 <p class="outside-name"><strong class="text-clip" title="{{ item.vehicle_label }}">{{ item.vehicle_label }}</strong>{% if item.has_trash %} <span class="trash-tag" title="Con basura">{% icon "basura" %}Basura</span>{% endif %}</p>
-                                <p class="outside-detail"><span class="text-clip" title="{{ item.driver_name }}">{{ item.driver_name }}</span>{% if item.destination %} <span aria-hidden="true">→</span> <span class="text-clip" title="{{ item.destination }}">{{ item.destination }}</span>{% endif %}{% if item.kind == "movement" and item.distance_km is not None %} · {{ item.distance_km|floatformat:"0g" }} km{% endif %}</p>
+                                <p class="outside-detail"><span class="text-clip" title="{{ item.driver_name }}">{{ item.driver_name }}</span>{% if item.destination %} <span aria-hidden="true">→</span> <span class="text-clip" title="{{ item.destination }}">{{ item.destination }}</span>{% endif %}{% if item.kind == "movement" and item.distance_km is not None %} · {{ item.distance_km|floatformat:"0g" }} km{% endif %}{% for remittance in item.remittances %} <span class="tag">{{ remittance.number }}</span>{% endfor %}</p>
                             </div>
                             <span class="status {% if item.is_deleted %}deleted{% else %}closed{% endif %}">{{ item.status_label }}</span>
                             {% if item.kind == "movement" and not item.is_deleted %}
