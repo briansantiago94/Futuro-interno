@@ -16,8 +16,8 @@ XHR = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
 
 @unittest.skipUnless(NODE, "Node no está instalado")
 class DesktopRedirectTests(unittest.TestCase):
-    def test_main_js_delivers_post_redirects_that_app_js_can_follow(self):
-        script = PROJECT_ROOT / "desktop" / "scripts" / "test-redirects.js"
+    def test_desktop_window_shows_the_published_web(self):
+        script = PROJECT_ROOT / "desktop" / "scripts" / "test-web-shell.js"
         result = subprocess.run([NODE, str(script)], capture_output=True, text=True, timeout=60, cwd=script.parent.parent)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 

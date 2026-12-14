@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="{% static 'flota/styles.css' %}">
 </head>
 <body data-page="offline_shell" class="offline-page">
+    {% include "flota/_desktop_titlebar.html" %}
     <div class="offline-topbar">
         <a class="offline-brand" href="/" data-offline-home>
             <img src="{% static 'flota/app-icon-tight.png' %}" alt="" width="32" height="32">
@@ -121,5 +122,6 @@
     </main>
     <script src="{% static 'flota/offline-sync.js' %}"></script>
     <script src="{% static 'flota/offline-porteria.js' %}"></script>
+    <script src="{% static 'flota/desktop-shell.js' %}"></script>
 </body>
 </html>

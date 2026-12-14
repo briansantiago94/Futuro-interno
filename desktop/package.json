@@ -1,19 +1,18 @@
 {
   "name": "futuro-construcciones-desktop",
   "productName": "Futuro Construcciones",
-  "version": "1.4.4",
-  "description": "Futuro Construcciones - aplicaciÃ³n local de escritorio",
+  "version": "2.0.0",
+  "description": "Futuro Construcciones - ventana de escritorio de la web, con la misma base de datos",
   "author": "Futuro Construcciones",
   "desktopName": "futuro-construcciones.desktop",
   "main": "electron/main.js",
   "private": true,
   "scripts": {
     "start": "node scripts/start.js",
-    "build:backend": "node scripts/build-backend.js",
-    "dist": "npm run build:backend && electron-builder",
-    "dist:win": "npm run build:backend && electron-builder --win",
-    "dist:mac": "npm run build:backend && electron-builder --mac",
-    "dist:linux": "npm run build:backend && electron-builder --linux"
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
   },
   "build": {
     "appId": "ar.com.futuroconstrucciones.gestion",
@@ -29,30 +28,6 @@
     ],
     "npmRebuild": false,
     "afterPack": "scripts/verify-packaged-assets.js",
-    "extraResources": [
-      {
-        "from": "backend/runtime/futuro-backend",
-        "to": "backend/runtime/futuro-backend"
-      },
-      {
-        "from": "../flota/static/flota",
-        "to": "backend/app/staticfiles/flota",
-        "filter": [
-          "**/*",
-          "!**/.*",
-          "!**/*.backup_antes_*",
-          "!**/Thumbs.db"
-        ]
-      },
-      {
-        "from": "seed",
-        "to": "seed",
-        "filter": [
-          "**/*",
-          "!**/.*"
-        ]
-      }
-    ],
     "win": {
       "target": [
         "nsis"
@@ -87,7 +62,7 @@
       "category": "Office",
       "executableName": "futuro-construcciones",
       "maintainer": "Futuro Construcciones",
-      "synopsis": "GestiÃ³n local de flota, accesos y asistencia",
+      "synopsis": "Gestión de flota, accesos y asistencia",
       "syncDesktopName": true
     }
   },

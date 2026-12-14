@@ -1,0 +1,35 @@
+name: Escritorio Windows
+on:
+  pull_request:
+    paths: ['desktop/**', '.github/workflows/escritorio.yml']
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/escritorio.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: escritorio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Pruebas de la ventana
+        run: node --test scripts/test-web-shell.js scripts/test-print.js
+      - name: Armar instalador
+        run: npx electron-builder --win --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Futuro-Construcciones-Escritorio
+          path: desktop/release/*.exe
+          if-no-files-found: error
