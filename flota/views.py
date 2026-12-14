@@ -272,6 +272,7 @@ def movement_activity_item(movement):
         "vehicle_label": movement.vehicle.display_name,
         "vehicle_kind": movement.vehicle.kind,
         "has_trash": movement.has_trash,
+        "is_toll": movement.is_toll,
         "driver_name": movement.driver_name,
         "destination": movement.destination,
         "status_label": movement.status_label,
@@ -1724,6 +1725,76 @@ def toll_dashboard(request):
             "month_toll_total": month_totals["total"],
             "month_toll_destinations": toll_destination_totals(month_tolls),
             "month_toll_label": period_label,
+        },
+    )
+
+
+def trash_destination_totals(movements):
+    """Viajes con basura por obra: cada línea del destino cuenta una vez por viaje."""
+    totals = {}
+    for destination in movements.values_list("destination", flat=True):
+        lines = {}
+        for line in (destination or "").splitlines():
+            key = worksite_match_key(line)
+            if key:
+                lines.setdefault(key, " ".join(line.split()))
+        for key, name in (lines or {"": ""}).items():
+            totals.setdefault(key, {"destination": name, "total": 0})["total"] += 1
+    return sorted(totals.values(), key=lambda row: (-row["total"], row["destination"].casefold()))
+
+
+@require_full_access
+def trash_dashboard(request):
+    """Basura: viajes que volvieron con basura, por período, obra y vehículo."""
+    today = timezone.localdate()
+    year_value = parse_year_value(request.GET.get("year", "").strip()) or today.year
+    if "month" in request.GET:
+        month_value = parse_int(request.GET.get("month", "").strip(), minimum=1, maximum=12)
+    else:
+        month_value = today.month
+    vehicle_value = parse_int(request.GET.get("vehicle", "").strip())
+
+    movements = Movement.objects.active().filter(has_trash=True, departure_at__year=year_value)
+    if month_value is not None:
+        movements = movements.filter(departure_at__month=month_value)
+    selected_vehicle = Vehicle.objects.filter(pk=vehicle_value).first() if vehicle_value is not None else None
+    if selected_vehicle:
+        movements = movements.filter(vehicle=selected_vehicle)
+
+    by_vehicle = list(
+        movements.order_by().values("vehicle__name", "vehicle__identifier")
+        .annotate(total=Count("id")).order_by("-total", "vehicle__name")
+    )
+    destinations = trash_destination_totals(movements)
+    total = movements.count()
+    vehicle_options = (
+        Vehicle.objects.filter(Q(active=True) | Q(movements__has_trash=True, movements__is_deleted=False))
+        .distinct().order_by("name", "identifier")
+    )
+    years = available_years()
+    if year_value not in years:
+        years = sorted({*years, year_value}, reverse=True)
+    period_label = f"{month_name(month_value)} {year_value}" if month_value else f"Año {year_value}"
+    history_query = urlencode({"basura": 1, "year": year_value, "month": month_value or "",
+                               "vehicle": selected_vehicle.pk if selected_vehicle else ""})
+    return render(
+        request,
+        "flota/trash_dashboard.html",
+        {
+            "months": MONTHS,
+            "years": years,
+            "selected_year": year_value,
+            "selected_month": month_value or "",
+            "selected_vehicle": selected_vehicle,
+            "vehicle_options": vehicle_options,
+            "period_label": period_label,
+            "trash_total": total,
+            "trash_vehicle_count": len(by_vehicle),
+            "trash_destinations": destinations,
+            "trash_by_vehicle": by_vehicle,
+            "recent_trash": movements.select_related("vehicle").prefetch_related("remittances").order_by("-departure_at")[:10],
+            "history_query": history_query,
+            "export_query": history_query,
         },
     )
 

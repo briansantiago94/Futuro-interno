@@ -1,0 +1,5 @@
+{% load flota_icons %}
+<nav class="tabs" aria-label="Peajes y cargas">
+    <a class="tab" href="{% url 'toll_dashboard' %}"{% if active == "peajes" %} aria-current="page"{% endif %}>Peajes</a>
+    <a class="tab" href="{% url 'trash_dashboard' %}"{% if active == "basura" %} aria-current="page"{% endif %}>Basura</a>
+</nav>

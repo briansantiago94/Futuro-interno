@@ -5,7 +5,7 @@
 {% url 'toll_pdf_export' as export_url %}
 <header class="page-heading">
     <div class="page-title">
-        <p class="eyebrow">Movimientos</p>
+        <p class="eyebrow">Peajes y cargas</p>
         <h1>Peajes</h1>
         <p class="page-subtitle">{{ month_toll_label }}{% if selected_vehicles %} · {{ selected_vehicles|length }} vehículo{{ selected_vehicles|length|pluralize }}{% endif %}</p>
     </div>
@@ -14,6 +14,8 @@
         <a class="button" href="{{ history_url }}?only_tolls=1">Histórico de peajes</a>
     </div>
 </header>
+
+{% include "flota/_toll_tabs.html" with active="peajes" %}
 
 <section class="filters" aria-label="Filtros del reporte">
     <form method="get" action="{% url 'toll_dashboard' %}" class="filter-form">

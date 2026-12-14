@@ -1895,3 +1895,5 @@ html[data-theme="dark"] .outside-action .button.is-external { color:#93c5fd; bor
 .outside-actions .outside-edit { width:36px; padding:0; justify-content:center; }
 .outside-edit .ico { width:20px; height:20px; }
 @media (max-width:640px) { .outside-actions .outside-edit { width:44px; } }
+.toll-tag { display:inline-flex; align-items:center; gap:4px; padding:1px 8px 1px 4px; border-radius:999px; background:var(--brand-blue-soft); color:var(--brand-blue-strong); font-size:.78rem; font-weight:650; white-space:nowrap; }
+.toll-tag .ico { width:16px; height:16px; }
