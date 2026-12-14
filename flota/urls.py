@@ -85,6 +85,7 @@ urlpatterns = [
     path("historial-completo/", views.full_history, name="full_history"),
     path("historial-completo/exportar/", views.full_history, name="full_history_export"),
     path("peajes/", views.toll_dashboard, name="toll_dashboard"),
+    path("peajes/basura/", views.trash_dashboard, name="trash_dashboard"),
     path("peajes/movimientos/", views.toll_movement_history, name="toll_movement_history"),
     path("peajes/movimientos/<int:pk>/marcar/", views.toll_mark, name="toll_mark"),
     path("peajes/movimientos/<int:pk>/", views.toll_edit, name="toll_edit"),

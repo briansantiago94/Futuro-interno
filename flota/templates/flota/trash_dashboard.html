@@ -1,0 +1,124 @@
+{% extends "flota/base.html" %}
+{% load flota_icons %}
+{% block title %}Basura | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'full_history' as history_url %}
+{% url 'full_history_export' as export_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Peajes y cargas</p>
+        <h1>Basura</h1>
+        <p class="page-subtitle">{{ period_label }}{% if selected_vehicle %} · {{ selected_vehicle.display_name }}{% endif %}</p>
+    </div>
+    <div class="actions">
+        <a class="button" href="{{ history_url }}?{{ history_query }}">Ver en el historial</a>
+    </div>
+</header>
+
+{% include "flota/_toll_tabs.html" with active="basura" %}
+
+<section class="filters" aria-label="Filtros del reporte">
+    <form method="get" action="{% url 'trash_dashboard' %}" class="filter-form">
+        <input type="hidden" name="basura" value="1">
+        <label>
+            Mes
+            <select name="month">
+                <option value="" {% if selected_month == "" %}selected{% endif %}>Todos los meses</option>
+                {% for value, label in months %}<option value="{{ value }}" {% if value == selected_month %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>
+            Año
+            <select name="year">
+                {% for value in years %}<option value="{{ value }}" {% if value == selected_year %}selected{% endif %}>{{ value }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>
+            Vehículo
+            <select name="vehicle">
+                <option value="">Todos los vehículos</option>
+                {% for vehicle in vehicle_options %}<option value="{{ vehicle.pk }}" {% if vehicle.pk == selected_vehicle.pk %}selected{% endif %}>{{ vehicle.display_name }}{% if not vehicle.active %} (inactivo){% endif %}</option>{% endfor %}
+            </select>
+        </label>
+        <div class="filter-actions">
+            {% include "flota/_export_controls.html" with export_url=export_url %}
+        </div>
+    </form>
+</section>
+
+<section class="metrics" aria-label="Resumen de {{ period_label }}">
+    <div class="metric info"><span>Viajes con basura</span><strong>{{ trash_total }}</strong></div>
+    <div class="metric"><span>Vehículos</span><strong>{{ trash_vehicle_count }}</strong></div>
+    <div class="metric"><span>Obras o destinos</span><strong>{{ trash_destinations|length }}</strong></div>
+</section>
+
+{% if trash_total %}
+<section class="section">
+    <div class="section-title"><h2>Basura por obra</h2></div>
+    <div class="table-wrap table-narrow table-stack" data-label="Basura por obra">
+        <table>
+            <thead><tr><th scope="col">Obra / destino</th><th scope="col" class="num">Viajes</th><th scope="col" class="num">% del total</th></tr></thead>
+            <tbody>
+                {% for row in trash_destinations %}
+                    <tr>
+                        <td data-label="Obra / destino"><span class="text-clip" title="{{ row.destination|default:'Sin obra' }}">{{ row.destination|default:"Sin obra" }}</span></td>
+                        <td class="num" data-label="Viajes">{{ row.total }}</td>
+                        <td class="num" data-label="% del total">{% widthratio row.total trash_total 100 %} %</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-title"><h2>Basura por vehículo</h2></div>
+    <div class="table-wrap table-narrow table-stack" data-label="Basura por vehículo">
+        <table>
+            <thead><tr><th scope="col">Vehículo</th><th scope="col" class="num">Viajes</th><th scope="col" class="num">% del total</th></tr></thead>
+            <tbody>
+                {% for row in trash_by_vehicle %}
+                    <tr>
+                        <td data-label="Vehículo" class="nowrap"><strong>{{ row.vehicle__name }}{% if row.vehicle__identifier %} - {{ row.vehicle__identifier }}{% endif %}</strong></td>
+                        <td class="num" data-label="Viajes">{{ row.total }}</td>
+                        <td class="num" data-label="% del total">{% widthratio row.total trash_total 100 %} %</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-title"><h2>Últimos viajes con basura</h2></div>
+    <div class="table-wrap table-stack" data-label="Últimos viajes con basura">
+        <table>
+            <thead><tr><th scope="col">Fecha</th><th scope="col">Vehículo</th><th scope="col">Remito</th><th scope="col">Obra</th><th scope="col">Chofer</th><th scope="col" class="actions-col">Acciones</th></tr></thead>
+            <tbody>
+                {% for movement in recent_trash %}
+                    <tr>
+                        <td class="nowrap" data-label="Fecha">{{ movement.departure_at|date:"d/m/Y" }}</td>
+                        <td data-label="Vehículo" class="nowrap"><strong>{{ movement.vehicle.display_name }}</strong></td>
+                        <td data-label="Remito"><div>{% for remittance in movement.remittances.all %}<span class="tag">{{ remittance.number }}</span>{% empty %}—{% endfor %}</div></td>
+                        <td data-label="Obra"><span class="text-clip" title="{{ movement.destination|default:'Sin obra' }}">{{ movement.destination|default:"Sin obra" }}</span></td>
+                        <td data-label="Chofer"><span class="text-clip" title="{{ movement.driver_name }}">{{ movement.driver_name|linebreaksbr }}</span></td>
+                        <td class="actions-col">
+                            <details class="row-menu">
+                                <summary class="action-dot-button" aria-label="Acciones del viaje de {{ movement.vehicle.display_name }} del {{ movement.departure_at|date:'d/m/Y' }}">Acciones</summary>
+                                <div class="row-menu-panel">
+                                    <a class="button small" href="{% url 'movement_edit' movement.pk %}?next={{ request.get_full_path|urlencode }}">Editar movimiento</a>
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% else %}
+<section class="section">
+    {% include "flota/_empty.html" with title="Sin viajes con basura en este período" text="Marcá el tacho al registrar la salida o la entrada y los viajes aparecen acá agrupados por obra y vehículo." %}
+</section>
+{% endif %}
+{% endblock %}

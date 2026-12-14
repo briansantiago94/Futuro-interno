@@ -77,6 +77,14 @@ ICONS = {
         '<path class="a" d="M9.5 7.5V5.2c0-.7.5-1.2 1.2-1.2h2.6c.7 0 1.2.5 1.2 1.2v2.3"/>'
         '<path class="al" d="M10 11v6.5M14 11v6.5"/>'
     ),
+    "peaje": (
+        '<path class="s" d="M3.5 21V10h7v11z"/>'
+        '<path class="a" d="M2 10h10l-1.6-4.5H3.6z"/>'
+        '<path d="M5.5 13h3v3h-3z"/>'
+        '<rect class="s" x="10.5" y="13" width="11" height="2.6" rx="1.3"/>'
+        '<path class="al" d="M14 13l-1.3 2.6M17.5 13l-1.3 2.6"/>'
+        '<path d="M2 21h20"/>'
+    ),
     "editar": (
         '<path class="s" d="M14.6 5.4l4 4L8.8 19.2 4.5 19.5l.3-4.3z"/>'
         '<path class="a" d="M14.6 5.4l1.7-1.7a1.4 1.4 0 0 1 2 0l2 2a1.4 1.4 0 0 1 0 2l-1.7 1.7z"/>'
