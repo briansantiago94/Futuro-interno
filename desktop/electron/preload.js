@@ -2,11 +2,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('desktopApp', Object.freeze({
   platform: process.platform,
-  onDataChanged: (callback) => {
-    const listener = () => callback();
-    ipcRenderer.on('desktop:data-changed', listener);
-    return () => ipcRenderer.removeListener('desktop:data-changed', listener);
-  },
+  // La ventana muestra la web publicada: misma base que el navegador, con modo sin conexión.
+  mode: 'web',
   version: () => ipcRenderer.invoke('desktop:version'),
   printHtml: (html) => ipcRenderer.invoke('desktop:print-html', html),
   windowControl: (action) => ipcRenderer.invoke('desktop:window-control', action),
@@ -16,4 +13,5 @@ contextBridge.exposeInMainWorld('desktopApp', Object.freeze({
     ipcRenderer.on('desktop:window-state', listener);
     return () => ipcRenderer.removeListener('desktop:window-state', listener);
   },
+  retry: () => ipcRenderer.invoke('desktop:retry'),
 }));

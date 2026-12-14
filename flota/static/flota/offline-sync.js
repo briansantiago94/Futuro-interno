@@ -7,8 +7,10 @@
  * Cada registro lleva un código único: si un envío se repite, el servidor no lo duplica.
  */
 (() => {
-    // La aplicación de escritorio trabaja contra su propio servidor local: no necesita este modo.
-    if (window.FuturoOffline || window.desktopApp || /Electron/i.test(navigator.userAgent)) return;
+    // La app de escritorio que muestra la web usa este modo igual que el navegador; la antigua
+    // (con base propia en la PC) no lo necesita.
+    const desktopWeb = Boolean(window.desktopApp && window.desktopApp.mode === "web");
+    if (window.FuturoOffline || (!desktopWeb && (window.desktopApp || /Electron/i.test(navigator.userAgent)))) return;
     const KEYS = {
         queue: "futuro.offline.queue.v1",
         snapshot: "futuro.offline.snapshot.v1",
@@ -26,7 +28,8 @@
     const isTop = window.self === window.top;
     const page = document.body?.dataset.page || "";
     const isShell = page === "offline_shell";
-    const state = { syncing: false, loginNeeded: false, lastSyncAt: 0, lastSent: 0 };
+    // unreachable: la PC tiene red pero el servidor no responde (por ejemplo, se cortó internet del router).
+    const state = { syncing: false, loginNeeded: false, unreachable: false, lastSyncAt: 0, lastSent: 0 };
 
     const read = (key, fallback = null) => {
         try {
@@ -107,8 +110,10 @@
         try {
             response = await fetch(SNAPSHOT_URL, { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } });
         } catch {
+            if (!state.unreachable) { state.unreachable = true; emit(); }
             return { ok: false, offline: true };
         }
+        if (state.unreachable) { state.unreachable = false; emit(); }
         const type = response.headers.get("content-type") || "";
         if (response.status === 401 || response.status === 403 || response.redirected || !type.includes("application/json")) {
             state.loginNeeded = true;
@@ -391,7 +396,7 @@
     /* ---------- Arranque ---------- */
 
     const registerWorker = () => {
-        if (!("serviceWorker" in navigator) || !window.isSecureContext || /Electron/i.test(navigator.userAgent)) return;
+        if (!("serviceWorker" in navigator) || !window.isSecureContext || (!desktopWeb && /Electron/i.test(navigator.userAgent))) return;
         navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => { /* el navegador no lo permite */ });
     };
 
@@ -414,6 +419,7 @@
     window.FuturoOffline = {
         KEYS, SHELL_URL, state, uuid, now, deviceLabel, getQueue, addItem, updateItem, removeItem, discardItem,
         getSnapshot, refreshSnapshot, sync, counts, takeFlash, queueForm, isShell, sentRefs,
+        reachable: () => navigator.onLine && !state.unreachable,
     };
 
     if (!isTop) return;

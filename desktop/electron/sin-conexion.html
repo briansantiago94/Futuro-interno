@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'">
+  <title>Futuro Construcciones</title>
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: #f5f7f6; color: #1f2a24; display: flex; flex-direction: column; }
+    .barra { height: 36px; display: flex; align-items: center; justify-content: space-between; padding-left: 14px; -webkit-app-region: drag; font-size: 13px; color: #4b5a52; }
+    .barra.mac { padding-left: 84px; }
+    .controles { display: flex; -webkit-app-region: no-drag; }
+    .controles button { width: 46px; height: 36px; border: 0; background: transparent; font-size: 16px; color: inherit; cursor: pointer; }
+    .controles button:hover { background: rgba(0, 0, 0, .07); }
+    .controles button.cerrar:hover { background: #d93a3a; color: #fff; }
+    main { flex: 1; display: grid; place-items: center; padding: 24px; }
+    .aviso { max-width: 460px; text-align: center; }
+    .aviso img { width: 72px; height: 72px; }
+    h1 { font-size: 22px; margin: 18px 0 8px; }
+    p { line-height: 1.5; margin: 0 0 12px; color: #3d4a43; }
+    .reintentar { margin-top: 10px; padding: 10px 22px; border: 0; border-radius: 8px; background: #166534; color: #fff; font-size: 15px; cursor: pointer; }
+    .reintentar:focus-visible, .controles button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    .estado { font-size: 13px; color: #5d6b63; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="barra" data-barra>
+    <span>Futuro Construcciones</span>
+    <div class="controles" data-controles>
+      <button type="button" data-accion="minimize" aria-label="Minimizar" title="Minimizar">&#8211;</button>
+      <button type="button" data-accion="maximize" aria-label="Maximizar" title="Maximizar">&#9633;</button>
+      <button type="button" class="cerrar" data-accion="close" aria-label="Cerrar" title="Cerrar">&#10005;</button>
+    </div>
+  </div>
+  <main>
+    <div class="aviso">
+      <img src="icono.png" alt="">
+      <h1>No hay conexión a internet</h1>
+      <p>Esta PC todavía no tiene guardada Portería sin conexión: hace falta abrirla una vez con internet.</p>
+      <p>La ventana vuelve a intentar sola cada 15 segundos.</p>
+      <button type="button" class="reintentar" data-reintentar>Reintentar ahora</button>
+      <div class="estado" data-estado aria-live="polite"></div>
+    </div>
+  </main>
+  <script src="sin-conexion.js"></script>
+</body>
+</html>

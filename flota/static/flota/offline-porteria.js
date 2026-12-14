@@ -110,7 +110,7 @@
     const statusLabel = (item) => {
         if (item.status === "sending") return ["Enviando…", "info"];
         if (item.status === "error") return ["Con problema", "danger"];
-        return [navigator.onLine ? "Por enviar" : "Esperando conexión", "warning"];
+        return [offline.reachable() ? "Por enviar" : "Esperando conexión", "warning"];
     };
 
     const renderQueue = (snapshot, queue) => {
@@ -170,7 +170,7 @@
     const render = () => {
         const snapshot = offline.getSnapshot();
         const queue = offline.getQueue();
-        const online = navigator.onLine;
+        const online = offline.reachable();
         const { outside } = computeState(snapshot, queue);
         const errors = queue.filter((item) => item.status === "error").length;
         let status = online ? "Con conexión" : "Sin conexión";
@@ -186,6 +186,8 @@
             ui.subtitle.textContent = "Volvió internet. Enviando lo que quedó guardado en este equipo…";
         } else if (errors) {
             ui.subtitle.textContent = "Hay registros con problema. Corregilos o descartalos para terminar.";
+        } else if (offline.state.loginNeeded) {
+            ui.subtitle.textContent = "Hay conexión. Iniciá sesión para volver a Portería.";
         } else {
             ui.subtitle.textContent = "Hay conexión y no queda nada pendiente en este equipo.";
         }
@@ -389,7 +391,7 @@
             id: previous?.id || offline.uuid(),
             kind: editing.kind,
             occurred_at: previous?.occurred_at || new Date(offline.now()).toISOString(),
-            offline: previous ? previous.offline : !navigator.onLine,
+            offline: previous ? previous.offline : !offline.reachable(),
             device: previous?.device || offline.deviceLabel(),
             user_name: previous?.user_name || snapshot.user?.name || "",
             label: vehicle?.label || "Vehículo",
@@ -409,7 +411,7 @@
         }
         const what = editing.kind === "departure" ? "Salida" : "Entrada";
         closeForm();
-        flash(navigator.onLine ? `${what} de ${item.label} guardada. Enviando…` : `${what} de ${item.label} guardada en este equipo. Se envía sola cuando vuelva internet.`);
+        flash(offline.reachable() ? `${what} de ${item.label} guardada. Enviando…` : `${what} de ${item.label} guardada en este equipo. Se envía sola cuando vuelva internet.`);
         render();
         offline.sync();
     });
@@ -493,4 +495,8 @@
         }
     }
     if (navigator.onLine) offline.sync();
+    // Comprueba si el servidor responde de verdad: la PC puede tener red y no tener internet.
+    const probe = () => { if (navigator.onLine && !offline.state.syncing) offline.refreshSnapshot({ force: true }).then(render); };
+    probe();
+    window.setInterval(() => { if (offline.state.unreachable) probe(); }, 20 * 1000);
 })();

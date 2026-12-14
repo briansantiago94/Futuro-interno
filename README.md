@@ -16,7 +16,7 @@ Una operación conectada: movimientos, personas, documentación y permisos en un
 [![Supabase](https://img.shields.io/badge/Supabase-0F172A?style=for-the-badge&logo=supabase&logoColor=86EFAC)](cloud/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-0F172A?style=for-the-badge&logo=postgresql&logoColor=93C5FD)](DESPLIEGUE_VERCEL.md)
 [![Google OAuth](https://img.shields.io/badge/Google_OAuth-26334D?style=for-the-badge&logo=google&logoColor=white)](cloud/security.py)
-[![Desktop 1.4.4](https://img.shields.io/badge/Desktop-v1.4.4-86EFAC?style=for-the-badge&labelColor=1E293B&color=86EFAC)](desktop/package.json)
+[![Desktop 2.0.0](https://img.shields.io/badge/Desktop-v2.0.0-86EFAC?style=for-the-badge&labelColor=1E293B&color=86EFAC)](desktop/package.json)
 
 [**Abrir la web ↗**](https://futurogarita.vercel.app/) · [Guía de despliegue](DESPLIEGUE_VERCEL.md)
 
@@ -68,15 +68,12 @@ Una operación conectada: movimientos, personas, documentación y permisos en un
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryTextColor":"#f1f5f9","textColor":"#f1f5f9","lineColor":"#64748b","clusterBkg":"#0f172a","clusterBorder":"#475569","titleColor":"#f1f5f9","edgeLabelBackground":"#26334d"}}}%%
 flowchart TB
-    subgraph LOCAL["🖥️ Desktop · implementación local conservada"]
-        ELECTRON("Electron · sesión por usuario Windows"):::desktop
-        ENGINE("Django local · IPC stdin/stdout"):::desktop
-        SQLITE[("SQLite · ProgramData compartido")]:::data
-        BACKUP("Triple backup · diario / semanal / último guardado"):::desktop
-        ELECTRON <-->|"Protocolo interno · sin servidor HTTP local"| ENGINE
-        ENGINE <--> SQLITE
-        SQLITE --> BACKUP
+    subgraph LOCAL["🖥️ Desktop 2 · ventana de la web"]
+        ELECTRON("Electron · misma base que la web"):::desktop
+        QUEUE("Portería sin conexión · cola en el equipo"):::desktop
+        ELECTRON --> QUEUE
     end
+    BACKUP("Respaldos SQLite / JSON · descarga manual"):::data
     subgraph WEB["☁️ Cloud y Web · operación publicada"]
         BROWSER("Navegador / PWA · garita y administración"):::web
         SERVER("Django · Vercel Serverless"):::web
@@ -92,7 +89,8 @@ flowchart TB
         MB360 -->|"Lectura de fichadas"| AGENT
     end
     AGENT -->|"HTTPS autenticado · pendientes y reintentos"| SERVER
-    SQLITE -.->|"Importación administrativa de backup · manual"| SERVER
+    ELECTRON <-->|"HTTPS · sesión autenticada"| SERVER
+    QUEUE -.->|"Envío al volver internet"| SERVER
     SERVER -.->|"Exportación SQLite / JSON comprimido · manual"| BACKUP
     classDef desktop fill:#1e293b,stroke:#93c5fd,color:#f1f5f9,stroke-width:2px;
     classDef web fill:#0f172a,stroke:#86efac,color:#f1f5f9,stroke-width:2px;
@@ -101,9 +99,9 @@ flowchart TB
     classDef device fill:#1e293b,stroke:#fca5a5,color:#f1f5f9;
 ```
 
-**Web como punto de trabajo habitual.** El escritorio sigue documentado para compatibilidad y respaldos; su SQLite no se sincroniza automáticamente con PostgreSQL. La web exige autenticación: no ofrece ingreso anónimo automático para Garita. Google protege la administración y permite recuperar al propietario.
+**Una sola base.** Desde la versión 2.0.0 la app de escritorio muestra la web publicada: navegador, teléfono y PC usan la misma base PostgreSQL. Sin internet, Portería sigue funcionando sin conexión y envía lo cargado al volver. Los datos de la versión local anterior (SQLite en `ProgramData`) quedan intactos y se pueden subir desde Configuración → "Importar un respaldo". La web exige autenticación: no ofrece ingreso anónimo automático para Garita. Google protege la administración y permite recuperar al propietario.
 
-En Windows, el escritorio separa los programas de `Program Files` de los datos compartidos de `ProgramData`. Sus cookies y caché permanecen separadas por cuenta de Windows.
+En Windows el programa se instala en `Program Files`, en el mismo lugar que las versiones anteriores. Cookies, caché y la cola sin conexión quedan separadas por cuenta de Windows. El instalador se arma en GitHub Actions (flujo **Escritorio Windows**).
 
 <a id="fichador-web"></a>
 ## Fichador Web: del reloj al calendario
