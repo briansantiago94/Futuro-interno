@@ -17,7 +17,8 @@
 </section>
 
 <section class="form-panel">
-    <form method="post" class="form-grid cols-2">
+    <form method="post" class="form-grid cols-2" data-offline-kind="entry" data-movement-pk="{{ movement.pk }}" data-vehicle-label="{{ movement.vehicle.display_name }}">
+        <input type="hidden" name="offline_id" value="" data-offline-id>
         {% csrf_token %}
         {% for field in form.hidden_fields %}{{ field }}{% endfor %}
         {% if request.POST.confirm_mileage == "1" %}<input type="hidden" name="confirm_mileage" value="1">{% endif %}

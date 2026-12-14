@@ -273,6 +273,7 @@ def movement_activity_item(movement):
         "vehicle_kind": movement.vehicle.kind,
         "has_trash": movement.has_trash,
         "is_toll": movement.is_toll,
+        "loaded_offline": movement.loaded_offline,
         "driver_name": movement.driver_name,
         "destination": movement.destination,
         "status_label": movement.status_label,
@@ -1489,9 +1490,14 @@ def supplier_pdf_export(request):
 
 @require_app_user
 def departure_create(request):
+    from .offline import already_registered, record_online_submission
+    if request.method == "POST" and already_registered(request):
+        messages.info(request, "Esa salida ya estaba registrada.")
+        return redirect("index")
     form = DepartureForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         movement = form.save()
+        record_online_submission(request, "departure", movement)
         message = f"Salida registrada para {movement.vehicle.display_name}."
         if form.toll_worksite:
             message += f" Se marcó como peaje porque en la obra {form.toll_worksite.name} esa patente paga peaje."
@@ -1552,6 +1558,10 @@ def entry_close(request, pk):
         Movement.objects.select_related("vehicle").prefetch_related("remittances"),
         pk=pk,
     )
+    from .offline import already_registered, record_online_submission
+    if request.method == "POST" and already_registered(request):
+        messages.info(request, "Esa entrada ya estaba registrada.")
+        return redirect("index")
     if not movement.is_open:
         messages.info(request, "Ese viaje ya está cerrado.")
         return redirect("history")
@@ -1559,6 +1569,7 @@ def entry_close(request, pk):
     form = EntryCloseForm(movement, request.POST or None)
     if request.method == "POST" and form.is_valid():
         movement = form.save()
+        record_online_submission(request, "entry", movement)
         messages.success(
             request,
             f"Entrada registrada para {movement.vehicle.display_name}.",

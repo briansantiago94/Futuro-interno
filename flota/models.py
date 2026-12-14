@@ -632,6 +632,12 @@ class Movement(models.Model):
         help_text="El vehículo llevó o trajo basura en este viaje.",
     )
     notes = models.TextField("observación", blank=True)
+    loaded_offline = models.BooleanField(
+        "cargado sin conexión",
+        default=False,
+        db_default=False,
+        help_text="La salida o la entrada se registró sin internet y se envió al volver la conexión.",
+    )
     source_archive = models.ForeignKey(
         "SpreadsheetArchive",
         verbose_name="archivo origen",
@@ -1012,3 +1018,47 @@ class OperationReceipt(models.Model):
     response_body = models.TextField(blank=True)
     response_type = models.CharField(max_length=100, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
+class OfflineSubmission(models.Model):
+    """Salida o entrada enviada desde Portería con un código único del dispositivo.
+
+    El código evita duplicados cuando un envío se reintenta, y los envíos con
+    problema quedan guardados con sus datos para que nadie pierda lo cargado.
+    """
+
+    KIND_DEPARTURE = "departure"
+    KIND_ENTRY = "entry"
+    KIND_CHOICES = [(KIND_DEPARTURE, "Salida"), (KIND_ENTRY, "Entrada")]
+    STATUS_OK = "ok"
+    STATUS_ERROR = "error"
+    STATUS_DISCARDED = "discarded"
+    STATUS_CHOICES = [(STATUS_OK, "Registrado"), (STATUS_ERROR, "Con problema"), (STATUS_DISCARDED, "Descartado")]
+
+    client_id = models.UUIDField("código del dispositivo", unique=True)
+    kind = models.CharField("tipo", max_length=12, choices=KIND_CHOICES)
+    status = models.CharField("estado", max_length=10, choices=STATUS_CHOICES)
+    movement = models.ForeignKey(
+        Movement,
+        verbose_name="movimiento",
+        related_name="offline_submissions",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    was_offline = models.BooleanField("cargado sin conexión", default=False)
+    occurred_at = models.DateTimeField("hora del registro", null=True, blank=True)
+    device = models.CharField("equipo", max_length=120, blank=True)
+    user_name = models.CharField("usuario", max_length=80, blank=True)
+    payload = models.JSONField("datos enviados", default=dict, blank=True)
+    errors = models.JSONField("problemas", default=list, blank=True)
+    created_at = models.DateTimeField("recibido", auto_now_add=True)
+    updated_at = models.DateTimeField("actualizado", auto_now=True)
+
+    class Meta:
+        verbose_name = "envío de Portería"
+        verbose_name_plural = "envíos de Portería"
+        indexes = [models.Index(fields=["status", "-created_at"], name="flota_offline_status_idx")]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.client_id} ({self.get_status_display()})"

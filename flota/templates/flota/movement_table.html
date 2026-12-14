@@ -32,7 +32,7 @@
                             </div>
                         </td>
                         <td data-label="Vehículo">
-                            <div title="{{ movement.vehicle.display_name }}"><strong>{{ movement.vehicle.name }}</strong>{% if movement.vehicle.identifier %}<span class="cell-subtext">{{ movement.vehicle.identifier }}</span>{% endif %}{% if movement.is_toll %}<span class="toll-tag" title="Pasó por peaje">{% icon "peaje" %}Peaje</span>{% endif %}{% if movement.has_trash %}<span class="trash-tag" title="Con basura">{% icon "basura" %}Basura</span>{% endif %}</div>
+                            <div title="{{ movement.vehicle.display_name }}"><strong>{{ movement.vehicle.name }}</strong>{% if movement.vehicle.identifier %}<span class="cell-subtext">{{ movement.vehicle.identifier }}</span>{% endif %}{% if movement.is_toll %}<span class="toll-tag" title="Pasó por peaje">{% icon "peaje" %}Peaje</span>{% endif %}{% if movement.loaded_offline %}<span class="offline-loaded-tag" title="Se registró sin internet y se envió al volver la conexión">Sin conexión</span>{% endif %}{% if movement.has_trash %}<span class="trash-tag" title="Con basura">{% icon "basura" %}Basura</span>{% endif %}</div>
                         </td>
                         <td data-label="Chofer"><span class="text-clip" title="{{ movement.driver_name }}">{{ movement.driver_name|linebreaksbr }}</span></td>
                         <td data-label="Destino">
