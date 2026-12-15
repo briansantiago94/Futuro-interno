@@ -6,6 +6,7 @@ cifrado: el servicio de notificaciones del teléfono (Google, Apple, Mozilla) no
 Claves en variables de entorno:
     VAPID_PUBLIC_KEY   punto público P-256 sin comprimir, base64url (65 bytes)
     VAPID_PRIVATE_KEY  escalar privado P-256, base64url (32 bytes). Nunca se muestra.
+En la nube, sin estas variables, las claves se derivan de DJANGO_SECRET_KEY.
 Sin claves no se envía nada y la página explica que no están configuradas.
 """
 import base64
@@ -55,12 +56,36 @@ def unb64u(text):
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
+@lru_cache(maxsize=2)
+def _derived(secret):
+    """Claves VAPID estables derivadas de la clave secreta de Django: nada extra que configurar ni copiar."""
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    order = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
+    seed = HKDF(hashes.SHA256(), 48, b"futuro-web-push", b"vapid-v1").derive(secret.encode())
+    scalar = int.from_bytes(seed, "big") % (order - 1) + 1
+    point = ec.derive_private_key(scalar, ec.SECP256R1()).public_key().public_bytes(
+        serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    return b64u(scalar.to_bytes(32, "big")), b64u(point)
+
+
+def _keys():
+    private, public = os.environ.get("VAPID_PRIVATE_KEY", "").strip(), os.environ.get("VAPID_PUBLIC_KEY", "").strip()
+    if private or public:
+        return private, public
+    if getattr(settings, "CLOUD_MODE", False) and len(settings.SECRET_KEY or "") >= 32:
+        return _derived(settings.SECRET_KEY)
+    return "", ""
+
+
 def public_key():
-    return os.environ.get("VAPID_PUBLIC_KEY", "").strip()
+    private, public = _keys()
+    return public if private else ""
 
 
 def enabled():
-    return bool(public_key() and os.environ.get("VAPID_PRIVATE_KEY", "").strip())
+    return all(_keys())
 
 
 @lru_cache(maxsize=2)
@@ -82,7 +107,7 @@ def vapid_authorization(endpoint):
     claims = {"aud": f"{parts.scheme}://{parts.netloc}", "exp": int(time.time()) + 12 * 3600, "sub": subject()}
     signing = b64u(json.dumps({"typ": "JWT", "alg": "ES256"}, separators=(",", ":")).encode()) + "." + \
         b64u(json.dumps(claims, separators=(",", ":")).encode())
-    der = _private_key(os.environ["VAPID_PRIVATE_KEY"].strip()).sign(signing.encode(), ec.ECDSA(hashes.SHA256()))
+    der = _private_key(_keys()[0]).sign(signing.encode(), ec.ECDSA(hashes.SHA256()))
     r, s = decode_dss_signature(der)
     token = signing + "." + b64u(r.to_bytes(32, "big") + s.to_bytes(32, "big"))
     return f"vapid t={token}, k={public_key()}"

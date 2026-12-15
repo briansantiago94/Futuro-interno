@@ -1,8 +1,10 @@
 """Pantalla y API de las notificaciones al teléfono, y la revisión periódica que llama Supabase."""
 import json
+import logging
 import os
 
-from django.db import transaction
+from django.conf import settings
+from django.db import DatabaseError, connection, transaction
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils.crypto import constant_time_compare
@@ -12,6 +14,8 @@ from django.views.decorators.http import require_GET, require_POST
 from . import push
 from .access import current_app_user, require_app_user
 from .models import PushDevice
+
+log = logging.getLogger(__name__)
 
 MAX_BODY = 4096
 
@@ -141,8 +145,23 @@ def push_device_test(request):
 @require_POST
 def push_cron(request):
     """Revisión cada 5 minutos (pg_cron de Supabase). Protegida con su propia clave, sin sesión."""
-    token = os.environ.get("NOTIFY_CRON_TOKEN", "")
-    supplied = request.headers.get("Authorization", "")
-    if len(token) < 32 or not constant_time_compare(supplied, "Bearer " + token):
+    if not cron_authorized(request.headers.get("Authorization", "")):
         return JsonResponse({"error": "No autorizado"}, status=401)
     return JsonResponse(push.run_checks())
+
+
+def cron_authorized(supplied):
+    token = os.environ.get("NOTIFY_CRON_TOKEN", "")
+    if token:
+        return len(token) >= 32 and constant_time_compare(supplied, "Bearer " + token)
+    supplied = supplied[7:] if supplied.startswith("Bearer ") else ""
+    if not getattr(settings, "CLOUD_MODE", False) or connection.vendor != "postgresql" or not 32 <= len(supplied) <= 200:
+        return False
+    # La clave la genera y guarda Supabase (vault); la base sólo responde si coincide.
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT public.flota_notify_token_ok(%s)", [supplied])
+            return cursor.fetchone()[0] is True
+    except DatabaseError:
+        log.warning("No se pudo validar la clave de la revisión periódica")
+        return False

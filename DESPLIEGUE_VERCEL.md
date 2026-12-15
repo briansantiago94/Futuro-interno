@@ -170,3 +170,13 @@ Aplicar `python manage_cloud.py migrate cloud` antes de publicar: 0003 repara Sa
 - **Respaldos:** exigen verificación de Google vigente. El archivo descargable no incluye hashes de contraseña, secretos MFA, sesiones ni verificaciones de Google. Importar nunca cambia credenciales, roles, permisos ni la propiedad: las cuentas nuevas llegan deshabilitadas y sin permisos, y se habilitan desde el panel de usuarios. La copia interna previa a una importación conserva los hashes y queda sólo en el almacenamiento privado.
 - **Fichador:** el receptor responde en cualquier host de `DJANGO_ALLOWED_HOSTS` (no sólo en `APP_ORIGIN`), descarta fechas anteriores a 2015 o futuras sin bloquear al agente, registra la IP de origen y limita los tokens inválidos a 20 cada 10 minutos por IP. Configurá un Comm Key en el MB360 y en `clave_reloj`; el agente avisa si falta.
 - **Cabeceras:** CSP sin scripts en línea, `Permissions-Policy`, HSTS con subdominios y preload.
+
+## Notificaciones push
+
+- Las claves VAPID se derivan de `DJANGO_SECRET_KEY`; no hay variables extra. Opcionalmente se pueden fijar
+  `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY` (base64url). Cambiar la clave secreta obliga a reactivar las
+  notificaciones en cada teléfono.
+- Los avisos por tiempo (vehículo afuera, fichador sin señal) los dispara `pg_cron` de Supabase cada 5 minutos
+  con un POST a `/api/notificaciones/revisar`. La clave vive en la bóveda de Supabase (`flota_notify_token`) y la
+  web la valida con la función `public.flota_notify_token_ok`, sin exponerla. `NOTIFY_CRON_TOKEN`, si se define,
+  reemplaza esa validación.
