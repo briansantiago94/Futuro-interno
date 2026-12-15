@@ -29,24 +29,57 @@ class AgentTest(unittest.TestCase):
             clock_factory=lambda:self.clock, send=send, monotonic=lambda:self.clock_time)
         self.addCleanup(self.agent.db.close)
 
-    def test_waits_five_minutes_and_only_sends_new(self):
-        for t in range(0,301,10):
+    def test_sends_new_punches_within_seconds_and_only_once(self):
+        self.agent.step()
+        self.assertEqual(len(self.sent),1)
+        for t in range(10,301,10):
             self.clock_time=t
             self.agent.step()
-            if t<300:self.assertEqual(self.sent,[])
-        self.assertEqual(len(self.sent),1)
-        self.clock_time=600;self.agent.step()
         self.assertEqual(len(self.sent),1)
         self.device.get_attendance.return_value.append(SimpleNamespace(user_id='123',timestamp=datetime(2026,11,13,16)))
-        self.clock_time=900;self.agent.step()
+        self.clock_time=310;self.agent.step()
+        self.assertEqual(len(self.sent),1)
+        self.clock_time=315;self.agent.step()
         self.assertEqual(len(self.sent),2)
-        self.assertEqual(self.sent[1]['fichadas'][0]['fecha_hora'],'2026-11-13T16:00:00')
+        self.assertEqual(self.sent[1]['fichadas'],[{'id':'123','fecha_hora':'2026-11-13T16:00:00'}])
+        self.device.get_attendance.return_value.append(SimpleNamespace(user_id='123',timestamp=datetime(2026,11,13,17)))
+        self.clock_time=320;self.agent.step()
+        self.assertEqual(len(self.sent),2)
+        self.clock_time=330;self.agent.step()
+        self.assertEqual(len(self.sent),3)
+
+    def test_failed_quick_send_waits_a_minute(self):
+        self.agent.sender=Mock(side_effect=TimeoutError)
+        self.agent.step()
+        self.clock_time=30;self.agent.step()
+        self.assertEqual(self.agent.sender.call_count,1)
+        self.clock_time=60;self.agent.step()
+        self.assertEqual(self.agent.sender.call_count,2)
+
+    def test_heartbeat_every_five_minutes_with_clock_state(self):
+        beats=[]
+        self.agent.beat=beats.append
+        self.agent.sender=Mock(side_effect=TimeoutError)
+        self.agent.step()
+        self.assertEqual(beats,[{'reloj_ok':True,'pendientes':1}])
+        self.device.get_attendance.side_effect=OSError
+        self.clock_time=200;self.agent.step()
+        self.assertEqual(len(beats),1)
+        self.clock_time=300;self.agent.step()
+        self.assertEqual(beats[-1],{'reloj_ok':False,'pendientes':1})
+
+    def test_heartbeat_failure_never_blocks_sending(self):
+        self.agent.beat=Mock(side_effect=OSError)
+        self.agent.step()
+        self.assertEqual(len(self.sent),1)
+        self.assertEqual(self.agent.status['web_error'],'')
 
     def test_retries_after_timeout_and_clock_error(self):
         self.agent.read_clock()
         self.agent.sender=Mock(side_effect=TimeoutError)
         self.clock_time=300;self.agent.step()
         self.assertEqual(self.agent.db.execute('SELECT enviado FROM eventos').fetchone()[0],0)
+        self.assertIn('reintento',self.agent.status['web_error'])
         self.device.get_attendance.side_effect=OSError
         self.agent.sender=lambda p:{'parsed':1,'imported':0,'duplicates':1,'skipped':0,'unknown_people':1}
         self.clock_time=600;self.agent.step()

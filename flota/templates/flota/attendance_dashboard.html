@@ -1,4 +1,5 @@
 {% extends "flota/base.html" %}
+{% load static %}
 {% block title %}Asistencia | Futuro Construcciones{% endblock %}
 {% block content %}
 {% url 'attendance_dashboard' as dashboard_url %}
@@ -23,12 +24,37 @@
         {% if next_date %}<a class="button icon" href="{{ dashboard_url }}?fecha={{ next_date|date:'Y-m-d' }}" aria-label="Día siguiente" title="Día siguiente">›</a>{% else %}<span class="button icon is-disabled" aria-hidden="true">›</span>{% endif %}
         <a class="button small" href="{{ dashboard_url }}?fecha={{ today|date:'Y-m-d' }}"{% if selected_date == today %} aria-current="date"{% endif %}>Hoy</a>
     </form>
-    <p class="fichador-status{% if fichador_sync.last_success %} is-ok{% endif %}" title="Sin fichadas nuevas, la PC no envía solicitudes. Este horario no indica si la PC está encendida; consultá su indicador local.">
+    {% if fichador_sync.last_heartbeat %}
+    <p class="fichador-status{% if fichador_online and fichador_sync.clock_ok %} is-ok{% else %} is-problem{% endif %}" data-live-region="estado">
+        <span class="status-dot" aria-hidden="true"></span>
+        {% if not fichador_online %}Fichador sin señal desde {{ fichador_sync.last_heartbeat|date:"d/m H:i" }}{% elif not fichador_sync.clock_ok %}Fichador conectado, pero no puede leer el reloj{% else %}Fichador conectado · última señal {{ fichador_sync.last_heartbeat|date:"H:i" }}{% endif %}{% if fichador_sync.last_success %} · último envío {{ fichador_sync.last_success|date:"d/m H:i" }}{% endif %}
+    </p>
+    {% else %}
+    <p class="fichador-status{% if fichador_sync.last_success %} is-ok{% endif %}" data-live-region="estado" title="Sin fichadas nuevas, la PC no envía solicitudes. Este horario no indica si la PC está encendida; consultá su indicador local.">
         <span class="status-dot" aria-hidden="true"></span>
         {% if fichador_sync.last_success %}Fichador automático: último envío {{ fichador_sync.last_success|date:"d/m H:i" }} · {{ fichador_sync.imported }} nueva{{ fichador_sync.imported|pluralize }}{% else %}Fichador automático: todavía no mandó fichadas{% endif %}
     </p>
+    {% endif %}
 </section>
-<section class="attendance-daily-summary" aria-label="Resumen diario de asistencia">
+{% if selected_date == today %}
+<section class="attendance-live" aria-label="Últimas fichadas" data-attendance-live data-live-region="ultimas">
+    <h2>Últimas fichadas <span class="attendance-live-note">se actualiza sola</span></h2>
+    {% if recent_punches %}
+    <ol class="attendance-live-list">
+        {% for punch in recent_punches %}
+        <li>
+            <time datetime="{{ punch.punched_at|date:'c' }}">{{ punch.punched_at|date:"H:i" }}</time>
+            <span class="attendance-live-name">{% if punch.staff_member %}{{ punch.staff_member.full_name }}{% else %}ID {{ punch.dni }} (sin nombre){% endif %}</span>
+            <span class="tag attendance-live-type is-{{ punch.punch_type }}">{{ punch.type_label }}</span>
+        </li>
+        {% endfor %}
+    </ol>
+    {% else %}
+    <p class="attendance-live-empty">Todavía nadie fichó hoy.</p>
+    {% endif %}
+</section>
+{% endif %}
+<section class="attendance-daily-summary" aria-label="Resumen diario de asistencia" data-live-region="resumen">
     <div class="attendance-kpis">
         <div class="attendance-kpi"><span>Personal</span><strong>{{ daily_summary.total }}</strong><small>activo registrado</small></div>
         <div class="attendance-kpi kpi-present"><span>Presentes</span><strong>{{ daily_summary.present }}</strong><small>con fichadas, tardanzas incluidas</small></div>
@@ -67,7 +93,7 @@
     <ul>{% for member in missing_members %}<li><span>{{ member.full_name }}</span><span class="attendance-status-badge attendance-status-missing">Sin fichada</span></li>{% endfor %}</ul>
 </details>
 {% endif %}
-<section class="attendance-roster" aria-label="Personal por grupo">
+<section class="attendance-roster" aria-label="Personal por grupo" data-live-region="personal">
     {% for group in attendance_groups %}
         <section class="attendance-group" aria-labelledby="attendance-group-{{ forloop.counter }}">
             <header class="attendance-group-heading">
@@ -124,4 +150,5 @@
         {% if selected_date == today %}{% include "flota/_empty.html" with title="Todavía no hay fichadas de hoy" text="Cuando el fichador las mande aparecen solas. Si tenés el archivo del reloj, importalo ahora." action_url=upload_url action_label="Importar fichadas" %}{% else %}{% include "flota/_empty.html" with title="Nadie fichó ese día" text="Elegí otro día o importá el archivo del fichador que incluya esa fecha." action_url=upload_url action_label="Importar fichadas" %}{% endif %}
     {% endfor %}
 </section>
+<script src="{% static 'flota/attendance-live.js' %}"></script>
 {% endblock %}

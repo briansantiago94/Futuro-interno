@@ -252,6 +252,8 @@ def notify_admins(actor, title, message, url="", movement=None):
         for admin in AppUser.objects.filter(role=AppUser.ROLE_ADMIN, active=True)
     ]
     Notification.objects.bulk_create(notifications)
+    from . import push
+    push.admin_notice(title, message, url)
 
 
 def history_period_filter(queryset, start, end):
@@ -916,12 +918,21 @@ def attendance_dashboard(request):
         .order_by("-last_day", "dni")[:8]
     )
 
+    fichador_sync = FichadorSync.objects.filter(pk=1).first()
+    heartbeat = fichador_sync.last_heartbeat if fichador_sync else None
+    recent_punches = []
+    if selected_date == today:
+        recent_punches = list(
+            AttendancePunch.objects.filter(punched_at__date=today).select_related("staff_member").order_by("-punched_at")[:8]
+        )
     return render(
         request,
         "flota/attendance_dashboard.html",
         {
             "attendance_groups": attendance_groups,
-            "fichador_sync": FichadorSync.objects.filter(pk=1).first(),
+            "fichador_sync": fichador_sync,
+            "fichador_online": bool(heartbeat and timezone.now() - heartbeat < timedelta(minutes=15)),
+            "recent_punches": recent_punches,
             "daily_summary": daily_summary,
             "missing_members": missing_members,
             "today": today,

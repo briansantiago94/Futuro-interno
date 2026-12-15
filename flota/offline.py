@@ -55,7 +55,11 @@ def asset_version():
 @require_GET
 def service_worker(request):
     """El service worker vive en la raíz para poder atender toda la web."""
-    script = render(request, "flota/sw.js", {"version": asset_version(), "shell_url": reverse("offline_shell")},
+    try:
+        icon = staticfiles_storage.url("flota/app-icon-tight.png")
+    except ValueError:
+        icon = "/static/flota/app-icon-tight.png"
+    script = render(request, "flota/sw.js", {"version": asset_version(), "shell_url": reverse("offline_shell"), "icon_url": icon},
                     content_type="text/javascript; charset=utf-8")
     script["Service-Worker-Allowed"] = "/"
     script["Cache-Control"] = "no-cache"

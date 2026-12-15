@@ -61,6 +61,8 @@ bind('toll_dashboard toll_movement_history trash_dashboard', 'tolls.view')
 bind('toll_mark', 'tolls.create')
 # Portería sin conexión: cada envío se vuelve a autorizar como salida o entrada.
 bind('service_worker offline_shell offline_snapshot offline_submit')
+# Notificaciones: cada equipo elige sus avisos y el servidor sólo ofrece los que el usuario puede ver.
+bind('push_settings push_device_state push_device_save push_device_delete push_device_test push_cron')
 bind('toll_edit', 'tolls.edit')
 bind('user_list user_create user_edit user_toggle_password_required', 'users.manage')
 bind('password_change', 'profile.password')

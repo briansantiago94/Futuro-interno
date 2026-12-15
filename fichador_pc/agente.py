@@ -46,11 +46,16 @@ def security_warning(config):
 
 
 TIME_CHECK_SECONDS = 300
+# Fichadas nuevas: salen a la web a los pocos segundos (avisos en tiempo real en el teléfono).
+QUICK_SEND_SECONDS = 15
+QUICK_RETRY_SECONDS = 60
+# Señal de vida a la web: permite avisar si la PC o el reloj dejan de funcionar.
+HEARTBEAT_SECONDS = 300
 
 
 class Agent:
     def __init__(self, root, config, token, clock_factory=None, send=None, monotonic=time.monotonic, check=None, manual_request=None,
-                 adjust_time=None):
+                 adjust_time=None, beat=None):
         self.root, self.config, self.token = Path(root), config, token
         self.clock_factory, self.sender, self.monotonic = clock_factory, send, monotonic
         self.checker, self.manual_request = check, manual_request
@@ -63,6 +68,8 @@ class Agent:
         self.db.commit()
         self.manual = bool(self.db.execute('SELECT manual FROM control WHERE id=1').fetchone()[0])
         self.next_send = monotonic() if self.manual else monotonic() + 300
+        self.next_quick = monotonic()
+        self.beat, self.next_beat = beat, monotonic()
         self.snapshot_lock = threading.Lock()
         self.status = {'pid': os.getpid(), 'clock_error': '', 'web_error': '', 'last_read': None, 'last_send': None,
                        'sending': False, 'manual': self.manual, 'last_result': '', 'export_error': '',
@@ -128,6 +135,29 @@ class Agent:
             self.status['time_error'] = (str(exc) if isinstance(exc, RuntimeError) else 'No se pudo comprobar la hora del reloj (' + type(exc).__name__ + ')')[:200]
             logging.warning(self.status['time_error'])
             self.next_time_check = self.monotonic() + TIME_CHECK_SECONDS
+
+    def pending_count(self):
+        return self.db.execute('SELECT COUNT(*) FROM eventos WHERE enviado=0').fetchone()[0]
+
+    def post_heartbeat(self, payload):
+        url = self.config['url'].rstrip('/') + '/api/fichador/fichadas'
+        if not url.startswith('https://'):
+            raise ValueError('La web debe usar HTTPS')
+        req = urllib.request.Request(url, json.dumps(payload).encode(),
+            {'Authorization': 'Bearer ' + self.token, 'Content-Type': 'application/json', 'X-Fichador-Latido': '1'},
+            method='POST')
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=15) as response:
+            return json.loads(response.read(10_000))
+
+    def send_heartbeat(self):
+        if self.beat is None or self.monotonic() < self.next_beat:
+            return
+        self.next_beat = self.monotonic() + HEARTBEAT_SECONDS
+        try:
+            self.beat({'reloj_ok': not self.status.get('clock_error'), 'pendientes': min(self.pending_count(), 10_000_000)})
+        except Exception as exc:
+            # La señal de vida nunca frena la lectura ni el envío de fichadas.
+            logging.info('Señal de vida no enviada (%s)', type(exc).__name__)
 
     def post(self, payload, check=False):
         url = self.config['url'].rstrip('/') + '/api/fichador/fichadas'
@@ -204,22 +234,26 @@ class Agent:
             self.set_manual(True)
             self.next_send = self.monotonic()
         # A clock error must not block delivery of already durable pending events.
-        if self.monotonic() >= self.next_send:
+        quick = self.monotonic() >= self.next_quick and self.pending_count() > 0
+        if self.monotonic() >= self.next_send or quick:
             self.next_send = self.monotonic() + 300
             self.status['sending'] = True
             self.snapshot()
             try:
                 self.send_pending(manual=self.manual)
                 self.status['web_error'] = ''
+                self.next_quick = self.monotonic() + QUICK_SEND_SECONDS
                 if self.manual:
                     self.set_manual(False)
                     self.status['last_result'] = 'Envío manual completado: no quedan fichadas pendientes.'
             except Exception as exc:
                 self.status['web_error'] = 'Envío pendiente de reintento (' + type(exc).__name__ + ')'
                 logging.warning(self.status['web_error'])
+                self.next_quick = self.monotonic() + QUICK_RETRY_SECONDS
             finally:
                 self.status['sending'] = False
                 self.next_send = self.monotonic() + 300
+        self.send_heartbeat()
         self.snapshot()
 
 
@@ -290,6 +324,7 @@ def main():
     if security_warning(config):
         logging.warning(security_warning(config))
     agent = Agent(root, config, token)
+    agent.beat = agent.post_heartbeat
     if args.diagnostico:
         from zk import ZK
         from whatsapp_schedule import ZONE

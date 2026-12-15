@@ -415,6 +415,12 @@ class FichadorSync(models.Model):
     total_imported = models.PositiveBigIntegerField(default=0)
     last_ip = models.GenericIPAddressField(null=True, blank=True)
     skipped_out_of_range = models.PositiveBigIntegerField(default=0)
+    # Señal periódica de la PC del reloj ("sigo funcionando"), aunque no haya fichadas nuevas.
+    last_heartbeat = models.DateTimeField(null=True, blank=True)
+    clock_ok = models.BooleanField(default=True, db_default=True)
+    pending_events = models.PositiveIntegerField(default=0, db_default=0)
+    # Avisos de problema ya enviados, para no repetirlos hasta que se resuelvan.
+    alerts = models.JSONField(default=dict, db_default={}, blank=True)
 
 
 class AttendancePunch(models.Model):
@@ -1062,3 +1068,42 @@ class OfflineSubmission(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} {self.client_id} ({self.get_status_display()})"
+
+
+class PushDevice(models.Model):
+    """Teléfono o navegador que recibe notificaciones de la app."""
+
+    KIND_ADMIN = "admin"
+    KIND_MOVEMENTS = "movimientos"
+    KIND_OVERDUE = "afuera"
+    KIND_PUNCHES = "fichadas"
+    KIND_FICHADOR = "fichador"
+    KIND_CHOICES = [
+        (KIND_ADMIN, "Avisos de administración"),
+        (KIND_MOVEMENTS, "Cada salida y entrada"),
+        (KIND_OVERDUE, "Vehículo afuera demasiado tiempo"),
+        (KIND_PUNCHES, "Fichadas en tiempo real"),
+        (KIND_FICHADOR, "Problemas del fichador"),
+    ]
+    OVERDUE_CHOICES = [(2, "2 horas"), (4, "4 horas"), (6, "6 horas"), (8, "8 horas"), (12, "12 horas")]
+
+    user = models.ForeignKey(AppUser, verbose_name="usuario", related_name="push_devices", on_delete=models.CASCADE)
+    endpoint = models.URLField("dirección de envío", max_length=700, unique=True)
+    p256dh = models.CharField(max_length=140)
+    auth = models.CharField(max_length=60)
+    label = models.CharField("equipo", max_length=120, blank=True)
+    kinds = models.JSONField("avisos", default=list, blank=True)
+    overdue_hours = models.PositiveSmallIntegerField("aviso de vehículo afuera", default=8, choices=OVERDUE_CHOICES)
+    # Avisos ya enviados a este equipo (viajes avisados, resumen del día).
+    state = models.JSONField(default=dict, blank=True)
+    failures = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+    last_sent_at = models.DateTimeField("último aviso", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "equipo con notificaciones"
+        verbose_name_plural = "equipos con notificaciones"
+
+    def __str__(self):
+        return f"{self.user} · {self.label or 'equipo'}"

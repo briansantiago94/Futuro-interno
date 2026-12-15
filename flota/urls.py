@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import offline, views
+from . import notificaciones, offline, views
 from .fichador import recibir_fichadas
 
 
@@ -14,6 +14,12 @@ urlpatterns = [
     path("mi-usuario/clave-inicial/", views.initial_password_change, name="initial_password_change"),
     path("mi-usuario/foto/", views.user_photo_change, name="user_photo_change"),
     path("mi-usuario/notificaciones/", views.notifications_list, name="notifications"),
+    path("mi-usuario/notificaciones/telefono/", notificaciones.push_settings, name="push_settings"),
+    path("api/notificaciones/equipo/estado", notificaciones.push_device_state, name="push_device_state"),
+    path("api/notificaciones/equipo/guardar", notificaciones.push_device_save, name="push_device_save"),
+    path("api/notificaciones/equipo/quitar", notificaciones.push_device_delete, name="push_device_delete"),
+    path("api/notificaciones/equipo/probar", notificaciones.push_device_test, name="push_device_test"),
+    path("api/notificaciones/revisar", notificaciones.push_cron, name="push_cron"),
     path("mi-usuario/notificaciones/<int:pk>/", views.notification_detail, name="notification_detail"),
     path("mi-usuario/notificaciones/<int:pk>/restaurar/", views.notification_restore_movement, name="notification_restore_movement"),
     path("mi-usuario/notificaciones/<int:pk>/eliminar-movimiento/", views.notification_purge_movement, name="notification_purge_movement"),

@@ -1224,6 +1224,8 @@ class DepartureForm(MovementChipsMixin, MileageWarningMixin, MovementSuggestions
             if movement.vehicle.uses_odometer and movement.departure_km is not None:
                 movement.vehicle.current_km = movement.departure_km
                 movement.vehicle.save(update_fields=["current_km", "updated_at"])
+            from . import push
+            push.movement_departed(movement)
         return movement
 
 
@@ -1424,6 +1426,8 @@ class EntryCloseForm(MovementChipsMixin, MileageWarningMixin, forms.Form):
             vehicle.current_km = self.movement.return_km
             vehicle.save(update_fields=["current_km", "updated_at"])
 
+        from . import push
+        push.movement_returned(self.movement)
         return self.movement
 
 
