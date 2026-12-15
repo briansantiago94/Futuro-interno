@@ -10,6 +10,8 @@
 
     const $ = (selector, root = document) => root.querySelector(selector);
     const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    // Ícono de Tabler "login" (el mismo que el botón de entrada de Portería).
+    const ENTRY_ICON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" /><path d="M21 12h-13l3 -3" /><path d="M11 15l-3 -3" /></svg>';
     const el = (tag, props = {}, children = []) => {
         const node = document.createElement(tag);
         Object.entries(props).forEach(([key, value]) => {
@@ -162,7 +164,7 @@
                     (movement.remittances || []).length ? el("p", { className: "offline-outside-remits" }, movement.remittances.map((number) => el("span", { className: "tag", text: number }))) : null,
                 ]),
                 el("p", { className: "offline-outside-time", text: `Salió ${formatTime(movement.departure_at)}${movement.departure_km != null ? ` · KM ${Number(movement.departure_km).toLocaleString("es-AR")}` : ""}` }),
-                canReturn ? el("button", { className: "button small outside-action-button", type: "button", text: "Registrar entrada", "data-action": "entry", "data-key": movement.key }) : null,
+                canReturn ? el("button", { className: "button small outside-action-button outside-edit", type: "button", title: "Registrar entrada", "aria-label": `Registrar entrada de ${vehicle?.label || "este vehículo"}`, innerHTML: ENTRY_ICON, "data-action": "entry", "data-key": movement.key }) : null,
             ]);
         })));
     };

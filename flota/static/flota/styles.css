@@ -2444,3 +2444,7 @@ html { touch-action: manipulation; }
 .combo-toggle { display: grid; place-items: center; padding: 0; line-height: 0; }
 .combo-toggle svg { display: block; }
 .offline-loaded-tag { padding-top: 1px; }
+
+/* 35. Entrada y salida de cada fila: sólo el ícono, cuadrado como el lápiz. */
+.offline-outside-row .outside-edit { width: 36px; padding: 0; justify-content: center; }
+@media (max-width: 640px) { .offline-outside-row .outside-edit { width: 44px; } }

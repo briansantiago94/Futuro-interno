@@ -46,7 +46,7 @@
                                 <strong data-elapsed-since="{{ movement.departure_at|date:'c' }}">Hace {{ movement.departure_at|timesince }}</strong>
                             </p>
                             <div class="outside-action outside-actions">
-                                <a class="button small" href="{% url 'entry_close' movement.pk %}" aria-label="Registrar entrada de {{ movement.vehicle.name }}"><span class="label-long">Registrar entrada</span><span class="label-short" aria-hidden="true">Entrada</span></a>
+                                <a class="button small outside-edit" href="{% url 'entry_close' movement.pk %}" aria-label="Registrar entrada de {{ movement.vehicle.name }}" title="Registrar entrada">{% icon "entrada" %}</a>
                                 <a class="button small outside-edit" href="{% url 'movement_edit' movement.pk %}?next={{ request.get_full_path|urlencode }}" aria-label="Editar viaje de {{ movement.vehicle.name }}" title="Editar viaje">{% icon "editar" %}</a>
                             </div>
                         </li>
@@ -72,7 +72,7 @@
                                 <form method="post" action="{% url 'access_close' entry.pk %}" class="outside-action">
                                     {% csrf_token %}
                                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                    <button class="button small is-external" type="submit" aria-label="Registrar salida de {{ entry.vehicle_text|truncatechars:40 }}"><span class="label-long">Registrar salida</span><span class="label-short" aria-hidden="true">Salida</span></button>
+                                    <button class="button small outside-edit is-external" type="submit" aria-label="Registrar salida de {{ entry.vehicle_text|truncatechars:40 }}" title="Registrar salida">{% icon "salida" %}</button>
                                 </form>
                             {% endif %}
                         </li>
