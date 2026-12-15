@@ -41,10 +41,28 @@
     };
 
     window.FuturoTheme?.apply(window.FuturoTheme.get());
+    /* Cambio de tema: el tema nuevo se expande en un círculo desde el sol o la luna. */
+    let themeTransition = null;
     doc.addEventListener("click", (event) => {
-        if (!event.target.closest("[data-theme-toggle]")) return;
-        const theme = window.FuturoTheme?.toggle();
-        announce(theme === "dark" ? "Modo oscuro activado." : "Modo claro activado.");
+        const button = event.target.closest("[data-theme-toggle]");
+        if (!button || themeTransition) return;
+        let theme = "";
+        const swap = () => { theme = window.FuturoTheme?.toggle() || ""; };
+        const done = () => announce(theme === "dark" ? "Modo oscuro activado." : "Modo claro activado.");
+        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (calm || typeof doc.startViewTransition !== "function") { swap(); done(); return; }
+        const box = button.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+        themeTransition = doc.startViewTransition(swap);
+        themeTransition.ready.then(() => {
+            doc.documentElement.animate(
+                { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+                { duration: 1900, easing: "cubic-bezier(.45, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" },
+            );
+        }).catch(() => {});
+        themeTransition.finished.finally(() => { themeTransition = null; done(); });
     });
 
     const updateElapsedTimes = (root = doc) => {
