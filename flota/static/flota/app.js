@@ -62,12 +62,13 @@
         }
         return 1;
     };
-    // Cada cosa se anima justo cuando el borde del círculo la toca.
+    // Cada cosa se anima justo cuando el círculo termina de cubrirla: antes, lo que queda
+    // fuera del círculo es una foto fija del tema anterior y el salto no se vería.
     const wakeAfterTheme = (x, y, radius, duration) => {
         const height = window.innerHeight;
         const touch = (box) => {
-            const dx = Math.max(box.left - x, 0, x - box.right);
-            const dy = Math.max(box.top - y, 0, y - box.bottom);
+            const dx = Math.max(Math.abs(box.left - x), Math.abs(box.right - x));
+            const dy = Math.max(Math.abs(box.top - y), Math.abs(box.bottom - y));
             return Math.max(0, circleArrival(Math.min(1, Math.hypot(dx, dy) / radius)) * duration);
         };
         [
