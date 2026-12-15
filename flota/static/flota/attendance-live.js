@@ -15,7 +15,17 @@
             const fresh = new DOMParser().parseFromString(await response.text(), "text/html");
             for (const region of regions()) {
                 const next = fresh.querySelector(`[data-live-region="${region.dataset.liveRegion}"]`);
-                if (next && next.innerHTML !== region.innerHTML) region.replaceWith(document.importNode(next, true));
+                if (!next || next.innerHTML === region.innerHTML) continue;
+                const before = [...region.querySelectorAll(".attendance-kpi > strong")].map((node) => Number(node.textContent.replace(/\D/g, "")));
+                const replacement = document.importNode(next, true);
+                region.replaceWith(replacement);
+                // Un número que cambió "rueda" hacia arriba o hacia abajo, como un contador.
+                replacement.querySelectorAll(".attendance-kpi > strong").forEach((node, index) => {
+                    const value = Number(node.textContent.replace(/\D/g, ""));
+                    if (Number.isNaN(before[index]) || before[index] === undefined || value === before[index]) return;
+                    node.classList.add(value > before[index] ? "is-rolling-up" : "is-rolling-down");
+                    node.addEventListener("animationend", () => node.classList.remove("is-rolling-up", "is-rolling-down"), { once: true });
+                });
             }
         } catch { /* sin conexión: se reintenta en la próxima vuelta */ } finally {
             running = false;

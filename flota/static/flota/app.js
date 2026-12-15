@@ -220,6 +220,8 @@
         nav.classList.toggle("is-open", open);
         doc.body.classList.toggle('nav-open', open);
         navToggle.setAttribute("aria-expanded", String(open));
+        // Con el menú abierto, el resto de la pantalla no recibe foco ni toques.
+        doc.querySelector("main.page")?.toggleAttribute("inert", open);
         const label = navToggle.querySelector(".sr-only");
         if (label) label.textContent = open ? "Cerrar menú" : "Menú";
         if (open && focus) (nav.querySelector('[aria-current="page"]') || focusables(nav)[0])?.focus({ preventScroll: true });
@@ -354,6 +356,12 @@
             resolve(dialog.returnValue === "confirm");
         });
         cancel.addEventListener("click", () => dialog.close("cancel"));
+        // Tocar fuera de la caja equivale a cancelar.
+        dialog.addEventListener("click", (event) => {
+            if (busy || event.target !== dialog) return;
+            const box = dialog.getBoundingClientRect();
+            if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close("cancel");
+        });
         confirm.addEventListener("click", async () => {
             if (busy) return;
             if (!onConfirm) { dialog.close("confirm"); return; }
