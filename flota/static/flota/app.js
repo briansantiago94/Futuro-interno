@@ -53,22 +53,34 @@
         node.classList.add(className);
         window.setTimeout(() => node.classList.remove(className), ms);
     };
-    const wakeAfterTheme = (originY) => {
-        const start = 1900 * 0.3;
-        const header = [
-            "[data-theme-toggle]", ".settings-menu > summary", ".notifications-menu > summary", ".user-menu > summary",
-        ].map((selector) => doc.querySelector(selector)).filter((node) => node && node.getClientRects().length);
-        header.forEach((node, index) => window.setTimeout(() => replay(node, "theme-wake", 1100), start + index * 80));
+    // Momento (0 a 1) en que el círculo, con la curva .45,0,.2,1, alcanza una fracción del radio.
+    const bezier = (t, p1, p2) => 3 * p1 * t * (1 - t) ** 2 + 3 * p2 * t * t * (1 - t) + t ** 3;
+    const circleArrival = (fraction) => {
+        for (let step = 0; step <= 240; step += 1) {
+            const t = step / 240;
+            if (bezier(t, 0, 1) >= fraction) return bezier(t, .45, .2);
+        }
+        return 1;
+    };
+    // Cada cosa se anima justo cuando el borde del círculo la toca.
+    const wakeAfterTheme = (x, y, radius, duration) => {
         const height = window.innerHeight;
-        // Saltan las filas completas y, dentro de ellas, sus íconos y botones (como en la demo D).
-        const hoppers = [...doc.querySelectorAll("main :is(.outside-row, tbody > tr:not(.note-row), .user-card, .button, .action-dot-button, .tag, svg.ico), .gate-dock .button")]
+        const touch = (box) => {
+            const dx = Math.max(box.left - x, 0, x - box.right);
+            const dy = Math.max(box.top - y, 0, y - box.bottom);
+            return Math.max(0, circleArrival(Math.min(1, Math.hypot(dx, dy) / radius)) * duration);
+        };
+        [
+            "[data-theme-toggle]", ".settings-menu > summary", ".notifications-menu > summary", ".user-menu > summary",
+        ].map((selector) => doc.querySelector(selector)).filter((node) => node && node.getClientRects().length)
+            .forEach((node) => window.setTimeout(() => replay(node, "theme-wake", 1100), touch(node.getBoundingClientRect())));
+        // Saltan las filas completas y, dentro de ellas, sus íconos y botones.
+        [...doc.querySelectorAll("main :is(.outside-row, tbody > tr:not(.note-row), .user-card, .button, .action-dot-button, .tag, svg.ico), .gate-dock .button")]
             .filter((node) => !node.parentElement?.closest(".button, .action-dot-button, summary, .header-actions"))
             .map((node) => [node, node.getBoundingClientRect()])
             .filter(([, box]) => box.width && box.bottom > 0 && box.top < height)
-            .slice(0, 160);
-        hoppers.forEach(([node, box]) => {
-            window.setTimeout(() => replay(node, "theme-hop", 600), start + Math.max(0, box.top - originY) * 1.2);
-        });
+            .slice(0, 160)
+            .forEach(([node, box]) => window.setTimeout(() => replay(node, "theme-hop", 600), touch(box)));
     };
     /* Cambio de tema: el tema nuevo se expande en un círculo desde el sol o la luna. */
     let themeTransition = null;
@@ -84,13 +96,14 @@
         const x = box.left + box.width / 2;
         const y = box.top + box.height / 2;
         const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+        const duration = 1900;
         themeTransition = doc.startViewTransition(swap);
         themeTransition.ready.then(() => {
             doc.documentElement.animate(
                 { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-                { duration: 1900, easing: "cubic-bezier(.45, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" },
+                { duration, easing: "cubic-bezier(.45, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" },
             );
-            wakeAfterTheme(y);
+            wakeAfterTheme(x, y, radius, duration);
         }).catch(() => {});
         themeTransition.finished.finally(() => { themeTransition = null; done(); });
     });
