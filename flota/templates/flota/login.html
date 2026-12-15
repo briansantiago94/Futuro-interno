@@ -55,6 +55,8 @@
                                 <form method="post" class="login-form">
                                     {% csrf_token %}
                                     <input type="hidden" name="user_id" value="{{ user.pk }}">
+                                    {# El navegador necesita ver el usuario para guardar y completar la contraseña. #}
+                                    <input class="sr-only" type="text" name="login_name" value="{{ user.name }}" autocomplete="username" readonly tabindex="-1" aria-hidden="true">
                                     <label>
                                         Contraseña
                                         <input name="password" type="password" autocomplete="current-password" required>
@@ -78,6 +80,6 @@
     </main>
     <script src="{% static 'flota/desktop-shell.js' %}"></script>
     <script src="{% static 'flota/login.js' %}"></script>
-    <script src="{% static 'flota/login-enter.js' %}?v=20261215-iphone"></script>
+    <script src="{% static 'flota/login-enter.js' %}?v=20261215-claves"></script>
 </body>
 </html>

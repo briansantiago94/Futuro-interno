@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261215-ingreso">
     <link rel="stylesheet" href="{% static 'cloud/login.css' %}">
     <script src="{% static 'cloud/login.js' %}" defer></script>
-    <script src="{% static 'flota/login-enter.js' %}?v=20261215-iphone" defer></script>
+    <script src="{% static 'flota/login-enter.js' %}?v=20261215-claves" defer></script>
 </head>
 <body class="login-body">
 <main class="login-shell">
@@ -39,7 +39,8 @@
                     <summary aria-label="Ingresar como {{ user.name }}">Ingresar</summary>
                     <form method="post" class="login-form">
                         {% csrf_token %}
-                        <input type="hidden" name="username" value="{{ user.name }}">
+                        {# El navegador necesita ver el usuario para guardar y completar la contraseña. #}
+                        <input class="sr-only" type="text" name="username" value="{{ user.name }}" autocomplete="username" readonly tabindex="-1" aria-hidden="true">
                         <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
                         <button class="button primary" type="submit">Entrar</button>
                     </form>
