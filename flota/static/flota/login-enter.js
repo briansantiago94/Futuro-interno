@@ -22,14 +22,18 @@
     status.innerHTML = '<span class="login-entering-spinner" aria-hidden="true"></span><span class="login-entering-text"></span>';
     const statusText = status.querySelector(".login-entering-text");
 
+    const px = (value) => (typeof value === "number" ? `${value}px` : value);
     const place = (box) => {
-        panel.style.top = `${box.top}px`;
-        panel.style.left = `${box.left}px`;
-        panel.style.width = `${box.width}px`;
-        panel.style.height = `${box.height}px`;
+        panel.style.top = px(box.top);
+        panel.style.left = px(box.left);
+        panel.style.width = px(box.width);
+        panel.style.height = px(box.height);
     };
 
     const expand = () => {
+        // Cierra el teclado del celular: con el teclado abierto (o con zoom sobre el campo)
+        // el área visible es más chica que la pantalla.
+        if (doc.activeElement instanceof HTMLElement) doc.activeElement.blur();
         const box = panel.getBoundingClientRect();
         // Un hueco del mismo tamaño mantiene el resto de la pantalla en su lugar.
         holder = doc.createElement("div");
@@ -40,7 +44,10 @@
         place(box);
         panel.getBoundingClientRect();
         panel.classList.add("is-covering");
-        place({ top: coverTop(), left: 0, width: window.innerWidth, height: window.innerHeight - coverTop() });
+        // Medidas de la pantalla completa (no del área visible del momento): con teclado o zoom
+        // el panel igual termina cubriendo todo y se ajusta solo si la pantalla cambia.
+        const top = coverTop();
+        place({ top, left: 0, width: "100vw", height: `calc(100dvh - ${top}px)` });
         statusText.textContent = "Ingresando…";
         panel.append(status);
         doc.body.classList.add("is-entering");
