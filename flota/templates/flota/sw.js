@@ -96,6 +96,9 @@ self.addEventListener("fetch", (event) => {
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) return;
     if (request.mode === "navigate") {
+        // Safari pierde el cuerpo de los formularios con archivos (fotos, planillas) cuando
+        // pasan por el service worker: sólo se intercepta lo que necesita el modo sin conexión.
+        if (request.method !== "GET" && !PORTERIA.test(url.pathname)) return;
         event.respondWith(navigation(event));
         return;
     }

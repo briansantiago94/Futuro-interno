@@ -208,3 +208,12 @@ class OfflinePorteriaTests(SeededCatalogTestCase):
         response = self.send(self.departure())
         Movement.objects.filter(pk=response.json()["movement"]).update(return_at=timezone.now(), return_km=1020)
         self.assertContains(self.client.get("/historial-completo/"), "offline-loaded-tag")
+
+    def test_service_worker_leaves_file_uploads_to_the_browser(self):
+        # Safari pierde el cuerpo (y el código CSRF) de los formularios con fotos que pasan por el worker.
+        worker = Client().get("/sw.js").content.decode()
+        self.assertIn('request.method !== "GET" && !PORTERIA.test(url.pathname)) return;', worker)
+
+    def test_photo_inputs_open_the_crop_editor(self):
+        self.assertContains(self.client.get("/mi-usuario/foto/"), "data-photo-crop")
+        self.assertContains(self.client.get("/"), "flota/photo-crop.js")
