@@ -159,8 +159,8 @@ def cron_authorized(supplied):
         return False
     # La clave la genera y guarda Supabase (vault); la base sólo responde si coincide.
     try:
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT public.flota_notify_token_ok(%s)", [supplied])
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute("SELECT public.flota_notify_token_ok(%s::text)", [supplied])
             return cursor.fetchone()[0] is True
     except DatabaseError:
         log.warning("No se pudo validar la clave de la revisión periódica")
