@@ -59,7 +59,7 @@
                         <td class="actions-col">
                             {% if not movement.is_deleted %}
                                 <details class="row-menu">
-                                    <summary class="action-dot-button" aria-label="Acciones de {{ movement.vehicle.display_name }}">Acciones</summary>
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ movement.vehicle.display_name }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         {% if movement.is_open %}
                                             <a class="button small" href="{% url 'entry_close' movement.pk %}">Registrar entrada</a>

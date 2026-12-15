@@ -47,7 +47,7 @@
                             <td class="nowrap" data-label="Último día">{{ item.last_day|date:"d/m/Y" }}</td>
                             <td class="actions-col">
                                 <details class="row-menu">
-                                    <summary class="action-dot-button" aria-label="Acciones del ID {{ item.dni }}">Acciones</summary>
+                                    <summary class="action-dot-button" aria-label="Acciones del ID {{ item.dni }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         <a class="button small" href="{% url 'staff_create' %}?dni={{ item.dni }}">Poner nombre</a>
                                         <form method="post" action="{{ staff_list_url }}">
@@ -103,7 +103,7 @@
                             <td data-label="Estado"><span><span class="status {% if member.active %}success{% else %}neutral{% endif %}">{% if member.active %}Activo{% else %}Inactivo{% endif %}</span></span></td>
                             <td class="actions-col">
                                 <details class="row-menu">
-                                    <summary class="action-dot-button" aria-label="Acciones de {{ member.full_name }}">Acciones</summary>
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ member.full_name }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         <a class="button small" href="{% url 'staff_detail' member.pk %}">Ver asistencia</a>
                                         <a class="button small" href="{% url 'staff_edit' member.pk %}">Editar</a>

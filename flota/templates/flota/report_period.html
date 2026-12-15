@@ -75,7 +75,7 @@
                         <td class="num" data-label="{% if kind == 'monthly' %}Días con uso{% else %}Meses con uso{% endif %}">{% if kind == "monthly" %}{{ row.days_with_usage }}{% else %}{{ row.months_with_usage }}{% endif %}</td>
                         <td class="actions-col">
                             <details class="row-menu">
-                                <summary class="action-dot-button" aria-label="Acciones de {{ row.vehicle.display_name }}">Acciones</summary>
+                                <summary class="action-dot-button" aria-label="Acciones de {{ row.vehicle.display_name }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                 <div class="row-menu-panel">
                                     <a class="button small" href="{% url 'report_vehicle' row.vehicle.pk %}?kind={{ kind }}&amp;year={{ selected_year }}{% if kind == 'monthly' %}&amp;month={{ selected_month }}{% endif %}">Ver resumen del vehículo</a>
                                     <a class="button small" href="{% url 'history' %}?vehicle={{ row.vehicle.pk }}&amp;year={{ selected_year }}{% if kind == 'monthly' %}&amp;month={{ selected_month }}{% endif %}">Ver movimientos</a>

@@ -124,7 +124,7 @@
                             </td>
                             <td class="actions-col">
                                 <details class="row-menu">
-                                    <summary class="action-dot-button" aria-label="Acciones del movimiento de {{ movement.vehicle.display_name }} del {{ movement.departure_at|date:'d/m/Y' }}">Acciones</summary>
+                                    <summary class="action-dot-button" aria-label="Acciones del movimiento de {{ movement.vehicle.display_name }} del {{ movement.departure_at|date:'d/m/Y' }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         {% if movement.is_toll %}<a class="button small" href="{% url 'toll_edit' movement.pk %}">Editar peaje</a>{% endif %}
                                         <a class="button small" href="{% url 'movement_edit' movement.pk %}?next={{ request.get_full_path|urlencode }}">Editar movimiento</a>
@@ -158,7 +158,7 @@
                             <td data-label="Carga">{% if movement.toll_load %}<span class="text-clip" title="{{ movement.toll_load }}">{{ movement.toll_load }}</span>{% else %}—{% endif %}</td>
                             <td class="actions-col">
                                 <details class="row-menu">
-                                    <summary class="action-dot-button" aria-label="Acciones del peaje de {{ movement.vehicle.display_name }} del {{ movement.departure_at|date:'d/m/Y' }}">Acciones</summary>
+                                    <summary class="action-dot-button" aria-label="Acciones del peaje de {{ movement.vehicle.display_name }} del {{ movement.departure_at|date:'d/m/Y' }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         <a class="button small" href="{% url 'toll_edit' movement.pk %}">Editar peaje</a>
                                         <a class="button small" href="{% url 'movement_edit' movement.pk %}?next={{ request.get_full_path|urlencode }}">Editar movimiento</a>

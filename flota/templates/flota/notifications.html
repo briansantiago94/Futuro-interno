@@ -42,7 +42,7 @@
                             {% endif %}
                             {% if notification.can_manage_deleted_movement %}
                                 <details class="row-menu">
-                                    <summary class="action-dot-button" aria-label="Más acciones: {{ notification.title }}">Más acciones</summary>
+                                    <summary class="action-dot-button" aria-label="Más acciones: {{ notification.title }}">Más acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         <form method="post" action="{% url 'notification_restore_movement' notification.pk %}" data-confirm="Vuelve a aparecer en el historial y en los reportes." data-confirm-title="¿Restaurar este movimiento?" data-confirm-label="Restaurar">
                                             {% csrf_token %}
