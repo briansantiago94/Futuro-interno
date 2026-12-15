@@ -7,8 +7,8 @@
     <meta name="color-scheme" content="light dark">
     <title>{% block title %}Futuro Construcciones{% endblock %}</title>
     {% include 'flota/_pwa_head.html' %}
-    <script src="{% static 'flota/theme.js' %}?v=20261215-popup" data-splash="1"></script>
-    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261215-popup">
+    <script src="{% static 'flota/theme.js' %}?v=20261215-tabler" data-splash="1"></script>
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261215-tabler">
 </head>
 <body data-page="{{ request.resolver_match.url_name }}" data-time-zone="{{ TIME_ZONE }}" data-server-time="{% now 'U' %}">
     <div class="app-splash" aria-hidden="true"><span class="app-splash-mark"><img src="{% static 'flota/brand-logo.png' %}" alt=""></span><span class="app-splash-ring"></span></div>
@@ -30,14 +30,14 @@
             </div>
             <div class="header-actions">
                 <button type="button" class="header-icon theme-toggle" data-theme-toggle aria-label="Cambiar a modo oscuro" title="Cambiar tema" aria-pressed="false">
-                    <svg class="icon-moon" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"/></svg>
-                    <svg class="icon-sun" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+                    {% icon "luna" css="icon-moon" %}
+                    {% icon "sol" css="icon-sun" %}
                 </button>
                 {% if request.app_user.can_open_menus %}
                     {% with unread=request.app_user.unread_notification_count %}
                     <details class="header-menu notifications-menu">
                         <summary class="header-icon" aria-label="Notificaciones{% if unread %}: {{ unread }} sin leer{% endif %}" title="Notificaciones">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 5.5 2.5 7 2.5 7H4s2.5-1.5 2.5-7Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
+                            {% icon "campana" %}
                             {% if unread %}<span class="count-badge" aria-hidden="true">{{ unread }}</span>{% endif %}
                         </summary>
                         <div class="menu-panel notifications-panel">
@@ -71,7 +71,7 @@
                     {% endwith %}
                     <details class="header-menu settings-menu" data-hide-if-empty>
                         <summary class="header-icon" aria-label="Configuración" title="Configuración">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 3-.6 2.3-1.6.9L5 5.6 2.5 10l1.7 1.7v1.8L2.5 15 5 19.4l2.3-.6 1.6.9.6 2.3h5l.6-2.3 1.6-.9 2.3.6 2.5-4.4-1.7-1.5v-1.8l1.7-1.7L19 5.6l-2.3.6-1.6-.9L14.5 3z"/><circle cx="12" cy="12.5" r="3.2"/></svg>
+                            {% icon "configuracion" %}
                         </summary>
                         <div class="menu-panel">
                             <p class="menu-heading">Configuración</p>
@@ -161,17 +161,17 @@
     </main>
     <div class="sr-only" aria-live="polite" data-live-announcer></div>
     {% action_icons %}
-    <script src="{% static 'flota/offline-sync.js' %}?v=20261215-popup"></script>
+    <script src="{% static 'flota/offline-sync.js' %}?v=20261215-tabler"></script>
     <script src="{% static 'flota/quick-entry.js' %}"></script>
-    <script src="{% static 'flota/controls.js' %}?v=20261215-popup"></script>
+    <script src="{% static 'flota/controls.js' %}?v=20261215-tabler"></script>
     {{ permission_routes|json_script:"user-permission-routes" }}
     <script src="{% static 'flota/permissions.js' %}"></script>
-    <script src="{% static 'flota/app.js' %}?v=20261215-popup"></script>
+    <script src="{% static 'flota/app.js' %}?v=20261215-tabler"></script>
     <script src="{% static 'flota/full-history.js' %}"></script>
     <script src="{% static 'flota/desktop-shell.js' %}"></script>
     <script src="{% static 'flota/keyboard.js' %}"></script>
     <script src="{% static 'flota/exports.js' %}"></script>
-    <script src="{% static 'flota/datepicker.js' %}?v=20261215-popup"></script>
-    <script src="{% static 'flota/motion.js' %}?v=20261215-popup"></script>
+    <script src="{% static 'flota/datepicker.js' %}?v=20261215-tabler"></script>
+    <script src="{% static 'flota/motion.js' %}?v=20261215-tabler"></script>
 </body>
 </html>

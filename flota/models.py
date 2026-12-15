@@ -139,7 +139,7 @@ class AppUser(models.Model):
     @property
     def recent_notifications(self):
         """Las últimas 5, para el pop-up de la campanita."""
-        return list(self.notifications.select_related("movement")[:5])
+        return list(self.notifications.select_related("movement").order_by("-created_at", "-pk")[:5])
 
     def set_password(self, raw_password):
         self.password_hash = make_password(raw_password)

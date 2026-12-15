@@ -1,4 +1,5 @@
 {% extends "flota/base.html" %}
+{% load flota_icons %}
 {% block title %}Importar fichadas | Futuro Construcciones{% endblock %}
 {% block content %}
 <header class="page-heading">
@@ -37,7 +38,7 @@
             {{ form.notes.errors }}
         </label>
         <div class="form-actions">
-            <button class="button primary attendance-import-button" type="submit" data-processing-label="Procesando archivo…"><svg class="attendance-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Importar fichadas</button>
+            <button class="button primary attendance-import-button" type="submit" data-processing-label="Procesando archivo…">{% icon "subir" css="attendance-upload-icon" %}Importar fichadas</button>
             <a class="button" href="{% url 'attendance_dashboard' %}">Cancelar</a>
         </div>
     </form>
