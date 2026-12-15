@@ -25,7 +25,7 @@ from django.db.models import F
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import FichadorSync, Movement, PushDevice
+from .models import AttendancePunch, FichadorSync, Movement, PushDevice
 from .permissions import allowed
 
 log = logging.getLogger(__name__)
@@ -245,10 +245,18 @@ def punches_received(punches):
     name = lambda punch: punch.staff_member.full_name if punch.staff_member_id else f"ID {punch.dni} (sin nombre)"
     if len(recent) <= 4:
         for punch in sorted(recent, key=lambda item: item.punched_at):
-            notify(PUNCHES, name(punch), f"{punch.type_label} · {hhmm(punch.punched_at)}", url, f"fichada-{punch.pk}")
+            notify(PUNCHES, punch_title(punch), f"{name(punch)} · {hhmm(punch.punched_at)}", url, f"fichada-{punch.pk}")
         return
     names = ", ".join(name(punch) for punch in sorted(recent, key=lambda item: item.punched_at)[:6])
     notify(PUNCHES, f"{len(recent)} fichadas nuevas", names + ("…" if len(recent) > 6 else ""), url, "fichadas")
+
+
+def punch_title(punch):
+    if punch.punch_type == AttendancePunch.ENTRY:
+        return "Fichó entrada"
+    if punch.punch_type == AttendancePunch.EXIT:
+        return "Fichó salida"
+    return "Fichada para revisar"
 
 
 def fichador_notice(title, body):
@@ -271,19 +279,22 @@ def overdue_check(now):
         if late:
             if len(late) == 1:
                 movement = late[0]
-                title = f"{movement.vehicle.display_name} lleva {duration(now - movement.departure_at)} afuera"
-                body = " · ".join(part for part in [movement.driver_name, movement.destination,
-                                                    f"salió {hhmm(movement.departure_at)}"] if part)
+                title = "Vehículo demorado"
+                body = " · ".join(part for part in [
+                    f"{movement.vehicle.display_name} lleva {duration(now - movement.departure_at)} afuera",
+                    movement.driver_name, movement.destination] if part)
             else:
-                title = f"{len(late)} vehículos llevan más de {device.overdue_hours} h afuera"
-                body = ", ".join(movement.vehicle.display_name for movement in late[:6])
+                title = "Vehículos demorados"
+                body = (f"{len(late)} llevan más de {device.overdue_hours} h afuera: "
+                        + ", ".join(movement.vehicle.display_name for movement in late[:6]))
             sent += deliver([device], OVERDUE, message(title, body, reverse("index"), "afuera"))
             warned |= {movement.pk for movement in late}
         if local_now.hour >= END_OF_DAY_HOUR and state.get("cierre") != today:
             state["cierre"] = today
             if open_movements:
                 count = len(open_movements)
-                title = "Sigue 1 vehículo afuera" if count == 1 else f"Siguen {count} vehículos afuera"
+                title = ("Cierre del día: sigue 1 vehículo afuera" if count == 1
+                         else f"Cierre del día: siguen {count} vehículos afuera")
                 body = ", ".join(movement.vehicle.display_name for movement in open_movements[:8])
                 sent += deliver([device], OVERDUE, message(title, body, reverse("index"), "cierre"))
         state["afuera"] = sorted(warned)
