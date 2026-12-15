@@ -2074,8 +2074,7 @@ html.is-first-load .app-splash {
 @keyframes splash-out { to { opacity: 0; visibility: hidden; } }
 @keyframes splash-mark-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
 @keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-main.page { animation: page-in 320ms var(--ease-menu) both; }
-html.is-first-load main.page { animation-duration: 520ms; animation-delay: 620ms; }
+/* (La entrada de la página es escalonada: ver sección 23.) */
 
 /* Cajón del celular centrado: nombres grandes, el actual en negrita y el resto en trazo fino. */
 @media (max-width: 980px) {
@@ -2099,9 +2098,64 @@ html.is-first-load main.page { animation-duration: 520ms; animation-delay: 620ms
 }
 
 @media (prefers-reduced-motion: reduce) {
-    main.page, html.is-first-load main.page, .app-splash-mark, .app-splash-ring { animation: none !important; }
+    .app-splash-mark, .app-splash-ring { animation: none !important; }
     html.is-first-load .app-splash { display: none; }
 }
 
 /* Cartel de IDs sin nombre: separado de los paneles, con el mismo aire arriba y abajo. */
 .attendance-daily-summary + .attendance-secondary-tools { margin-block: 20px; }
+
+
+/* 23. Ritmo y movimiento =====================================================
+   Un solo ritmo vertical en todas las páginas: 20 px entre bloques y 12 px
+   dentro de cada bloque. */
+:root { --section-gap: 20px; --block-gap: 12px; --enter: 460ms; --enter-step: 55ms; }
+main.page > * { margin-block: 0 !important; }
+main.page > * + * { margin-top: var(--section-gap) !important; }
+main.page > * > :last-child { margin-bottom: 0; }
+.attendance-live h2 { margin-bottom: var(--block-gap); }
+.section > .table-wrap + .helper-text { margin-top: var(--block-gap); }
+.panel-grid { gap: var(--block-gap); }
+
+/* Entrada escalonada: cada bloque aparece después del anterior, una sola vez
+   al cargar (las actualizaciones en vivo no vuelven a animar). */
+@keyframes block-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+html:not(.is-settled) main.page > * { animation: block-in var(--enter) var(--ease-menu) both; }
+html:not(.is-settled) main.page > :nth-child(2) { animation-delay: calc(var(--enter-step) * 1); }
+html:not(.is-settled) main.page > :nth-child(3) { animation-delay: calc(var(--enter-step) * 2); }
+html:not(.is-settled) main.page > :nth-child(4) { animation-delay: calc(var(--enter-step) * 3); }
+html:not(.is-settled) main.page > :nth-child(5) { animation-delay: calc(var(--enter-step) * 4); }
+html:not(.is-settled) main.page > :nth-child(n+6) { animation-delay: calc(var(--enter-step) * 5); }
+/* Paneles y métricas: cascada dentro del bloque. */
+html:not(.is-settled) :is(.attendance-kpis, .metrics, .panel-grid) > * { animation: block-in var(--enter) var(--ease-menu) both; }
+html:not(.is-settled) :is(.attendance-kpis, .metrics, .panel-grid) > :nth-child(2) { animation-delay: 60ms; }
+html:not(.is-settled) :is(.attendance-kpis, .metrics, .panel-grid) > :nth-child(3) { animation-delay: 120ms; }
+html:not(.is-settled) :is(.attendance-kpis, .metrics, .panel-grid) > :nth-child(n+4) { animation-delay: 180ms; }
+/* Al abrir la app, todo espera a que se vaya la pantalla de marca. */
+html.is-first-load:not(.is-settled) main.page > * { animation-delay: calc(620ms + var(--enter-step) * var(--i, 0)); }
+html.is-first-load:not(.is-settled) main.page > :nth-child(2) { --i: 1; }
+html.is-first-load:not(.is-settled) main.page > :nth-child(3) { --i: 2; }
+html.is-first-load:not(.is-settled) main.page > :nth-child(4) { --i: 3; }
+html.is-first-load:not(.is-settled) main.page > :nth-child(5) { --i: 4; }
+html.is-first-load:not(.is-settled) main.page > :nth-child(n+6) { --i: 5; }
+
+/* Botones: tinte verde y resplandor al pasar el mouse; se hunden al tocarlos. */
+.button { transition: background-color 180ms var(--ease-menu), border-color 180ms var(--ease-menu), color 180ms var(--ease-menu), box-shadow 240ms var(--ease-menu), transform 120ms var(--ease-menu); }
+.button:not(.primary, .danger, .danger-outline, .ghost):hover:not(:disabled):not([aria-disabled="true"]) {
+    background: color-mix(in srgb, var(--brand) 7%, var(--surface)); border-color: var(--brand-strong); color: var(--brand-strong);
+    box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--brand) 90%, transparent);
+}
+.button:active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(1px) scale(.985); box-shadow: none; }
+/* Íconos de la cabecera y burbujas de acciones: mismo lenguaje. */
+.header-icon, .action-dot-button { transition: background-color 180ms var(--ease-menu), border-color 180ms var(--ease-menu), box-shadow 240ms var(--ease-menu), transform 120ms var(--ease-menu); }
+.header-icon:hover { border-color: var(--brand-strong); box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--brand) 90%, transparent); }
+:is(.header-icon, .action-dot-button):active { transform: scale(.94); }
+/* Filas y tarjetas: el fondo acompaña al dedo o al mouse. */
+:is(.outside-row, .attendance-unknown-row, tbody tr) { transition: background-color 180ms var(--ease-menu); }
+
+@media (prefers-reduced-motion: reduce) {
+    html main.page > *, html :is(.attendance-kpis, .metrics, .panel-grid) > * { animation: none !important; }
+    .button:active:not(:disabled), :is(.header-icon, .action-dot-button):active { transform: none !important; }
+}
+.attendance-missing-list ul { margin: var(--block-gap) 0 0; }
+.attendance-missing-list li:last-child { border-bottom: 0; padding-bottom: 0; }
