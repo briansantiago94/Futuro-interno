@@ -1347,6 +1347,26 @@ html[data-theme="dark"] .date-days button[aria-selected="true"] { background:#93
     transform: scale(.4); transition: opacity var(--motion-fast, .15s), transform var(--motion-fast, .15s);
 }
 .trash-toggle:has(input:checked) .trash-toggle-check { opacity: 1; transform: scale(1); }
+.trash-toggle::after {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+}
+.trash-toggle-check path { stroke-dasharray: 20; stroke-dashoffset: 0; }
+/* Al activarlo: las flechas dan un tercio de vuelta (un ciclo del símbolo de reciclaje),
+   sale una onda verde y el tilde se dibuja mientras la insignia rebota. */
+.trash-toggle.was-toggled:has(input:checked) .trash-toggle-icon { animation: recycle-spin 700ms cubic-bezier(.34, 1.56, .64, 1) both; }
+.trash-toggle.was-toggled:has(input:checked)::after { animation: trash-wave 700ms ease-out both; }
+.trash-toggle.was-toggled:has(input:checked) .trash-toggle-check { animation: trash-badge 520ms cubic-bezier(.34, 1.56, .64, 1) both; }
+.trash-toggle.was-toggled:has(input:checked) .trash-toggle-check path { animation: trash-tick 420ms 120ms ease-out both; }
+/* Al desactivarlo: vuelve girando hacia atrás. */
+.trash-toggle.was-toggled:not(:has(input:checked)) .trash-toggle-icon { animation: recycle-back 450ms var(--ease-out) both; }
+@keyframes recycle-spin { 0% { transform: rotate(0) scale(1); } 30% { transform: rotate(-12deg) scale(.86); } 100% { transform: rotate(120deg) scale(1); } }
+@keyframes recycle-back { from { transform: rotate(120deg); } to { transform: rotate(0); } }
+@keyframes trash-wave {
+    from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 50%, transparent); }
+    to { box-shadow: 0 0 0 12px color-mix(in srgb, var(--brand) 0%, transparent); }
+}
+@keyframes trash-badge { 0% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(1.2); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes trash-tick { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
 .trash-filter input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand-strong); }
 .form-actions:has(> [data-screen-view]) { align-items: flex-end; }
 .offline-confirm input { width: 18px; height: 18px; }
