@@ -137,7 +137,7 @@ def push_device_test(request):
     if not device:
         return JsonResponse({"sent": False, "error": "Este equipo no tiene las notificaciones activadas."}, status=404)
     sent = push.deliver([device], PushDevice.KIND_ADMIN, push.message(
-        "Notificaciones activadas", "Así vas a ver los avisos de Futuro en este equipo.", "/mi-usuario/notificaciones/telefono/", "prueba"))
+        "Notificaciones activadas", "Desde ahora vas a recibir acá los avisos de salidas, vueltas y fichadas.", "/mi-usuario/notificaciones/telefono/", "prueba"))
     return JsonResponse({"sent": bool(sent)})
 
 
