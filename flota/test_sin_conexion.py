@@ -217,3 +217,8 @@ class OfflinePorteriaTests(SeededCatalogTestCase):
     def test_photo_inputs_open_the_crop_editor(self):
         self.assertContains(self.client.get("/mi-usuario/foto/"), "data-photo-crop")
         self.assertContains(self.client.get("/"), "flota/photo-crop.js")
+
+    def test_trash_toggle_animation_script_on_both_screens(self):
+        # El botón "Con basura" se anima en la salida normal y en Portería sin conexión.
+        self.assertContains(self.client.get("/salidas/nueva/"), "flota/toggles.js")
+        self.assertContains(Client().get("/sin-conexion/"), "flota/toggles.js")
