@@ -2332,3 +2332,21 @@ p { text-wrap: pretty; }
     .login-entering { animation: none; opacity: 1; }
     .login-entering-spinner { animation: spin 1.6s linear infinite !important; animation-iteration-count: infinite !important; animation-duration: 1.6s !important; }
 }
+
+/* 27. Bordes del celular ======================================================
+   Con viewport-fit=cover el teléfono informa cuánto ocupan la isla de arriba,
+   la barra de inicio de abajo y los bordes redondeados: nada queda cortado. */
+.app-header { padding-top: env(safe-area-inset-top); }
+.topbar { padding-left: max(var(--page-pad), env(safe-area-inset-left)); padding-right: max(var(--page-pad), env(safe-area-inset-right)); }
+@media screen {
+    .page { padding-left: max(var(--page-pad), env(safe-area-inset-left)); padding-right: max(var(--page-pad), env(safe-area-inset-right)); }
+    main.page::after { content: ""; display: block; height: env(safe-area-inset-bottom); }
+}
+@media (max-width: 980px) {
+    /* Botones de Portería: se levantan sobre la barra de inicio y dejan aire en los bordes redondeados. */
+    .gate-dock {
+        padding: 12px max(16px, env(safe-area-inset-right)) calc(12px + max(env(safe-area-inset-bottom), 8px)) max(16px, env(safe-area-inset-left)) !important;
+    }
+    body[data-page="index"] .page { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+    .login-brand-panel { padding-top: calc(24px + env(safe-area-inset-top)); }
+}
