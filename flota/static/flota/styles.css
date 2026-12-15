@@ -1802,7 +1802,9 @@ html[data-theme="dark"] .outside-action .button.is-external { color:#93c5fd; bor
     .outside-row .button .label-short { display:inline; }
     .outside-detail .text-clip { max-width:100%; }
     .outside-action .button { min-height:44px; }
-    .outside-list.compact .outside-row { grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"icon main status" "icon time menu"; }
+    .outside-list.compact .outside-row { grid-template-columns:auto minmax(0, 1fr) auto auto; grid-template-areas:"icon main status menu" "icon time status menu"; column-gap:10px; padding-right:8px; }
+    .outside-list.compact .outside-row > :is(.status, .row-menu, .row-menu-spacer) { align-self:center; }
+    .outside-list.compact .outside-row > :is(.row-menu, .row-menu-spacer) { justify-self:end; }
     .outside-list.compact .feed-time { font-size:var(--text-xs); }
     .gate-actions { display:none; }
     .gate-dock { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; position:fixed; left:0; right:0; bottom:0; z-index:40; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); background:var(--surface); border-top:1px solid var(--line); box-shadow:0 -4px 16px rgba(15,23,42,.06); }
@@ -2100,3 +2102,6 @@ html.is-first-load main.page { animation-duration: 520ms; animation-delay: 620ms
     main.page, html.is-first-load main.page, .app-splash-mark, .app-splash-ring { animation: none !important; }
     html.is-first-load .app-splash { display: none; }
 }
+
+/* Cartel de IDs sin nombre: separado de los paneles, con el mismo aire arriba y abajo. */
+.attendance-daily-summary + .attendance-secondary-tools { margin-block: 20px; }
