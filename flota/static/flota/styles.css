@@ -2299,3 +2299,11 @@ p { text-wrap: pretty; }
     .login-brand-logo, html.is-settled .theme-toggle svg, .page.is-live-updating > *, .attendance-kpi > strong { animation: none !important; }
     .user-card:hover, .back-to-top, .back-to-top.is-visible, dialog.app-dialog, dialog.app-dialog[open] { transform: none !important; }
 }
+
+/* 25. Cambio de tema =========================================================
+   El tema nuevo crece en círculo desde el botón (la animación la arma app.js).
+   La pantalla sigue respondiendo mientras tanto. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
