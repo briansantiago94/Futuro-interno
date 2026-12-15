@@ -321,3 +321,19 @@ class AttendanceLiveTests(PushTestCase):
         self.assertIn("attendance-live", html)
         FichadorSync.objects.filter(pk=1).update(last_heartbeat=timezone.now() - timedelta(hours=1))
         self.assertIn("Fichador sin señal desde", client.get("/asistencia/").content.decode())
+
+
+class VercelDependenciesTests(TestCase):
+    """Vercel instala desde pyproject.toml: toda dependencia de la web debe estar ahí."""
+
+    def test_pyproject_incluye_requirements(self):
+        import re
+        import tomllib
+        from pathlib import Path
+
+        root = Path(settings.BASE_DIR)
+        name = lambda spec: re.split(r"[\[<>=!~ ;]", spec.strip(), maxsplit=1)[0].lower().replace("_", "-")
+        declared = {name(dep) for dep in tomllib.loads((root / "pyproject.toml").read_text())["project"]["dependencies"]}
+        required = {name(line) for line in (root / "requirements.txt").read_text().splitlines()
+                    if line.strip() and not line.lstrip().startswith("#")}
+        self.assertFalse(required - declared, f"Faltan en pyproject.toml: {sorted(required - declared)}")
