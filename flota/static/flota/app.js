@@ -41,28 +41,68 @@
     };
 
     window.FuturoTheme?.apply(window.FuturoTheme.get());
-    /* Cambio de tema: el tema nuevo se expande en un círculo desde el sol o la luna. */
-    let themeTransition = null;
-    doc.addEventListener("click", (event) => {
+    /* Cambio de tema: baja una cadenita sobre el sol o la luna, se tira y la
+       pantalla titila como un tubo fluorescente hasta quedar en el tema nuevo. */
+    let themeBusy = false;
+    const sleep = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+    const pullChain = async (button) => {
+        const box = button.getBoundingClientRect();
+        const chain = doc.createElement("span");
+        chain.className = "theme-chain";
+        chain.setAttribute("aria-hidden", "true");
+        chain.innerHTML = '<span class="theme-chain-links"></span><span class="theme-chain-knob"></span>';
+        chain.style.left = `${box.left + box.width / 2}px`;
+        chain.style.setProperty("--chain-length", `${Math.round(box.bottom + 26)}px`);
+        // Cuelga por debajo de la barra de arriba, como si saliera del velador.
+        const bar = button.closest("header");
+        const layer = bar ? Number.parseInt(window.getComputedStyle(bar).zIndex, 10) : Number.NaN;
+        if (Number.isFinite(layer) && layer > 1) chain.style.zIndex = String(layer - 1);
+        doc.body.appendChild(chain);
+        await chain.animate(
+            [{ transform: "translateY(-100%)" }, { transform: "translateY(8px)", offset: .7 }, { transform: "translateY(0)" }],
+            { duration: 420, easing: "cubic-bezier(.3, .9, .4, 1)", fill: "forwards" },
+        ).finished;
+        await sleep(90);
+        await chain.animate(
+            [{ transform: "translateY(0)" }, { transform: "translateY(26px)" }],
+            { duration: 170, easing: "cubic-bezier(.5, 0, .7, .4)", fill: "forwards" },
+        ).finished;
+        return async () => {
+            await chain.animate(
+                [{ transform: "translateY(26px)" }, { transform: "translateY(-6px)", offset: .35 }, { transform: "translateY(0)", offset: .55 }, { transform: "translateY(-100%)" }],
+                { duration: 650, easing: "ease-in-out", fill: "forwards" },
+            ).finished.catch(() => {});
+            chain.remove();
+        };
+    };
+    doc.addEventListener("click", async (event) => {
         const button = event.target.closest("[data-theme-toggle]");
-        if (!button || themeTransition) return;
+        if (!button || themeBusy) return;
         let theme = "";
         const swap = () => { theme = window.FuturoTheme?.toggle() || ""; };
         const done = () => announce(theme === "dark" ? "Modo oscuro activado." : "Modo claro activado.");
         const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (calm || typeof doc.startViewTransition !== "function") { swap(); done(); return; }
-        const box = button.getBoundingClientRect();
-        const x = box.left + box.width / 2;
-        const y = box.top + box.height / 2;
-        const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-        themeTransition = doc.startViewTransition(swap);
-        themeTransition.ready.then(() => {
-            doc.documentElement.animate(
-                { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-                { duration: 1900, easing: "cubic-bezier(.45, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" },
-            );
-        }).catch(() => {});
-        themeTransition.finished.finally(() => { themeTransition = null; done(); });
+        themeBusy = true;
+        let release = null;
+        try {
+            release = await pullChain(button);
+            const transition = doc.startViewTransition(swap);
+            transition.ready.then(() => {
+                doc.documentElement.animate(
+                    { opacity: [0, 1, 0, 1, .15, 1, .45, 1, 1], offset: [0, .1, .17, .3, .37, .5, .57, .66, 1] },
+                    { duration: 1100, easing: "steps(1, end)", pseudoElement: "::view-transition-new(root)" },
+                );
+            }).catch(() => {});
+            // Durante el titileo la pantalla es una foto fija: la cadenita sube después.
+            await transition.finished.catch(() => {});
+            await release();
+        } catch {
+            if (!theme) swap();
+        } finally {
+            themeBusy = false;
+            done();
+        }
     });
 
     const updateElapsedTimes = (root = doc) => {

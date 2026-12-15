@@ -2302,8 +2302,22 @@ p { text-wrap: pretty; }
 }
 
 /* 25. Cambio de tema =========================================================
-   El tema nuevo crece en círculo desde el botón (la animación la arma app.js).
-   La pantalla sigue respondiendo mientras tanto. */
+   Baja una cadenita sobre el sol o la luna, se tira y la pantalla titila como
+   un tubo fluorescente (la animación la arma app.js). */
+.theme-chain {
+    position: fixed; top: 0; z-index: 2147483001; display: grid; justify-items: center;
+    width: 20px; margin-left: -10px; pointer-events: none; transform: translateY(-100%);
+}
+.theme-chain-links {
+    width: 3px; height: var(--chain-length, 90px);
+    background: repeating-linear-gradient(to bottom, #9aa3ad 0 5px, #6b7480 5px 6px, transparent 6px 8px);
+    border-radius: 2px;
+}
+.theme-chain-knob {
+    width: 16px; height: 22px; margin-top: -1px; border-radius: 8px 8px 11px 11px;
+    background: linear-gradient(135deg, #f3d46b, #c9971d 60%, #9a6f0e);
+    box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .5), inset -2px -3px 0 rgba(0, 0, 0, .18);
+}
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(root) { z-index: 1; }

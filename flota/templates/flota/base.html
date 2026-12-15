@@ -7,8 +7,8 @@
     <meta name="color-scheme" content="light dark">
     <title>{% block title %}Futuro Construcciones{% endblock %}</title>
     {% include 'flota/_pwa_head.html' %}
-    <script src="{% static 'flota/theme.js' %}?v=20261215-solo-iconos" data-splash="1"></script>
-    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261215-solo-iconos">
+    <script src="{% static 'flota/theme.js' %}?v=20261215-cadenita" data-splash="1"></script>
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261215-cadenita">
 </head>
 <body data-page="{{ request.resolver_match.url_name }}" data-time-zone="{{ TIME_ZONE }}" data-server-time="{% now 'U' %}">
     <div class="app-splash" aria-hidden="true"><span class="app-splash-mark"><img src="{% static 'flota/brand-logo.png' %}" alt=""></span><span class="app-splash-ring"></span></div>
@@ -161,17 +161,17 @@
     </main>
     <div class="sr-only" aria-live="polite" data-live-announcer></div>
     {% action_icons %}
-    <script src="{% static 'flota/offline-sync.js' %}?v=20261215-solo-iconos"></script>
+    <script src="{% static 'flota/offline-sync.js' %}?v=20261215-cadenita"></script>
     <script src="{% static 'flota/quick-entry.js' %}"></script>
-    <script src="{% static 'flota/controls.js' %}?v=20261215-solo-iconos"></script>
+    <script src="{% static 'flota/controls.js' %}?v=20261215-cadenita"></script>
     {{ permission_routes|json_script:"user-permission-routes" }}
     <script src="{% static 'flota/permissions.js' %}"></script>
-    <script src="{% static 'flota/app.js' %}?v=20261215-solo-iconos"></script>
+    <script src="{% static 'flota/app.js' %}?v=20261215-cadenita"></script>
     <script src="{% static 'flota/full-history.js' %}"></script>
     <script src="{% static 'flota/desktop-shell.js' %}"></script>
     <script src="{% static 'flota/keyboard.js' %}"></script>
     <script src="{% static 'flota/exports.js' %}"></script>
-    <script src="{% static 'flota/datepicker.js' %}?v=20261215-solo-iconos"></script>
-    <script src="{% static 'flota/motion.js' %}?v=20261215-solo-iconos"></script>
+    <script src="{% static 'flota/datepicker.js' %}?v=20261215-cadenita"></script>
+    <script src="{% static 'flota/motion.js' %}?v=20261215-cadenita"></script>
 </body>
 </html>
