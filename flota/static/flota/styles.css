@@ -1720,7 +1720,7 @@ html[data-theme="dark"] .button.primary:hover { background:#4ade80; border-color
 /* ==========================================================================
    Íconos a dos tonos (templatetags/flota_icons.py)
    ========================================================================== */
-.ico { width:24px; height:24px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.ico { width:24px; height:24px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
 .ico .s { fill:currentColor; fill-opacity:.2; }
 .ico .w { fill:var(--surface); }
 .ico .a { stroke:var(--brand-blue); fill:var(--brand-blue); fill-opacity:.35; }

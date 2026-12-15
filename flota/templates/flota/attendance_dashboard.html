@@ -1,4 +1,5 @@
 {% extends "flota/base.html" %}
+{% load flota_icons %}
 {% load static %}
 {% block title %}Asistencia | Futuro Construcciones{% endblock %}
 {% block content %}
@@ -11,7 +12,7 @@
         <p class="page-subtitle">{{ selected_date|date:"l j \d\e F \d\e Y"|capfirst }} · {{ displayed_people_count }} persona{{ displayed_people_count|pluralize }} con fichadas</p>
     </div>
     <div class="actions">
-        <a class="button primary attendance-import-button" href="{{ upload_url }}"><svg class="attendance-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Importar fichadas</a>
+        <a class="button primary attendance-import-button" href="{{ upload_url }}">{% icon "subir" css="attendance-upload-icon" %}Importar fichadas</a>
         <div class="secondary-actions"><a class="button" href="{% url 'reports_dashboard' %}?section=asistencia">Reporte</a></div>
     </div>
 </header>

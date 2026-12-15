@@ -1,11 +1,9 @@
-"""Íconos de la app: SVG en línea, a dos tonos, sin archivos externos.
+"""Íconos de la app: SVG en línea, sin archivos externos.
 
-Cada parte del dibujo lleva una clase que styles.css pinta:
-  s  relleno suave del color del texto
-  w  relleno del color de la superficie (ruedas, ventanas sobre el cuerpo)
-  a  detalle de acento (azul de la marca)
-  al acento solo en el trazo
-Así funcionan igual en modo claro, oscuro y sobre fondos de color.
+Dibujos de Tabler Icons (https://tabler.io/icons, licencia MIT, versión de
+línea). Son trazos del color del texto, así que funcionan igual en modo claro,
+oscuro y sobre botones de color. Para cambiar uno, copiar el contenido del SVG
+de Tabler sin el primer <path stroke="none" ...>.
 """
 
 from django import template
@@ -16,139 +14,95 @@ register = template.Library()
 
 ICONS = {
     # Vehículos
-    "camion": (
-        '<rect class="s" x="1.5" y="5" width="13" height="10" rx="1.2"/>'
-        '<path class="s" d="M14.5 8h4.2l3 3.6V15h-7.2z"/>'
-        '<path class="a" d="M16.2 9.6h2l1.6 2h-3.6z"/>'
-        '<path d="M1.5 15h20.2"/>'
-        '<circle class="w" cx="5.5" cy="17.2" r="2.2"/><circle class="w" cx="17.6" cy="17.2" r="2.2"/>'
+    "camion": (  # tabler: truck
+        '<path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5" />'
     ),
-    "camioneta": (
-        '<path class="s" d="M1.5 15.5V12h9.5V8.5h5.2l3.3 3.5h3v3.5z"/>'
-        '<path class="a" d="M12.6 10h3l1.7 2h-4.7z"/>'
-        '<circle class="w" cx="6" cy="16.5" r="2.2"/><circle class="w" cx="17.5" cy="16.5" r="2.2"/>'
+    "camioneta": (  # tabler: truck-delivery
+        '<path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M5 17h-2v-4m-1 -8h11v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5" /><path d="M3 9l4 0" />'
     ),
-    "auto": (
-        '<path class="s" d="M2 15.5V12.5l2.8-4.5h9.6l3.6 4.5h3.5v3z"/>'
-        '<path class="a" d="M6 9.6h3.6v2.6H4.6zM11.2 9.6h2.6l2 2.6h-4.6z"/>'
-        '<circle class="w" cx="6.5" cy="16.3" r="2.2"/><circle class="w" cx="16.8" cy="16.3" r="2.2"/>'
+    "auto": (  # tabler: car-suv
+        '<path d="M5 17a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M16 17a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M5 9l2 -4h7.438a2 2 0 0 1 1.94 1.515l.622 2.485h3a2 2 0 0 1 2 2v3" /><path d="M10 9v-4" /><path d="M2 7v4" /><path d="M22.001 14.001a4.992 4.992 0 0 0 -4.001 -2.001a4.992 4.992 0 0 0 -4 2h-3a4.998 4.998 0 0 0 -8.003 .003" /><path d="M5 12v-3h13" />'
     ),
-    "maquina": (
-        '<rect class="s" x="2" y="9.5" width="10" height="5.5" rx="1"/>'
-        '<path class="s" d="M4 9.5V5.5h4.8l1.7 4"/>'
-        '<path d="M12 11.5l5-6.2 3.6 2.6"/>'
-        '<path class="a" d="M20.6 7.9l1.2 4.3-3.6.4z"/>'
-        '<rect class="s" x="1.5" y="15.5" width="11.5" height="4.2" rx="2.1"/>'
-        '<circle cx="4.4" cy="17.6" r=".9"/><circle cx="10.1" cy="17.6" r=".9"/>'
+    "maquina": (  # tabler: backhoe
+        '<path d="M2 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M11 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M13 19l-9 0" /><path d="M4 15l9 0" /><path d="M8 12v-5h2a3 3 0 0 1 3 3v5" /><path d="M5 15v-2a1 1 0 0 1 1 -1h7" /><path d="M21.12 9.88l-3.12 -4.88l-5 5" /><path d="M21.12 9.88a3 3 0 0 1 -2.12 5.12a3 3 0 0 1 -2.12 -.88l4.24 -4.24" />'
     ),
-    "moto": (
-        '<path class="s" d="M8 13h6.5l2-3.2h2.8"/>'
-        '<path class="al" d="M9.2 10.2h4.2"/>'
-        '<path d="M16.6 9.8l2.6 6.2M8 13l-3 3"/>'
-        '<circle class="w" cx="5" cy="16" r="3.2"/><circle class="w" cx="19.2" cy="16" r="3.2"/>'
+    "moto": (  # tabler: motorbike
+        '<path d="M2 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M16 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M7.5 14h5l4 -4h-10.5m1.5 4l4 -4" /><path d="M13 6h2l1.5 3l2 4" />'
     ),
-    "externo": (
-        '<path class="s" d="M2 15.5V12.5l2.8-4.5h9.6l3.6 4.5h3.5v3z"/>'
-        '<path class="a" d="M6 9.6h3.6v2.6H4.6zM11.2 9.6h2.6l2 2.6h-4.6z"/>'
-        '<circle class="w" cx="6.5" cy="16.3" r="2.2"/><circle class="w" cx="16.8" cy="16.3" r="2.2"/>'
+    "externo": (  # tabler: car-suv
+        '<path d="M5 17a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M16 17a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M5 9l2 -4h7.438a2 2 0 0 1 1.94 1.515l.622 2.485h3a2 2 0 0 1 2 2v3" /><path d="M10 9v-4" /><path d="M2 7v4" /><path d="M22.001 14.001a4.992 4.992 0 0 0 -4.001 -2.001a4.992 4.992 0 0 0 -4 2h-3a4.998 4.998 0 0 0 -8.003 .003" /><path d="M5 12v-3h13" />'
     ),
     # Menú y secciones
-    "porteria": (
-        '<rect class="s" x="3" y="6" width="4" height="15" rx="1"/>'
-        '<rect class="s" x="7" y="8.5" width="14.5" height="3.6" rx="1.8"/>'
-        '<path class="al" d="M10.5 8.5l-2 3.6M14.5 8.5l-2 3.6M18.5 8.5l-2 3.6"/>'
-        '<path d="M2 21h7"/>'
+    "porteria": (  # tabler: barrier-block
+        '<path d="M4 8a1 1 0 0 1 1 -1h14a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-14a1 1 0 0 1 -1 -1l0 -7" /><path d="M7 16v4" /><path d="M7.5 16l9 -9" /><path d="M13.5 16l6.5 -6.5" /><path d="M4 13.5l6.5 -6.5" /><path d="M17 16v4" /><path d="M5 20h4" /><path d="M15 20h4" /><path d="M17 7v-2" /><path d="M7 7v-2" />'
     ),
-    "recepcion": (
-        '<path class="s" d="M3 21V9.5l9-5.5 9 5.5V21z"/>'
-        '<rect class="w" x="7" y="13" width="4" height="4" rx=".5"/>'
-        '<rect class="w" x="13" y="13" width="4" height="4" rx=".5"/>'
-        '<rect class="a" x="10" y="17" width="4" height="4" rx=".5"/>'
+    "recepcion": (  # tabler: building-warehouse
+        '<path d="M3 21v-13l9 -4l9 4v13" /><path d="M13 13h4v8h-10v-6h6" /><path d="M13 21v-9a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v3" />'
     ),
-    "personal": (
-        '<rect class="s" x="3" y="4" width="18" height="16" rx="2"/>'
-        '<circle class="w" cx="9" cy="10" r="2.4"/>'
-        '<path d="M5.6 16.5c.6-2 1.8-3 3.4-3s2.8 1 3.4 3"/>'
-        '<circle class="w" cx="17" cy="13" r="3"/><path class="al" d="M17 11.6V13l1 .8"/>'
+    "personal": (  # tabler: id-badge-2
+        '<path d="M7 12h3v4h-3l0 -4" /><path d="M10 6h-6a1 1 0 0 0 -1 1v12a1 1 0 0 0 1 1h16a1 1 0 0 0 1 -1v-12a1 1 0 0 0 -1 -1h-6" /><path d="M10 4a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -3" /><path d="M14 16h2" /><path d="M14 12h4" />'
     ),
-    # Contenedor (volquete) con carga: el viaje llevó o trajo basura.
-    "basura": (
-        '<path class="s" d="M2.5 9.5h19l-2.2 9H4.7z"/>'
-        '<path class="a" d="M5.5 9.5c.4-1.8 1.9-2.8 3.4-2.4.8-1.7 2.8-2.4 4.3-1.3 1.4-.8 3.3-.1 3.8 1.5 1.3 0 2.4.9 2.6 2.2z"/>'
-        '<path d="M8.5 12v4M12 12v4M15.5 12v4"/>'
-        '<circle class="w" cx="7.5" cy="19.6" r="1.6"/><circle class="w" cx="16.5" cy="19.6" r="1.6"/>'
+    "basura": (  # tabler: recycle
+        '<path d="M12 17l-2 2l2 2" /><path d="M10 19h9a2 2 0 0 0 1.75 -2.75l-.55 -1" /><path d="M8.536 11l-.732 -2.732l-2.732 .732" /><path d="M7.804 8.268l-4.5 7.794a2 2 0 0 0 1.506 2.89l1.141 .024" /><path d="M15.464 11l2.732 .732l.732 -2.732" /><path d="M18.196 11.732l-4.5 -7.794a2 2 0 0 0 -3.256 -.14l-.591 .976" />'
     ),
-    "peaje": (
-        '<path class="s" d="M3.5 21V10h7v11z"/>'
-        '<path class="a" d="M2 10h10l-1.6-4.5H3.6z"/>'
-        '<path d="M5.5 13h3v3h-3z"/>'
-        '<rect class="s" x="10.5" y="13" width="11" height="2.6" rx="1.3"/>'
-        '<path class="al" d="M14 13l-1.3 2.6M17.5 13l-1.3 2.6"/>'
-        '<path d="M2 21h20"/>'
-    ),
-    "editar": (
-        '<path class="s" d="M14.6 5.4l4 4L8.8 19.2 4.5 19.5l.3-4.3z"/>'
-        '<path class="a" d="M14.6 5.4l1.7-1.7a1.4 1.4 0 0 1 2 0l2 2a1.4 1.4 0 0 1 0 2l-1.7 1.7z"/>'
-        '<path d="M6.3 15.2l2.5 2.5"/>'
-        '<path class="al" d="M13 20.5h7"/>'
+    "peaje": (  # tabler: road
+        '<path d="M4 19l4 -14" /><path d="M16 5l4 14" /><path d="M12 8v-2" /><path d="M12 13v-2" /><path d="M12 18v-2" />'
     ),
     # Acciones de menús y botones
-    "eliminar": (
-        '<path class="s" d="M5.5 7.5h13l-1.1 12.2a1.6 1.6 0 0 1-1.6 1.5H8.2a1.6 1.6 0 0 1-1.6-1.5z"/>'
-        '<path d="M3.5 7.5h17"/>'
-        '<path class="a" d="M9.5 7.5V5.2c0-.7.5-1.2 1.2-1.2h2.6c.7 0 1.2.5 1.2 1.2v2.3"/>'
-        '<path class="al" d="M10 11.5v6M14 11.5v6"/>'
+    "editar": (  # tabler: pencil
+        '<path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" /><path d="M13.5 6.5l4 4" />'
     ),
-    "entrada": (
-        '<path class="s" d="M13 3.5h5.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H13z"/>'
-        '<path class="al" d="M3.5 12h11M11 8l4 4-4 4"/>'
+    "eliminar": (  # tabler: trash
+        '<path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" />'
     ),
-    "salida": (
-        '<path class="s" d="M4 3.5h5.5v17H4A1.5 1.5 0 0 1 2.5 19V5A1.5 1.5 0 0 1 4 3.5z"/>'
-        '<path class="al" d="M9 12h11.5M17 8l4 4-4 4"/>'
+    "entrada": (  # tabler: login
+        '<path d="M15 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" /><path d="M21 12h-13l3 -3" /><path d="M11 15l-3 -3" />'
     ),
-    "ver": (
-        '<path class="s" d="M1.8 12S5.5 5.5 12 5.5 22.2 12 22.2 12 18.5 18.5 12 18.5 1.8 12 1.8 12z"/>'
-        '<circle class="a" cx="12" cy="12" r="3.2"/>'
+    "salida": (  # tabler: logout
+        '<path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" /><path d="M9 12h12l-3 -3" /><path d="M18 15l3 -3" />'
     ),
-    "restaurar": (
-        '<circle class="s" cx="12.5" cy="12" r="7.5"/>'
-        '<path d="M5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9.3"/>'
-        '<path class="al" d="M4.5 5v4.3h4.3"/>'
-        '<path class="al" d="M12.5 8.5V12l2.5 1.6"/>'
+    "ver": (  # tabler: eye
+        '<path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" />'
     ),
-    "descargar": (
-        '<path class="s" d="M3.5 15.5v3a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-3z"/>'
-        '<path class="al" d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/>'
+    "restaurar": (  # tabler: history
+        '<path d="M12 8l0 4l2 2" /><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5" />'
     ),
-    "clave": (
-        '<circle class="s" cx="8" cy="12" r="4.5"/>'
-        '<circle class="w" cx="7" cy="12" r="1.4"/>'
-        '<path class="al" d="M12.5 12h9M18.5 12v3M21.5 12v2.2"/>'
+    "descargar": (  # tabler: download
+        '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 11l5 5l5 -5" /><path d="M12 4l0 12" />'
     ),
-    "etiqueta": (
-        '<path class="s" d="M3 4.5v6.3l9.7 9.7 7.8-7.8L10.8 3H4.5A1.5 1.5 0 0 0 3 4.5z"/>'
-        '<circle class="a" cx="7.5" cy="7.5" r="1.6"/>'
+    "clave": (  # tabler: key
+        '<path d="M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0" /><path d="M15 9h.01" />'
     ),
-    "reporte": (
-        '<rect class="s" x="4" y="3" width="16" height="18" rx="2"/>'
-        '<path class="al" d="M8 16.5v-3M12 16.5v-7M16 16.5v-5"/>'
+    "etiqueta": (  # tabler: tag
+        '<path d="M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3" />'
     ),
-    "enviar": (
-        '<path class="s" d="M3 11.5 21 3.5l-6.5 17-3.2-6.6z"/>'
-        '<path class="al" d="M11.3 13.9 21 3.5"/>'
+    "reporte": (  # tabler: report-analytics
+        '<path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2" /><path d="M9 17v-5" /><path d="M12 17v-1" /><path d="M15 17v-3" />'
     ),
-    "quitar": (
-        '<circle class="s" cx="12" cy="12" r="9"/>'
-        '<path class="al" d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>'
+    "enviar": (  # tabler: send
+        '<path d="M10 14l11 -11" /><path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5" />'
     ),
-    "campana": (
-        '<path class="s" d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 5.5 2.5 7 2.5 7H4s2.5-1.5 2.5-7Z"/>'
-        '<path class="al" d="M10 20a2.2 2.2 0 0 0 4 0"/>'
+    "quitar": (  # tabler: circle-x
+        '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M10 10l4 4m0 -4l-4 4" />'
     ),
-    "configuracion": (
-        '<path class="s" d="M12 2.8l2 1.8 2.6-.4 1 2.5 2.4 1.2-.5 2.6 1.5 2.2-1.9 1.9.1 2.6-2.6.6-1.3 2.3-2.5-.9L12 21.2l-1.8-1.9-2.5.9-1.3-2.3-2.6-.6.1-2.6L2 12.7l1.5-2.2-.5-2.6 2.4-1.2 1-2.5 2.6.4z"/>'
-        '<circle class="a" cx="12" cy="12" r="3.2"/>'
+    "campana": (  # tabler: bell
+        '<path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" /><path d="M9 17v1a3 3 0 0 0 6 0v-1" />'
+    ),
+    "configuracion": (  # tabler: settings
+        '<path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" /><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />'
+    ),
+    # Cabecera y otros
+    "luna": (  # tabler: moon
+        '<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008" />'
+    ),
+    "sol": (  # tabler: sun
+        '<path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" />'
+    ),
+    "imprimir": (  # tabler: printer
+        '<path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4" />'
+    ),
+    "subir": (  # tabler: upload
+        '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" />'
     ),
 }
 
