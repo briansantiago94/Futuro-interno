@@ -18,7 +18,7 @@
         {% if edited_user %}
             <div class="profile-preview span-all">
                 {% if edited_user.photo_url %}
-                    <img class="avatar large" src="{{ edited_user.photo_url }}" alt="">
+                    <img loading="lazy" decoding="async" class="avatar large" src="{{ edited_user.photo_url }}" alt="">
                 {% else %}
                     <span class="avatar large" aria-hidden="true">{{ edited_user.initials }}</span>
                 {% endif %}

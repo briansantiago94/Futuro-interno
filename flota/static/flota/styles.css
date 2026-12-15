@@ -2159,3 +2159,143 @@ html.is-first-load:not(.is-settled) main.page > :nth-child(n+6) { --i: 5; }
 }
 .attendance-missing-list ul { margin: var(--block-gap) 0 0; }
 .attendance-missing-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+
+/* 24. Movimiento completo =====================================================
+   Carga, desplazamiento, diálogos, números y detalles finos de interacción. */
+
+/* Carga entre pantallas: una barra fina avanza arriba mientras llega la próxima. */
+@keyframes route-grow { from { transform: scaleX(0); } 30% { transform: scaleX(.45); } to { transform: scaleX(.92); } }
+.route-progress, .scroll-progress {
+    position: fixed; top: var(--titlebar-h, 0px); left: 0; right: 0; z-index: 210;
+    height: 3px; transform-origin: left center; transform: scaleX(0); pointer-events: none;
+    background: var(--brand);
+}
+.route-progress { opacity: 0; transition: opacity 300ms ease; }
+.route-progress.is-active { opacity: 1; animation: route-grow 7s cubic-bezier(.1, .6, .2, 1) forwards; }
+.route-progress.is-done { opacity: 0; }
+.route-progress.is-active ~ .scroll-progress { opacity: 0; }
+
+/* Progreso de lectura: cuánto falta de la pantalla. */
+.scroll-progress { z-index: 205; height: 2px; opacity: .75; transition: transform 150ms ease-out, opacity 200ms ease; }
+body.nav-open .scroll-progress { opacity: 0; }
+
+/* Cabecera: al desplazarse se despega del contenido con un vidrio esmerilado. */
+.app-header { transition: box-shadow 240ms var(--ease-menu), background-color 240ms var(--ease-menu); }
+.app-header.is-scrolled { box-shadow: 0 8px 24px -16px rgba(15, 23, 42, .35); }
+@media (max-width: 980px) {
+    body:not(.nav-open) .app-header.is-scrolled {
+        background: color-mix(in srgb, var(--surface) 84%, transparent);
+        -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+    }
+    html { scroll-padding-top: calc(var(--titlebar-h, 0px) + var(--header-h, 58px) + 16px); }
+}
+
+/* Volver arriba: aparece después de 400 px de recorrido. */
+.back-to-top {
+    position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--dock-offset, 0px)); z-index: 80;
+    display: grid; place-items: center; width: 48px; height: 48px; padding: 0;
+    color: #fff; background: var(--brand-strong); border: 0; border-radius: 50%; cursor: pointer;
+    box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--brand) 85%, transparent);
+    opacity: 0; visibility: hidden; transform: translateY(16px) scale(.9);
+    transition: opacity 300ms var(--ease-menu), transform 300ms var(--ease-menu), visibility 300ms, background-color 180ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+html[data-theme="dark"] .back-to-top { color: #071009; }
+.back-to-top svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.back-to-top.is-visible { opacity: 1; visibility: visible; transform: none; }
+.back-to-top:hover { background: var(--brand); }
+.back-to-top:hover svg { transform: translateY(-2px); }
+.back-to-top svg { transition: transform 200ms var(--ease-menu); }
+.back-to-top:active { transform: scale(.94); }
+body.nav-open .back-to-top { opacity: 0; visibility: hidden; }
+body:has(.update-indicator:not([hidden])) .back-to-top { bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--dock-offset, 0px) + 52px); }
+
+/* Aparición al desplazarse: lo que estaba fuera de la vista entra una vez. */
+main.page .reveal {
+    opacity: 0; transform: translateY(28px); animation: none !important;
+    transition: opacity 700ms ease-out var(--reveal-delay, 0ms), transform 700ms var(--ease-menu) var(--reveal-delay, 0ms);
+}
+main.page .reveal.is-revealed { opacity: 1; transform: none; }
+
+/* Contadores en vivo: un número que cambia rueda en la dirección del cambio. */
+@keyframes roll-up { from { opacity: 0; transform: translateY(55%); } to { opacity: 1; transform: none; } }
+@keyframes roll-down { from { opacity: 0; transform: translateY(-55%); } to { opacity: 1; transform: none; } }
+@keyframes value-flash { 0%, 40% { color: var(--brand-strong); } }
+.attendance-kpi > strong.is-rolling-up { animation: roll-up 420ms var(--ease-menu), value-flash 1400ms ease-out; }
+.attendance-kpi > strong.is-rolling-down { animation: roll-down 420ms var(--ease-menu), value-flash 1400ms ease-out; }
+
+/* Actualizando una lista: el contenido late suave en vez de congelarse. */
+@keyframes soft-pulse { 50% { opacity: .55; } }
+.page.is-live-updating > * { animation: soft-pulse 1.6s cubic-bezier(.4, 0, .6, 1) infinite; }
+
+/* Diálogos: entran y salen con fundido y desplazamiento. */
+dialog.app-dialog {
+    opacity: 0; transform: translateY(10px) scale(.98);
+    transition: opacity 220ms var(--ease-menu), transform 280ms var(--ease-menu), overlay 280ms allow-discrete, display 280ms allow-discrete;
+}
+dialog.app-dialog[open] { animation: none; opacity: 1; transform: none; }
+@starting-style { dialog.app-dialog[open] { opacity: 0; transform: translateY(10px) scale(.98); } }
+dialog.app-dialog::backdrop { opacity: 0; transition: opacity 280ms ease, overlay 280ms allow-discrete, display 280ms allow-discrete; }
+dialog.app-dialog[open]::backdrop { opacity: 1; }
+@starting-style { dialog.app-dialog[open]::backdrop { opacity: 0; } }
+
+/* En el celular, las confirmaciones y selectores suben desde abajo como una hoja. */
+@media screen and (max-width: 768px) {
+    dialog.app-dialog:not(.app-form-dialog) { transform: translateY(100%); }
+    dialog.app-dialog:not(.app-form-dialog)[open] {
+        display: block; width: 100vw; height: auto; max-width: none; max-height: 90dvh;
+        inset: auto 0 0 0; margin: auto 0 0; border-radius: 22px 22px 0 0; border-bottom: 0;
+        padding: 28px 20px calc(20px + env(safe-area-inset-bottom)); transform: none;
+    }
+    @starting-style { dialog.app-dialog:not(.app-form-dialog)[open] { transform: translateY(100%); } }
+    dialog.app-dialog:not(.app-form-dialog)::before {
+        content: ""; position: absolute; top: 9px; left: 50%; width: 38px; height: 4px; margin-left: -19px;
+        border-radius: 4px; background: var(--line-strong, var(--line));
+    }
+    dialog.app-dialog:not(.app-form-dialog) .dialog-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+}
+
+/* Tarjetas que se eligen: se elevan al pasar el mouse. */
+.user-card { transition: transform 300ms var(--ease-menu), border-color 300ms ease, box-shadow 300ms ease; }
+@media (hover: hover) {
+    .user-card:not(.is-active):hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); box-shadow: 0 14px 28px -20px rgba(15, 23, 42, .45); }
+}
+
+/* Logo del ingreso: flota despacio. */
+@keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+.login-brand-logo { animation: float 6s ease-in-out infinite; }
+
+/* Tema: el ícono gira al cambiar entre claro y oscuro. */
+@keyframes icon-swap { from { opacity: 0; transform: rotate(-90deg) scale(.6); } to { opacity: 1; transform: none; } }
+html.is-settled .theme-toggle svg { animation: icon-swap 420ms var(--ease-menu); }
+
+/* Pestañas y campos: cambios de color suaves. */
+.tab { transition: color 150ms ease, border-color 200ms var(--ease-menu); }
+:is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+:is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):hover:not(:focus, :disabled) {
+    border-color: color-mix(in srgb, var(--ink) 30%, var(--line));
+}
+/* El autocompletado del navegador no pinta los campos de amarillo. */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--ink); caret-color: var(--ink);
+    transition: background-color 600000s 0s, color 600000s 0s;
+}
+
+/* Detalles finos. */
+::selection { background: color-mix(in srgb, var(--brand) 30%, transparent); }
+:is(a, button, summary, label, [role="button"]) { -webkit-tap-highlight-color: transparent; }
+:is(h1, h2, h3) { text-wrap: balance; }
+p { text-wrap: pretty; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 45%, transparent); border: 2px solid transparent; border-radius: 999px; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--brand); }
+@supports not selector(::-webkit-scrollbar) { html { scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; } }
+
+@media print { .route-progress, .scroll-progress, .back-to-top { display: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+    .login-brand-logo, html.is-settled .theme-toggle svg, .page.is-live-updating > *, .attendance-kpi > strong { animation: none !important; }
+    .user-card:hover, .back-to-top, .back-to-top.is-visible, dialog.app-dialog, dialog.app-dialog[open] { transform: none !important; }
+}
