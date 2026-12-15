@@ -1974,3 +1974,81 @@ html[data-theme="dark"] .outside-action .button.is-external { color:#93c5fd; bor
 .attendance-live-type.is-exit { background: var(--warning-bg); color: var(--warning); }
 .attendance-live-type.is-unknown { background: var(--surface-hover); color: var(--muted); }
 .attendance-live-empty { margin: 0; color: var(--muted); }
+
+
+/* 21. Movimiento de menús ==================================================
+   Una sola curva para todo (rápida al salir, frenada al llegar). El cajón del
+   celular entra deslizándose; los grupos se abren con altura animada. */
+:root { --ease-menu: cubic-bezier(.4, 0, .2, 1); --menu-slide: 480ms; --menu-expand: 320ms; interpolate-size: allow-keywords; }
+
+/* Hamburguesa que se convierte en cruz. */
+.nav-toggle-icon .bar { transform-box: fill-box; transform-origin: center; transition: transform var(--menu-expand) var(--ease-menu), opacity 160ms var(--ease-menu); }
+.nav-toggle[aria-expanded="true"] .bar-top { transform: translateY(5px) rotate(45deg); }
+.nav-toggle[aria-expanded="true"] .bar-mid { opacity: 0; transform: scaleX(.2); }
+.nav-toggle[aria-expanded="true"] .bar-bottom { transform: translateY(-5px) rotate(-45deg); }
+
+/* Cajón del celular: siempre presente, oculto fuera de pantalla. */
+@media (max-width: 980px) {
+    nav.nav#main-nav {
+        display: flex; flex-direction: column; gap: 8px;
+        position: fixed; top: var(--header-h, 57px); inset-inline: 0; bottom: 0;
+        width: 100vw; max-width: 100vw; height: calc(100dvh - var(--header-h, 57px)); max-height: none;
+        margin: 0; padding: 16px 20px 32px; border: 0; border-radius: 0; box-shadow: none;
+        background: var(--surface); z-index: 1100; overflow-y: auto;
+        transform: translateX(-100%); visibility: hidden;
+        transition: transform var(--menu-slide) var(--ease-menu), visibility 0s linear var(--menu-slide);
+    }
+    nav.nav#main-nav.is-open { transform: none; visibility: visible; transition: transform var(--menu-slide) var(--ease-menu), visibility 0s; }
+    nav.nav#main-nav.is-open > * { animation: menu-item-in 420ms var(--ease-menu) both; }
+    nav.nav#main-nav.is-open > :nth-child(1) { animation-delay: 90ms; }
+    nav.nav#main-nav.is-open > :nth-child(2) { animation-delay: 130ms; }
+    nav.nav#main-nav.is-open > :nth-child(3) { animation-delay: 170ms; }
+    nav.nav#main-nav.is-open > :nth-child(4) { animation-delay: 210ms; }
+    nav.nav#main-nav.is-open > :nth-child(5) { animation-delay: 250ms; }
+    nav.nav#main-nav.is-open > :nth-child(n+6) { animation-delay: 290ms; }
+}
+@keyframes menu-item-in { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+
+/* Grupos del costado y desplegables de las páginas: altura animada. */
+:is(.sidebar-module, main details:not(.row-menu, .header-menu, .nav-menu, .password-panel))::details-content {
+    block-size: 0; overflow: clip;
+    transition: block-size var(--menu-expand) var(--ease-menu), content-visibility var(--menu-expand) allow-discrete;
+}
+:is(.sidebar-module, main details:not(.row-menu, .header-menu, .nav-menu, .password-panel))[open]::details-content { block-size: auto; }
+
+/* Grupo abierto: tarjeta con borde fino, como un acordeón. */
+.nav .sidebar-module { border-radius: 14px; transition: background-color var(--menu-expand) var(--ease-menu), box-shadow var(--menu-expand) var(--ease-menu); }
+.nav .sidebar-module[open] { background: var(--surface-soft); box-shadow: inset 0 0 0 1px var(--line); }
+/* Separación por aire en lugar de líneas: las tarjetas redondeadas no se cortan. */
+@media screen and (min-width: 981px) { .nav .sidebar-module + .sidebar-module { padding-top: 0; border-top: 0; } .app-header .nav { gap: 6px; } }
+.nav .sidebar-module[open] > .module-heading { background: transparent; }
+.module-heading { transition: background-color var(--motion-fast) var(--ease-menu), color var(--motion-fast) var(--ease-menu); }
+.module-heading::after { transition: transform var(--menu-expand) var(--ease-menu); }
+.sidebar-module[open] .module-links { padding-bottom: 8px; }
+.sidebar-module[open] .module-links > * { animation: menu-item-in 300ms var(--ease-menu) both; }
+.sidebar-module[open] .module-links > :nth-child(2) { animation-delay: 30ms; }
+.sidebar-module[open] .module-links > :nth-child(3) { animation-delay: 60ms; }
+.sidebar-module[open] .module-links > :nth-child(4) { animation-delay: 90ms; }
+.sidebar-module[open] .module-links > :nth-child(n+5) { animation-delay: 120ms; }
+
+/* Enlace activo: negrita y verde; el resto, peso normal. Un solo acento. */
+.module-links .nav-link { font-weight: 400; transition: color var(--motion-fast) var(--ease-menu), background-color var(--motion-fast) var(--ease-menu); }
+.nav .nav-link[aria-current="page"] { font-weight: 700; color: var(--brand-strong); box-shadow: inset 3px 0 var(--brand-strong); }
+.sidebar-module .module-heading.is-current { border-left: 0; color: var(--brand-strong); background: var(--brand-soft); box-shadow: inset 3px 0 var(--brand-strong); font-weight: 700; }
+
+/* Rail de escritorio: los textos aparecen con fundido al ensancharse. */
+@media screen and (min-width: 981px) {
+    .app-header::before, .app-header .brand, .app-header .nav { transition: width 260ms var(--ease-menu); }
+    .app-header :is(.brand-name, .module-heading > span, .nav-home > span) { transition: opacity 200ms var(--ease-menu) 40ms; }
+}
+
+/* Botón principal: resplandor verde al pasar el mouse. */
+.button.primary { transition: background-color var(--motion-fast) var(--ease-menu), border-color var(--motion-fast) var(--ease-menu), box-shadow 240ms var(--ease-menu), transform var(--motion-fast) var(--ease-menu); }
+.button.primary:hover { box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--brand) 85%, transparent); }
+.button.primary:active { transform: translateY(1px); box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    nav.nav#main-nav, nav.nav#main-nav.is-open, .nav-toggle-icon .bar, .nav .sidebar-module, .module-heading::after,
+    :is(.sidebar-module, main details)::details-content, .button.primary { transition: none !important; }
+    nav.nav#main-nav.is-open > *, .sidebar-module[open] .module-links > * { animation: none !important; }
+}
