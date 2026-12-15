@@ -148,6 +148,10 @@
         } catch { /* dato inválido */ }
     }
 
+    /* La entrada escalonada ocurre una sola vez: lo que se reemplaza después no se anima. */
+    window.setTimeout(() => doc.documentElement.classList.add("is-settled"),
+        doc.documentElement.classList.contains("is-first-load") ? 1700 : 1000);
+
     /* Navegación: estado activo, menú colapsable y altura de la cabecera. */
     const header = doc.querySelector("[data-app-header]");
     const nav = doc.querySelector("[data-nav]");
