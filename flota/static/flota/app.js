@@ -41,9 +41,9 @@
     };
 
     window.FuturoTheme?.apply(window.FuturoTheme.get());
-    // Los puntitos del menú solo animan el cierre después de haberse abierto una vez.
+    // Los menús solo animan el cierre después de haberse abierto una vez.
     doc.addEventListener("toggle", (event) => {
-        if (event.target instanceof Element && event.target.matches(".row-menu")) event.target.classList.add("dots-ready");
+        if (event.target instanceof Element && event.target.matches(".row-menu, .user-menu")) event.target.classList.add("was-opened");
     }, true);
     /* Cambio de tema: baja una cadenita sobre el sol o la luna, se tira y la
        pantalla titila como un tubo fluorescente hasta quedar en el tema nuevo. */

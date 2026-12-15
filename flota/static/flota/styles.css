@@ -421,8 +421,25 @@ html.desktop-mac .desktop-titlebar { border-radius: 0; padding-left: 84px; }
     background: var(--brand-soft); border-color: var(--brand-strong); color: var(--brand-strong);
 }
 .header-icon .count-badge { position: absolute; top: -6px; right: -6px; }
-.settings-menu summary svg { transition: transform 360ms ease-in-out; }
-.settings-menu[open] summary svg { transform: rotate(90deg); }
+/* Tuerca: se encoge un instante y da una vuelta entera con resorte. */
+.settings-menu[open] > summary svg { animation: gear-spin 750ms cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes gear-spin { 0% { transform: none; } 20% { transform: rotate(-10deg) scale(.82); } 100% { transform: rotate(360deg); } }
+/* Campana: se balancea como una campana real y salen dos ondas verdes. */
+.notifications-menu > summary svg { transform-origin: 50% 12%; }
+.notifications-menu[open] > summary svg { animation: bell-swing 900ms var(--ease-out) both; }
+.notifications-menu > summary::before, .notifications-menu > summary::after {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+}
+.notifications-menu[open] > summary::before { animation: bell-wave 1s ease-out both; }
+.notifications-menu[open] > summary::after { animation: bell-wave 1s 250ms ease-out both; }
+@keyframes bell-swing {
+    0%, 100% { transform: none; } 15% { transform: rotate(18deg); } 35% { transform: rotate(-14deg); }
+    55% { transform: rotate(9deg); } 75% { transform: rotate(-4deg); }
+}
+@keyframes bell-wave {
+    from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 45%, transparent); }
+    to { box-shadow: 0 0 0 14px color-mix(in srgb, var(--brand) 0%, transparent); }
+}
 .nav-toggle { display: none; }
 
 .user-trigger {
@@ -437,6 +454,13 @@ html.desktop-mac .desktop-titlebar { border-radius: 0; padding-left: 84px; }
     transition: transform var(--motion-fast);
 }
 details[open] > .user-trigger::after, .nav-menu[open] > summary::after { transform: translateY(3px) rotate(225deg); }
+/* Flechita del usuario: baja un toque señalando el menú y queda hacia arriba. */
+.user-menu[open] > .user-trigger::after { animation: chevron-point 550ms var(--ease-out) both; }
+.user-menu.was-opened:not([open]) > .user-trigger::after { animation: chevron-back 300ms var(--ease-out) both; }
+@keyframes chevron-point {
+    0% { transform: rotate(45deg); } 35% { transform: translateY(4px) rotate(45deg); } 100% { transform: translateY(3px) rotate(225deg); }
+}
+@keyframes chevron-back { from { transform: translateY(3px) rotate(225deg); } to { transform: rotate(45deg); } }
 .user-trigger:hover, .user-menu[open] > .user-trigger { border-color: var(--brand-strong); background: var(--brand-soft); }
 .user-name { max-width: 20ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -849,7 +873,7 @@ td.row-actions > :is(a, form, .button) { display: inline-flex; margin: 2px; vert
 .dot-ball:nth-of-type(1) { --y: -5px; --x: -5px; }
 .dot-ball:nth-of-type(3) { --y: 5px; --x: 5px; }
 .row-menu[open] > .action-dot-button .dot-ball { background: var(--brand-strong); animation: dot-goo 520ms var(--ease-out) both; }
-.row-menu.dots-ready:not([open]) > .action-dot-button .dot-ball { animation: dot-goo-back 520ms var(--ease-out) reverse both; }
+.row-menu.was-opened:not([open]) > .action-dot-button .dot-ball { animation: dot-goo-back 520ms var(--ease-out) reverse both; }
 @keyframes dot-goo {
     0% { transform: translate(0, var(--y)); width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; }
     40% { transform: none; width: 3px; height: 13px; margin: -6.5px 0 0 -1.5px; }
