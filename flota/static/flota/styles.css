@@ -2345,9 +2345,9 @@ p { text-wrap: pretty; }
 @media (max-width: 980px) {
     /* Botones de Portería: se levantan sobre la barra de inicio y dejan aire en los bordes redondeados. */
     .gate-dock {
-        padding: 12px max(16px, env(safe-area-inset-right)) calc(12px + max(env(safe-area-inset-bottom), 8px)) max(16px, env(safe-area-inset-left)) !important;
+        padding: 12px max(16px, env(safe-area-inset-right)) calc(12px + max(env(safe-area-inset-bottom), 18px)) max(16px, env(safe-area-inset-left)) !important;
     }
-    body[data-page="index"] .page { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+    body[data-page="index"] .page { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
     .login-brand-panel { padding-top: calc(24px + env(safe-area-inset-top)); }
 }
 
