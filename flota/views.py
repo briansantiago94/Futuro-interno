@@ -1,5 +1,4 @@
 import hashlib
-import json
 import re
 import zipfile
 import tempfile
@@ -10,7 +9,7 @@ from datetime import timedelta
 from django.core import signing
 from django.template.loader import render_to_string
 from django.conf import settings
-from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest, HttpResponseNotAllowed, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction

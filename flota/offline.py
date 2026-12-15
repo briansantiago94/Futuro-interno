@@ -11,10 +11,9 @@ import json
 import uuid
 from datetime import datetime, timedelta
 
-from django.conf import settings
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.db import IntegrityError, transaction
-from django.http import HttpResponse, JsonResponse, QueryDict
+from django.http import JsonResponse, QueryDict
 from django.middleware.csrf import get_token
 from django.shortcuts import render
 from django.urls import reverse

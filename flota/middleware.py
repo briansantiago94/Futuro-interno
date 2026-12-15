@@ -72,7 +72,6 @@ class SharedRevisionMiddleware:
     def __call__(self, request):
         if not getattr(settings, 'DESKTOP_POLICY', False):
             return self.get_response(request)
-        import re
         from django.db import connection, transaction
         from django.http import HttpResponse
         from .services.process_lock import storage_lock

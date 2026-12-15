@@ -367,8 +367,8 @@ def _xlsx_sheet(title, period_label, sections, meta):
         '<cols>' + ''.join(f'<col min="{i}" max="{i}" width="{width}" customWidth="1"/>' for i, width in enumerate(widths, 1)) + '</cols>'
         f"<sheetData>{''.join(rows)}</sheetData>"
         + (f'<mergeCells count="{len(merges)}">{"".join(merges)}</mergeCells>' if merges else '')
-        + f'<printOptions horizontalCentered="1"/><pageMargins left="0.35" right="0.35" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
-        f'<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><drawing r:id="rId1"/>'
+        + '<printOptions horizontalCentered="1"/><pageMargins left="0.35" right="0.35" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
+        '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><drawing r:id="rId1"/>'
         "</worksheet>"
     )
 
