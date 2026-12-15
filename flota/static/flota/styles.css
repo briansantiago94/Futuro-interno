@@ -2357,3 +2357,9 @@ p { text-wrap: pretty; }
 }
 /* Sin zoom por doble toque (el bloqueo del pellizco está en theme.js). */
 html { touch-action: manipulation; }
+
+/* 29. Nombre del vehículo y sus etiquetas: en pantallas angostas la patente,
+   el peaje, la basura y "sin conexión" bajan de renglón en vez de tapar el nombre. */
+.outside-name { flex-wrap: wrap; row-gap: 4px; }
+.outside-name > strong { flex: 0 1 auto; max-width: 100%; overflow-wrap: anywhere; }
+.outside-name > :is(.plate, .toll-tag, .trash-tag, .offline-loaded-tag) { flex: none; }
