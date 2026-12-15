@@ -1865,6 +1865,32 @@ class UserAccessTests(SeededCatalogTestCase):
         self.assertEqual(mark_response.status_code, 302)
         self.assertEqual(user.notifications.filter(read_at__isnull=True).count(), 0)
 
+    def test_bell_popup_shows_last_five_and_link_to_all(self):
+        user = AppUser.objects.get(name="Santiago")
+        for number in range(7):
+            Notification.objects.create(recipient=user, title=f"Aviso {number}", message="Detalle", actor_name="Garita")
+        self.client.post("/ingresar/", {"user_id": user.pk, "password": "1573"})
+
+        response = self.client.get("/")
+        html = response.content.decode()
+        panel = html[html.index('class="menu-panel notifications-panel"'):html.index("</details>", html.index("notifications-panel"))]
+        self.assertEqual(panel.count('<a class="notification-peek'), 5)
+        for number in range(2, 7):
+            self.assertIn(f"Aviso {number}", panel)
+        self.assertNotIn("Aviso 1<", panel)
+        self.assertIn('href="/mi-usuario/notificaciones/"', panel)
+        self.assertIn("Ver todas", panel)
+        self.assertIn('id="action-icons"', html)
+        self.assertIn('data-icon="eliminar"', html)
+
+    def test_notification_icon_and_age(self):
+        user = AppUser.objects.get(name="Santiago")
+        borrado = Notification.objects.create(recipient=user, title="Movimiento borrado", message="x")
+        editado = Notification.objects.create(recipient=user, title="Movimiento editado", message="x")
+        otro = Notification.objects.create(recipient=user, title="Fichador", message="x")
+        self.assertEqual((borrado.icon_name, editado.icon_name, otro.icon_name), ("eliminar", "editar", "campana"))
+        self.assertEqual(otro.age_label, "Recién")
+
     def test_login_locks_after_repeated_wrong_passwords(self):
         user = AppUser.objects.get(name="Kevin")
 

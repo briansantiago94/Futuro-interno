@@ -71,11 +71,12 @@ ICONS = {
         '<path d="M5.6 16.5c.6-2 1.8-3 3.4-3s2.8 1 3.4 3"/>'
         '<circle class="w" cx="17" cy="13" r="3"/><path class="al" d="M17 11.6V13l1 .8"/>'
     ),
+    # Contenedor (volquete) con carga: el viaje llevó o trajo basura.
     "basura": (
-        '<path class="s" d="M5.2 7.5h13.6l-1.2 12.3a1.6 1.6 0 0 1-1.6 1.4H8a1.6 1.6 0 0 1-1.6-1.4z"/>'
-        '<path d="M3.5 7.5h17"/>'
-        '<path class="a" d="M9.5 7.5V5.2c0-.7.5-1.2 1.2-1.2h2.6c.7 0 1.2.5 1.2 1.2v2.3"/>'
-        '<path class="al" d="M10 11v6.5M14 11v6.5"/>'
+        '<path class="s" d="M2.5 9.5h19l-2.2 9H4.7z"/>'
+        '<path class="a" d="M5.5 9.5c.4-1.8 1.9-2.8 3.4-2.4.8-1.7 2.8-2.4 4.3-1.3 1.4-.8 3.3-.1 3.8 1.5 1.3 0 2.4.9 2.6 2.2z"/>'
+        '<path d="M8.5 12v4M12 12v4M15.5 12v4"/>'
+        '<circle class="w" cx="7.5" cy="19.6" r="1.6"/><circle class="w" cx="16.5" cy="19.6" r="1.6"/>'
     ),
     "peaje": (
         '<path class="s" d="M3.5 21V10h7v11z"/>'
@@ -90,6 +91,60 @@ ICONS = {
         '<path class="a" d="M14.6 5.4l1.7-1.7a1.4 1.4 0 0 1 2 0l2 2a1.4 1.4 0 0 1 0 2l-1.7 1.7z"/>'
         '<path d="M6.3 15.2l2.5 2.5"/>'
         '<path class="al" d="M13 20.5h7"/>'
+    ),
+    # Acciones de menús y botones
+    "eliminar": (
+        '<path class="s" d="M5.5 7.5h13l-1.1 12.2a1.6 1.6 0 0 1-1.6 1.5H8.2a1.6 1.6 0 0 1-1.6-1.5z"/>'
+        '<path d="M3.5 7.5h17"/>'
+        '<path class="a" d="M9.5 7.5V5.2c0-.7.5-1.2 1.2-1.2h2.6c.7 0 1.2.5 1.2 1.2v2.3"/>'
+        '<path class="al" d="M10 11.5v6M14 11.5v6"/>'
+    ),
+    "entrada": (
+        '<path class="s" d="M13 3.5h5.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H13z"/>'
+        '<path class="al" d="M3.5 12h11M11 8l4 4-4 4"/>'
+    ),
+    "salida": (
+        '<path class="s" d="M4 3.5h5.5v17H4A1.5 1.5 0 0 1 2.5 19V5A1.5 1.5 0 0 1 4 3.5z"/>'
+        '<path class="al" d="M9 12h11.5M17 8l4 4-4 4"/>'
+    ),
+    "ver": (
+        '<path class="s" d="M1.8 12S5.5 5.5 12 5.5 22.2 12 22.2 12 18.5 18.5 12 18.5 1.8 12 1.8 12z"/>'
+        '<circle class="a" cx="12" cy="12" r="3.2"/>'
+    ),
+    "restaurar": (
+        '<circle class="s" cx="12.5" cy="12" r="7.5"/>'
+        '<path d="M5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9.3"/>'
+        '<path class="al" d="M4.5 5v4.3h4.3"/>'
+        '<path class="al" d="M12.5 8.5V12l2.5 1.6"/>'
+    ),
+    "descargar": (
+        '<path class="s" d="M3.5 15.5v3a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-3z"/>'
+        '<path class="al" d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/>'
+    ),
+    "clave": (
+        '<circle class="s" cx="8" cy="12" r="4.5"/>'
+        '<circle class="w" cx="7" cy="12" r="1.4"/>'
+        '<path class="al" d="M12.5 12h9M18.5 12v3M21.5 12v2.2"/>'
+    ),
+    "etiqueta": (
+        '<path class="s" d="M3 4.5v6.3l9.7 9.7 7.8-7.8L10.8 3H4.5A1.5 1.5 0 0 0 3 4.5z"/>'
+        '<circle class="a" cx="7.5" cy="7.5" r="1.6"/>'
+    ),
+    "reporte": (
+        '<rect class="s" x="4" y="3" width="16" height="18" rx="2"/>'
+        '<path class="al" d="M8 16.5v-3M12 16.5v-7M16 16.5v-5"/>'
+    ),
+    "enviar": (
+        '<path class="s" d="M3 11.5 21 3.5l-6.5 17-3.2-6.6z"/>'
+        '<path class="al" d="M11.3 13.9 21 3.5"/>'
+    ),
+    "quitar": (
+        '<circle class="s" cx="12" cy="12" r="9"/>'
+        '<path class="al" d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>'
+    ),
+    "campana": (
+        '<path class="s" d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 5.5 2.5 7 2.5 7H4s2.5-1.5 2.5-7Z"/>'
+        '<path class="al" d="M10 20a2.2 2.2 0 0 0 4 0"/>'
     ),
     "configuracion": (
         '<path class="s" d="M12 2.8l2 1.8 2.6-.4 1 2.5 2.4 1.2-.5 2.6 1.5 2.2-1.9 1.9.1 2.6-2.6.6-1.3 2.3-2.5-.9L12 21.2l-1.8-1.9-2.5.9-1.3-2.3-2.6-.6.1-2.6L2 12.7l1.5-2.2-.5-2.6 2.4-1.2 1-2.5 2.6.4z"/>'
@@ -118,6 +173,17 @@ def icon_svg(name, label="", css=""):
 def icon(name, label="", css=""):
     """{% icon "porteria" %}: un ícono del set (decorativo si no tiene label)."""
     return icon_svg(name, label, css)
+
+
+ACTION_ICONS = ("editar", "eliminar", "entrada", "salida", "ver", "restaurar", "descargar",
+                "clave", "etiqueta", "reporte", "enviar", "quitar", "peaje")
+
+
+@register.simple_tag
+def action_icons():
+    """Plantilla oculta con los íconos que app.js pone en los botones de acción."""
+    items = "".join(f'<span data-icon="{name}">{icon_svg(name)}</span>' for name in ACTION_ICONS)
+    return mark_safe(f'<template id="action-icons">{items}</template>')
 
 
 @register.simple_tag

@@ -826,18 +826,25 @@
                 values.forEach((value, index) => {
                     const chip = document.createElement("span"); chip.className = "value-chip";
                     const text = document.createElement("span"); text.textContent = value;
-                    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×";
+                    const remove = document.createElement("button"); remove.type = "button";
+                    remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7 7 17"/></svg>';
                     remove.setAttribute("aria-label", `Quitar ${value}`);
                     remove.addEventListener("click", () => { values.splice(index, 1); editor.hidden = false; message.textContent = ""; sync(); editor.focus(); });
                     chip.append(text, remove); list.append(chip);
                 });
+                box.classList.toggle("has-chips", values.length > 0);
+                // La última burbuja siempre a la vista: el renglón se corre hacia el costado.
+                requestAnimationFrame(() => { list.scrollLeft = list.scrollWidth; });
                 add.disabled = remits && values.length >= 10;
                 editor.disabled = add.disabled;
                 editor.required = required && !values.length;
                 if (notify) source.dispatchEvent(new Event("change", {bubbles: true}));
             };
+            // Tocar la caja (fuera de una burbuja) abre el campo para escribir.
+            box.addEventListener("click", (event) => { if (!event.target.closest("button, input")) editor.focus(); });
             const commit = () => {
                 if (editor.hidden) { editor.hidden = false; editor.focus(); return true; }
+                if (!editor.value.trim() && doc.activeElement !== editor) { editor.focus(); return true; }
                 const value = remits ? editor.value.toUpperCase() : editor.value.trim().replace(/\s+/g, " ");
                 if (!value) return true;
                 if (remits && (values.length >= 10 || value.length > 80 || /[\s,]/.test(value))) { message.textContent = "Hasta 10 remitos, sin espacios ni comas."; return false; }
@@ -909,8 +916,9 @@
             control.disabled = false;
             if (!control.dataset.originalLabel) return;
             if (control.tagName === "INPUT") control.value = control.dataset.originalLabel;
-            else control.textContent = control.dataset.originalLabel;
+            else { control.textContent = control.dataset.originalLabel; delete control.dataset.iconReady; }
         });
+        decorateActionIcons(form);
     };
     window.addEventListener("pageshow", () => doc.querySelectorAll('form[data-submitting="true"]').forEach(resetPostFormState));
 
@@ -1345,8 +1353,47 @@
         });
     };
 
+    /* Íconos en los botones de acción (menús ⋮, filas y cabeceras), según su texto.
+       Los dibujos vienen de <template id="action-icons"> (flota_icons.py). */
+    const actionIconRules = [
+        [/^(editar|corregir)/, "editar"],
+        [/^(eliminar|borrar)/, "eliminar"],
+        [/^(registrar entrada|entrada$|cerrar entrada)/, "entrada"],
+        [/^(registrar salida|salida$)/, "salida"],
+        [/^restaurar/, "restaurar"],
+        [/^(descargar|exportar)/, "descargar"],
+        [/contraseña/, "clave"],
+        [/^poner nombre/, "etiqueta"],
+        [/peaje/, "peaje"],
+        [/^(reporte|ver resumen)/, "reporte"],
+        [/^enviar/, "enviar"],
+        [/^quitar/, "quitar"],
+        [/^ver\b/, "ver"],
+    ];
+    const actionIconSelector = [
+        ".row-menu-panel .button", ".outside-list .button:not(.icon)", ".page-heading .actions .button",
+        ".gate-dock .button", ".notification-actions .button", ".notification-detail-actions .button",
+    ].join(", ");
+    const decorateActionIcons = (root = doc) => {
+        const source = doc.getElementById("action-icons");
+        if (!source) return;
+        root.querySelectorAll?.(actionIconSelector).forEach((control) => {
+            if (control.dataset.iconReady || control.querySelector("svg")) return;
+            control.dataset.iconReady = "1";
+            const text = control.textContent.trim().toLowerCase();
+            const rule = actionIconRules.find(([pattern]) => pattern.test(text));
+            const icon = rule && source.content.querySelector(`[data-icon="${rule[1]}"] svg`);
+            if (!icon) return;
+            const clone = icon.cloneNode(true);
+            clone.classList.add("action-icon");
+            control.classList.add("has-action-icon");
+            control.prepend(clone);
+        });
+    };
+
     const enhance = (root = doc) => {
         updateElapsedTimes(root);
+        decorateActionIcons(root);
         initializeChips(root);
         window.FuturoControls?.initialize(root);
         initializeFlashMessages(root);

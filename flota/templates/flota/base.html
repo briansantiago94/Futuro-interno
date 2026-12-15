@@ -7,8 +7,8 @@
     <meta name="color-scheme" content="light dark">
     <title>{% block title %}Futuro Construcciones{% endblock %}</title>
     {% include 'flota/_pwa_head.html' %}
-    <script src="{% static 'flota/theme.js' %}?v=20261215-zoom" data-splash="1"></script>
-    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261215-zoom">
+    <script src="{% static 'flota/theme.js' %}?v=20261215-popup" data-splash="1"></script>
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261215-popup">
 </head>
 <body data-page="{{ request.resolver_match.url_name }}" data-time-zone="{{ TIME_ZONE }}" data-server-time="{% now 'U' %}">
     <div class="app-splash" aria-hidden="true"><span class="app-splash-mark"><img src="{% static 'flota/brand-logo.png' %}" alt=""></span><span class="app-splash-ring"></span></div>
@@ -35,10 +35,39 @@
                 </button>
                 {% if request.app_user.can_open_menus %}
                     {% with unread=request.app_user.unread_notification_count %}
-                    <a class="header-icon" href="{% url 'notifications' %}" aria-label="Notificaciones{% if unread %}: {{ unread }} sin leer{% endif %}" title="Notificaciones">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 5.5 2.5 7 2.5 7H4s2.5-1.5 2.5-7Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
-                        {% if unread %}<span class="count-badge" aria-hidden="true">{{ unread }}</span>{% endif %}
-                    </a>
+                    <details class="header-menu notifications-menu">
+                        <summary class="header-icon" aria-label="Notificaciones{% if unread %}: {{ unread }} sin leer{% endif %}" title="Notificaciones">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 5.5 2.5 7 2.5 7H4s2.5-1.5 2.5-7Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
+                            {% if unread %}<span class="count-badge" aria-hidden="true">{{ unread }}</span>{% endif %}
+                        </summary>
+                        <div class="menu-panel notifications-panel">
+                            <div class="notifications-panel-head">
+                                <p class="menu-heading">Notificaciones{% if unread %} · {{ unread }} sin leer{% endif %}</p>
+                                <a class="button small notifications-all" href="{% url 'notifications' %}">Ver todas</a>
+                            </div>
+                            {% with recent=request.app_user.recent_notifications %}
+                            {% if recent %}
+                                <ul class="notifications-peek" role="list">
+                                    {% for item in recent %}
+                                        <li>
+                                            <a class="notification-peek{% if not item.is_read %} is-unread{% endif %}" href="{% if item.has_movement_record or not item.url %}{% url 'notification_detail' item.pk %}{% else %}{{ item.url }}{% endif %}">
+                                                <span class="notification-peek-icon">{% icon item.icon_name %}</span>
+                                                <span class="notification-peek-text">
+                                                    <strong>{{ item.title }}</strong>
+                                                    <span>{{ item.message }}</span>
+                                                    <small>{{ item.age_label }}{% if item.actor_name %} · {{ item.actor_name }}{% endif %}</small>
+                                                </span>
+                                                {% if not item.is_read %}<span class="notification-peek-dot" aria-label="Sin leer"></span>{% endif %}
+                                            </a>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="notifications-peek-empty">No tenés notificaciones.</p>
+                            {% endif %}
+                            {% endwith %}
+                        </div>
+                    </details>
                     {% endwith %}
                     <details class="header-menu settings-menu" data-hide-if-empty>
                         <summary class="header-icon" aria-label="Configuración" title="Configuración">
@@ -131,17 +160,18 @@
         {% block content %}{% endblock %}
     </main>
     <div class="sr-only" aria-live="polite" data-live-announcer></div>
-    <script src="{% static 'flota/offline-sync.js' %}?v=20261215-zoom"></script>
+    {% action_icons %}
+    <script src="{% static 'flota/offline-sync.js' %}?v=20261215-popup"></script>
     <script src="{% static 'flota/quick-entry.js' %}"></script>
-    <script src="{% static 'flota/controls.js' %}?v=20261215-zoom"></script>
+    <script src="{% static 'flota/controls.js' %}?v=20261215-popup"></script>
     {{ permission_routes|json_script:"user-permission-routes" }}
     <script src="{% static 'flota/permissions.js' %}"></script>
-    <script src="{% static 'flota/app.js' %}?v=20261215-zoom"></script>
+    <script src="{% static 'flota/app.js' %}?v=20261215-popup"></script>
     <script src="{% static 'flota/full-history.js' %}"></script>
     <script src="{% static 'flota/desktop-shell.js' %}"></script>
     <script src="{% static 'flota/keyboard.js' %}"></script>
     <script src="{% static 'flota/exports.js' %}"></script>
-    <script src="{% static 'flota/datepicker.js' %}?v=20261215-zoom"></script>
-    <script src="{% static 'flota/motion.js' %}?v=20261215-zoom"></script>
+    <script src="{% static 'flota/datepicker.js' %}?v=20261215-popup"></script>
+    <script src="{% static 'flota/motion.js' %}?v=20261215-popup"></script>
 </body>
 </html>

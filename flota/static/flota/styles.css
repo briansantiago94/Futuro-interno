@@ -1525,7 +1525,8 @@ html:not([data-theme="dark"]) .theme-toggle .icon-sun { display: none; }
 .nav-link[aria-current="page"] { font-weight:750; box-shadow:inset 4px 0 #3b82f6; }
 .quick-notes { grid-column:1/-1; padding:12px; border:1px solid rgba(128,128,128,.25); border-radius:10px; }
 .quick-notes summary { cursor:pointer; font-weight:600; }
-.quick-departure #departure-km-field { grid-column:1/-1; }
+/* Obra y KM comparten renglón: el formulario queda en dos columnas parejas. */
+.quick-departure #toll-rule-notice { grid-column:1/-1; }
 .message.success { background:#166534; color:#fff; border-color:#22c55e; }
 
 /* Acciones y exportación: contraste, foco y estados consistentes. */
@@ -2363,3 +2364,83 @@ html { touch-action: manipulation; }
 .outside-name { flex-wrap: wrap; row-gap: 4px; }
 .outside-name > strong { flex: 0 1 auto; max-width: 100%; overflow-wrap: anywhere; }
 .outside-name > :is(.plate, .toll-tag, .trash-tag, .offline-loaded-tag) { flex: none; }
+
+/* 30. Pop-up de notificaciones ===============================================
+   Mismo panel que Configuración y Usuario: encabezado con "Ver todas" a la
+   derecha y las últimas 5, cada una con ícono, título, texto y hora. */
+.notifications-panel { width: min(380px, calc(100vw - 16px)); min-width: 0; padding: 8px; gap: 4px; }
+.notifications-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 2px 6px 0; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+.notifications-panel-head .menu-heading { margin: 0 0 0 10px; }
+.menu-panel a.notifications-all { flex: none; min-height: var(--control-h-sm); padding: 0 12px; justify-content: center; font-weight: 650; }
+.notifications-peek { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.menu-panel a.notification-peek {
+    display: grid; grid-template-columns: 36px minmax(0, 1fr) 10px; align-items: center; justify-content: stretch; gap: 10px;
+    min-height: 0; padding: 10px; font-weight: 400;
+}
+.notification-peek-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-strong); }
+.notification-peek-icon .ico { width: 20px; height: 20px; }
+.notification-peek-text { display: grid; gap: 1px; min-width: 0; }
+.notification-peek-text strong { color: var(--ink); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notification-peek-text span { color: var(--muted); font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.notification-peek-text small { color: var(--muted); font-size: 12px; }
+.notification-peek-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--brand-strong); }
+.notification-peek:not(.is-unread) .notification-peek-icon { background: var(--surface-hover, var(--brand-soft)); color: var(--muted); }
+.notifications-peek-empty { margin: 0; padding: 22px 10px; color: var(--muted); text-align: center; }
+
+/* 31. Íconos en botones de acción ============================================
+   El ícono toma el color del botón (verde, rojo o blanco) para no competir con el texto. */
+.button.has-action-icon { gap: 7px; }
+.button .action-icon { width: 18px; height: 18px; }
+.button .action-icon :is(.a, .al) { stroke: currentColor; }
+.button .action-icon .a { fill: currentColor; fill-opacity: .3; }
+.button .action-icon .w { fill: transparent; }
+.row-menu-panel .button.has-action-icon { justify-content: flex-start; }
+
+/* 32. Remitos, obras y personas en burbujas ===================================
+   Siempre un solo renglón del alto de los demás campos. Las burbujas quedan
+   centradas en su caja y, cuando no entran, el renglón se corre hacia el
+   costado (se desliza con el dedo o la rueda) en vez de crecer hacia abajo. */
+.chips-field-wrapper { align-items: center; }
+.chips-control {
+    flex-wrap: nowrap; align-items: center; gap: 6px;
+    height: var(--control-h); min-height: var(--control-h); padding: 0 6px; cursor: text;
+}
+.chips-control .chips-list {
+    display: flex; flex: 0 1 auto; align-items: center; justify-content: safe center; gap: 6px;
+    min-width: 0; height: 100%; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; overscroll-behavior-x: contain; scroll-behavior: smooth;
+}
+.chips-control .chips-list::-webkit-scrollbar { display: none; }
+.chips-control .chips-list:empty { display: none; }
+.chips-control .chips-entry { flex: 1 1 120px; align-self: stretch; padding-inline: 4px; }
+.chips-control.has-chips .chips-list { flex: 1 1 auto; }
+.chips-control.has-chips .chips-entry { flex: 0 0 min(45%, 170px); }
+/* Sin el foco, la caja muestra sólo las burbujas, centradas. */
+.chips-control.has-chips:not(:focus-within) .chips-entry { flex: 0 0 0; width: 0; padding: 0; overflow: hidden; }
+.chips-control .value-chip { flex: none; height: 26px; padding: 0 4px 0 9px; gap: 2px; line-height: 1; }
+.chips-control .value-chip > span { white-space: nowrap; overflow-wrap: normal; }
+.value-chip button { display: inline-grid; place-items: center; padding: 0; }
+.value-chip button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.chips-control .value-chip button { min-width: 22px; min-height: 22px; width: 22px; height: 22px; }
+.chips-add-button svg { display: block; }
+@media screen and (max-width: 980px) {
+    .chips-control .value-chip { height: 30px; }
+    .chips-control .value-chip button { min-width: 28px; min-height: 28px; width: 28px; height: 28px; }
+}
+.chips-control.has-chips:not(:focus-within) .chips-entry { margin-left: -6px; }
+
+/* 33. Botón de basura alineado con los demás campos: título arriba como
+   cualquier campo y el mismo alto que las cajas de texto del renglón. */
+.trash-toggle-title { color: var(--ink); font-size: var(--text-sm); font-weight: 600; }
+.trash-toggle { width: 64px; height: var(--control-h); border-radius: var(--radius-sm); border-width: 1px; }
+.trash-toggle .ico { width: 24px; height: 24px; }
+
+/* 34. Centrado fino (medido en todas las pantallas) ============================ */
+/* Flechita de los desplegables dentro de cajas de burbujas: al medio exacto. */
+.chips-entry .app-combo { display: flex; align-items: center; align-self: stretch; }
+.chips-control .combo-toggle { top: 50%; bottom: auto; transform: translateY(-50%); }
+/* Etiquetas de fila (peaje, basura, sin conexión): mismo alto y texto al medio. */
+.toll-tag, .trash-tag, .offline-loaded-tag { height: 22px; padding-block: 0; line-height: 1; }
+.combo-toggle { display: grid; place-items: center; padding: 0; line-height: 0; }
+.combo-toggle svg { display: block; }
+.offline-loaded-tag { padding-top: 1px; }
