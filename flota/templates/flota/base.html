@@ -8,7 +8,7 @@
     <title>{% block title %}Futuro Construcciones{% endblock %}</title>
     {% include 'flota/_pwa_head.html' %}
     <script src="{% static 'flota/theme.js' %}"></script>
-    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261214-escritorio-web">
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261215-notificaciones">
 </head>
 <body data-page="{{ request.resolver_match.url_name }}" data-time-zone="{{ TIME_ZONE }}" data-server-time="{% now 'U' %}">
     {% include "flota/_desktop_titlebar.html" %}
@@ -70,6 +70,7 @@
                             <a href="{% url 'user_photo_change' %}">Mi foto</a>
                             <a href="{% url 'password_change' %}">Mi contraseña</a>
                         {% endif %}
+                        <a href="{% url 'push_settings' %}">Notificaciones del teléfono</a>
                         <a href="{% url 'logout' %}">Cambiar usuario</a>
                     </div>
                 </details>
@@ -129,16 +130,16 @@
         {% block content %}{% endblock %}
     </main>
     <div class="sr-only" aria-live="polite" data-live-announcer></div>
-    <script src="{% static 'flota/offline-sync.js' %}?v=20261214-escritorio-web"></script>
+    <script src="{% static 'flota/offline-sync.js' %}?v=20261215-notificaciones"></script>
     <script src="{% static 'flota/quick-entry.js' %}"></script>
-    <script src="{% static 'flota/controls.js' %}?v=20261214-escritorio-web"></script>
+    <script src="{% static 'flota/controls.js' %}?v=20261215-notificaciones"></script>
     {{ permission_routes|json_script:"user-permission-routes" }}
     <script src="{% static 'flota/permissions.js' %}"></script>
-    <script src="{% static 'flota/app.js' %}?v=20261214-escritorio-web"></script>
+    <script src="{% static 'flota/app.js' %}?v=20261215-notificaciones"></script>
     <script src="{% static 'flota/full-history.js' %}"></script>
     <script src="{% static 'flota/desktop-shell.js' %}"></script>
     <script src="{% static 'flota/keyboard.js' %}"></script>
     <script src="{% static 'flota/exports.js' %}"></script>
-    <script src="{% static 'flota/datepicker.js' %}?v=20261214-escritorio-web"></script>
+    <script src="{% static 'flota/datepicker.js' %}?v=20261215-notificaciones"></script>
 </body>
 </html>

@@ -83,7 +83,8 @@ def receive(parsed, remote_ip=None):
     if not parsed:
         state.last_ip = remote_ip
         state.skipped_out_of_range += len(out_of_range)
-        state.save(update_fields=['last_ip', 'skipped_out_of_range'])
+        mark_alive(state, now)
+        state.save(update_fields=['last_ip', 'skipped_out_of_range', 'last_heartbeat', 'alerts'])
         # Protocolo del agente: lo descartado se informa como ya confirmado ("duplicates");
         # un "skipped" distinto de cero haría que el agente reintente el lote indefinidamente.
         return {'parsed': len(out_of_range), 'imported': 0, 'duplicates': len(out_of_range), 'skipped': 0,
@@ -121,6 +122,9 @@ def receive(parsed, remote_ip=None):
         prev = (batch.content_hash or '').encode()
         batch.content_hash = hashlib.sha256(prev + b'\n' + raw if prev else raw).hexdigest()
         batch.save()
+    if novel and result['imported']:
+        announce_punches(state, novel, now)
+    mark_alive(state, now)
     state.last_success = timezone.now()
     state.last_punch = max(item['punched_at'] for item in parsed)
     state.parsed, state.imported, state.duplicates = result['parsed'], result['imported'], result['duplicates']
@@ -129,6 +133,68 @@ def receive(parsed, remote_ip=None):
     state.last_ip = remote_ip
     state.save()
     return result
+
+
+def mark_alive(state, now):
+    """Cualquier contacto de la PC cuenta como señal de vida (sólo para agentes que mandan señal)."""
+    if state.last_heartbeat is None:
+        return
+    state.last_heartbeat = now
+    alerts = dict(state.alerts or {})
+    if alerts.pop('silencio', None):
+        from . import push
+        push.fichador_notice('El fichador volvió a conectarse', 'La PC del reloj se comunica de nuevo con la web.')
+    state.alerts = alerts
+
+
+def announce_punches(state, novel, now):
+    from . import push
+    keys = {(item['dni'], item['punched_at']) for item in novel}
+    punches = [punch for punch in AttendancePunch.objects.select_related('staff_member').filter(
+        dni__in={dni for dni, _ in keys}, punched_at__in=[when for _, when in keys])
+        if (punch.dni, punch.punched_at) in keys]
+    push.punches_received(punches)
+    # Fichadas de las últimas 48 h que llegan con más de media hora de demora: la PC estuvo sin enviar.
+    recent = [punch.punched_at for punch in punches if punch.punched_at >= now - timedelta(hours=48)]
+    oldest = min(recent) if recent else None
+    alerts = dict(state.alerts or {})
+    last_alert = alerts.get('atraso')
+    quiet = last_alert and now - datetime.fromisoformat(last_alert) < timedelta(hours=2)
+    if oldest and now - oldest > push.LATE_PUNCH and not quiet:
+        alerts['atraso'] = now.isoformat()
+        state.alerts = alerts
+        late = sum(1 for when in recent if now - when > push.LATE_PUNCH)
+        push.fichador_notice(
+            'Llegaron fichadas con atraso',
+            f'{late} fichada{"s" if late != 1 else ""} llegaron tarde; la más vieja es de las '
+            f'{timezone.localtime(oldest).strftime("%d/%m %H:%M")}. La PC del reloj estuvo un rato sin enviar.')
+
+
+@transaction.atomic
+def heartbeat(payload):
+    """Señal de la PC del reloj cada 5 minutos: indica que funciona aunque nadie fiche."""
+    if not isinstance(payload, dict) or set(payload) != {'reloj_ok', 'pendientes'}:
+        raise ValueError
+    clock_ok, pending = payload['reloj_ok'], payload['pendientes']
+    if type(clock_ok) is not bool or type(pending) is not int or not 0 <= pending <= 10_000_000:
+        raise ValueError
+    from . import push
+    FichadorSync.objects.get_or_create(pk=1)
+    state = FichadorSync.objects.select_for_update().get(pk=1)
+    now = timezone.now()
+    if state.last_heartbeat is None:
+        state.last_heartbeat = now
+    mark_alive(state, now)
+    alerts = dict(state.alerts or {})
+    if not clock_ok and not alerts.get('reloj'):
+        alerts['reloj'] = now.isoformat()
+        push.fichador_notice('La PC no puede leer el reloj',
+                             'El fichador MB360 no responde en la red. Revisá que esté encendido y conectado.')
+    elif clock_ok and alerts.pop('reloj', None):
+        push.fichador_notice('El reloj volvió a responder', 'La PC vuelve a leer las fichadas del MB360.')
+    state.alerts, state.clock_ok, state.pending_events = alerts, clock_ok, pending
+    state.save(update_fields=['last_heartbeat', 'alerts', 'clock_ok', 'pending_events'])
+    return {'ok': True}
 
 
 def failed_auth_allowed(request):
@@ -178,9 +244,15 @@ def recibir_fichadas(request):
         raw = request.read(MAX_BYTES + 1)
         if len(raw) > MAX_BYTES:
             return JsonResponse({'error': 'Lote demasiado grande'}, status=413)
-        parsed = validate(json.loads(raw))
+        data = json.loads(raw)
+        if request.headers.get('X-Fichador-Latido') == '1':
+            with timezone.override(ZONE):
+                return JsonResponse(heartbeat(data))
+        parsed = validate(data)
     except (ValueError, TypeError, UnicodeError, RecursionError):
         return JsonResponse({'error': 'Formato de fichadas inválido'}, status=400)
+    except DatabaseError:
+        return JsonResponse({'error': 'No se registró la señal; reintentar'}, status=503)
     try:
         with timezone.override(ZONE):
             if request.headers.get('X-Fichador-Check') == '1':

@@ -7,7 +7,9 @@ from flota.access import current_app_user, logout_app_user, session_fingerprint
 
 # La pantalla sin conexión y el service worker no contienen datos: los datos llegan con sesión.
 PUBLIC = {'cloud_login', 'cloud_csrf', 'cloud_health', 'manifest', 'cloud_google_recovery', 'cloud_google_callback',
-          'service_worker', 'offline_shell'}
+          'service_worker', 'offline_shell',
+          # Revisión periódica de notificaciones: se autentica con su propia clave (NOTIFY_CRON_TOKEN).
+          'push_cron'}
 LEGACY_WRITES = {'password_change'}
 BACKUP_VIEWS = {'database_export', 'database_import', 'database_restore', 'database_download'}
 FICHADOR_PATH = '/api/fichador/fichadas'

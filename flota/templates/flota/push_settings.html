@@ -1,0 +1,70 @@
+{% extends "flota/base.html" %}
+{% load static %}
+{% block title %}Notificaciones | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Mi usuario</p>
+        <h1>Notificaciones</h1>
+        <p class="page-subtitle">Avisos en este teléfono o navegador, aunque la app esté cerrada.</p>
+    </div>
+</header>
+
+<section class="form-panel push-panel" data-push-settings data-public-key="{{ public_key }}" data-csrf="{{ csrf_token }}"
+         data-url-state="{% url 'push_device_state' %}" data-url-save="{% url 'push_device_save' %}"
+         data-url-delete="{% url 'push_device_delete' %}" data-url-test="{% url 'push_device_test' %}">
+    <p class="alert warning" data-push-unconfigured {% if public_key %}hidden{% endif %}>Las notificaciones todavía no están configuradas en el servidor.</p>
+    <p class="alert warning" data-push-unsupported hidden>Este navegador no admite notificaciones. Abrí la web desde el teléfono (Chrome en Android) o desde Chrome o Edge en la PC.</p>
+    <p class="alert warning" data-push-desktop hidden>La app de escritorio no muestra notificaciones. Activalas desde el teléfono, o abriendo la web en Chrome o Edge.</p>
+    <div class="alert warning" data-push-ios hidden>
+        <p><strong>En iPhone hay que agregar la app a la pantalla de inicio.</strong></p>
+        <p>En Safari tocá Compartir y después "Agregar a inicio". Abrí Futuro desde ese ícono y volvé a esta pantalla.</p>
+    </div>
+    <p class="alert warning" data-push-denied hidden>Las notificaciones están bloqueadas para esta web. Habilitalas en los permisos del navegador (ícono del candado, junto a la dirección) y volvé a intentar.</p>
+
+    {% if kinds %}
+    <form class="form-grid push-form" data-push-form>
+        <p class="push-status" data-push-status role="status" aria-live="polite">Revisando este equipo…</p>
+        <fieldset class="push-kinds">
+            <legend>Qué avisos recibir en este equipo</legend>
+            {% for kind, label, help in kinds %}
+            <label class="push-kind">
+                <span class="switch"><input type="checkbox" name="kinds" value="{{ kind }}"><i></i></span>
+                <span class="push-kind-text"><strong>{{ label }}</strong><small>{{ help }}</small></span>
+            </label>
+            {% if kind == "afuera" %}
+            <label class="field push-hours">
+                <span>Avisar cuando un vehículo lleve afuera más de</span>
+                <select name="overdue_hours">
+                    {% for value, text in overdue_choices %}<option value="{{ value }}"{% if value == 8 %} selected{% endif %}>{{ text }}</option>{% endfor %}
+                </select>
+            </label>
+            {% endif %}
+            {% endfor %}
+        </fieldset>
+        <div class="form-actions">
+            <button class="button primary" type="submit" data-push-save>Activar en este equipo</button>
+            <button class="button" type="button" data-push-test hidden>Enviar una prueba</button>
+            <button class="button" type="button" data-push-off hidden>Desactivar en este equipo</button>
+        </div>
+    </form>
+    {% else %}
+    <p class="alert">Tu usuario no tiene avisos disponibles. Pedile a un administrador los permisos de Portería o de Asistencia.</p>
+    {% endif %}
+</section>
+
+{% if devices %}
+<section class="form-panel push-devices">
+    <h2>Equipos con notificaciones</h2>
+    <ul class="push-device-list">
+        {% for device in devices %}
+        <li data-push-device="{{ device.pk }}">
+            <span><strong>{{ device.label|default:"Equipo" }}</strong><small>Activado el {{ device.created_at|date:"d/m/Y" }}{% if device.last_sent_at %} · último aviso {{ device.last_sent_at|date:"d/m H:i" }}{% endif %}</small></span>
+            <button class="button small" type="button" data-push-remove="{{ device.pk }}">Quitar</button>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+<script src="{% static 'flota/push.js' %}"></script>
+{% endblock %}

@@ -76,7 +76,7 @@ en la web y solo transmite las faltantes, en lotes de hasta 500. Continúa hasta
 durante el envío muestra progreso por recuento de pendientes y desactiva el botón para evitar dobles clics.
 Si falla internet, conserva la solicitud y las pendientes; reintenta a los cinco minutos o al pulsar
 nuevamente. Si el agente se reinicia, reanuda el envío manual. No reenvía fichadas ya confirmadas.
-El modo automático sigue consultando cada 10 segundos y enviando cada cinco minutos.
+El modo automático sigue consultando cada 10 segundos y envía las fichadas nuevas a los pocos segundos.
 
 Para actualizar una instalación existente, ejecutar el nuevo `Instalar.cmd` desde Santiago y aceptar
 administrador. Conserva cola, clave y configuración; no desinstalar ni borrar carpetas. Reinicia el
@@ -92,7 +92,10 @@ y reintenta reemplazar archivos bloqueados; al terminar o fallar vuelve a habili
 - Consulta el reloj cada 10 segundos; el tiempo real también depende de la respuesta del dispositivo.
 - Primera lectura: conserva todo el historial en la cola local.
 - Compara ID de persona + fecha/hora con su SQLite y solo agrega novedades.
-- Cada 5 minutos entrega pendientes, en lotes de hasta 50 registros; sin pendientes no llama a la web.
+- Las fichadas nuevas salen a la web en unos 15 segundos, en lotes de hasta 50 registros (avisos en tiempo real
+  en el teléfono). Si falla internet, reintenta cada minuto; sin pendientes no envía fichadas.
+- Cada 5 minutos envía una señal de vida (si lee el reloj y cuántas fichadas quedan pendientes). Si la web deja de
+  recibirla durante 15 minutos, avisa en los teléfonos con "Problemas del fichador" activado.
 - El envío automático dispone de 40 segundos de trabajo por ciclo para evitar saturar la web al recuperar el historial.
   Si el historial es grande, su carga inicial continuará en ciclos posteriores.
 - Solo marca enviado un lote completamente confirmado. Los reintentos son idempotentes en la web.
