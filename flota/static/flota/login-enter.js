@@ -117,6 +117,11 @@
         const finalPath = response ? new URL(response.url, window.location.href).pathname : "";
         const ok = Boolean(response && response.ok && response.redirected && finalPath !== loginPath);
         if (ok) {
+            // El ingreso fue por detrás: se le pide al navegador que ofrezca guardar la contraseña
+            // (Chrome, Edge y Android). Safari y Firefox la detectan solos al cambiar de página.
+            if ("PasswordCredential" in window && navigator.credentials?.store) {
+                try { await navigator.credentials.store(new window.PasswordCredential(form)); } catch { /* el usuario puede rechazarlo */ }
+            }
             await sleep(Math.max(0, MIN_WAIT_MS - (performance.now() - started)));
             // La marca ya se mostró: la app abre sin repetir la pantalla de bienvenida.
             try { window.sessionStorage.setItem("futuro-opened", "1"); } catch { /* sin almacenamiento */ }
