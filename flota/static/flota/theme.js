@@ -37,6 +37,14 @@
         },
     };
     apply(preferred());
+    // Sin zoom: la app se usa como una aplicación, no como un documento.
+    // Ctrl + rueda y Ctrl +/-/0 en la PC; pellizco y doble toque en el celular.
+    window.addEventListener("wheel", (event) => { if (event.ctrlKey || event.metaKey) event.preventDefault(); }, { passive: false });
+    window.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && ["+", "-", "=", "_", "0", "Add", "Subtract"].includes(event.key)) event.preventDefault();
+    });
+    ["gesturestart", "gesturechange", "gestureend"].forEach((name) => document.addEventListener(name, (event) => event.preventDefault(), { passive: false }));
+    document.addEventListener("touchmove", (event) => { if (event.touches.length > 1) event.preventDefault(); }, { passive: false });
     // Pantalla de marca sólo al abrir la app (una vez por sesión, nunca en formularios embebidos).
     try {
         const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

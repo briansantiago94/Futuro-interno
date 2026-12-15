@@ -2350,3 +2350,10 @@ p { text-wrap: pretty; }
     body[data-page="index"] .page { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
     .login-brand-panel { padding-top: calc(24px + env(safe-area-inset-top)); }
 }
+
+/* 28. Celular: el iPhone hace zoom en los campos con letra menor a 16 px. */
+@media (pointer: coarse) {
+    input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea { font-size: max(16px, 1em); }
+}
+/* Sin zoom por doble toque (el bloqueo del pellizco está en theme.js). */
+html { touch-action: manipulation; }
