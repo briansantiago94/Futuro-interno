@@ -2052,3 +2052,51 @@ html[data-theme="dark"] .outside-action .button.is-external { color:#93c5fd; bor
     :is(.sidebar-module, main details)::details-content, .button.primary { transition: none !important; }
     nav.nav#main-nav.is-open > *, .sidebar-module[open] .module-links > * { animation: none !important; }
 }
+
+
+/* 22. Carga: pantalla de marca al abrir la app y entrada suave del contenido. */
+.app-splash { display: none; }
+html.is-first-load .app-splash {
+    position: fixed; inset: 0; z-index: 20000; display: grid; place-items: center;
+    background: var(--bg, var(--surface)); pointer-events: none;
+    animation: splash-out 420ms var(--ease-menu) 650ms forwards;
+}
+.app-splash-mark, .app-splash-ring { grid-area: 1 / 1; }
+.app-splash-mark { display: grid; place-items: center; width: 64px; height: 64px; animation: splash-mark-in 420ms var(--ease-menu) both; }
+.app-splash-mark img { width: 44px; height: 44px; }
+.app-splash-ring {
+    width: 88px; height: 88px; border-radius: 50%;
+    border: 4px solid color-mix(in srgb, var(--brand) 18%, transparent); border-top-color: var(--brand);
+    animation: spin 750ms linear infinite;
+}
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+@keyframes splash-mark-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+main.page { animation: page-in 320ms var(--ease-menu) both; }
+html.is-first-load main.page { animation-duration: 520ms; animation-delay: 620ms; }
+
+/* Cajón del celular centrado: nombres grandes, el actual en negrita y el resto en trazo fino. */
+@media (max-width: 980px) {
+    nav.nav#main-nav { align-items: center; gap: 6px; padding: clamp(32px, 9vh, 88px) 24px 40px; text-align: center; }
+    nav.nav#main-nav.is-open, body.nav-open nav.nav#main-nav { grid-template-columns: min(100%, 360px); justify-content: center; }
+    nav.nav#main-nav > :is(.nav-home, .sidebar-module), nav.nav#main-nav > * { width: min(100%, 360px); }
+    nav.nav#main-nav .module-heading::after { margin-left: 0; }
+    nav.nav#main-nav .module-heading > span { margin-right: 0; }
+    #main-nav :is(.nav-home, .module-heading) {
+        justify-content: center; gap: 6px; min-height: 56px; padding: 12px 16px;
+        font-size: 1.25rem; font-weight: 300; background: transparent; box-shadow: none; border-left: 0;
+    }
+    #main-nav :is(.module-icon, .rail-home-icon, .module-description) { display: none; }
+    #main-nav .module-heading > span { flex: none; }
+    #main-nav .module-heading::after { font-size: 18px; }
+    #main-nav :is(.nav-home[aria-current="page"], .module-heading.is-current) { font-weight: 700; color: var(--brand-strong); background: transparent; box-shadow: none; }
+    #main-nav .sidebar-module[open] { background: var(--surface-soft); box-shadow: inset 0 0 0 1px var(--line); }
+    #main-nav .module-links { justify-items: center; padding: 0 0 12px; }
+    #main-nav .module-links .nav-link { justify-content: center; min-height: 44px; font-size: 1.05rem; font-weight: 300; box-shadow: none; }
+    #main-nav .module-links .nav-link[aria-current="page"] { font-weight: 700; color: var(--brand-strong); background: transparent; box-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    main.page, html.is-first-load main.page, .app-splash-mark, .app-splash-ring { animation: none !important; }
+    html.is-first-load .app-splash { display: none; }
+}
