@@ -2304,7 +2304,7 @@ def notifications_list(request):
         messages.success(request, "Notificaciones marcadas como leídas.")
         return redirect("notifications")
 
-    page_obj = paginate(request, user.notifications.select_related("movement__vehicle").all())
+    page_obj = paginate(request, user.notifications.select_related("movement__vehicle").order_by("-created_at", "-pk"))
     return render(
         request,
         "flota/notifications.html",
