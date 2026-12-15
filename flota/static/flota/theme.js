@@ -1,5 +1,6 @@
 /* Runs before styles: apply the stored, inherited or system theme before first paint. */
 (() => {
+    const script = document.currentScript;
     const key = "futuro-theme";
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const read = () => { try { return window.localStorage.getItem(key); } catch { return null; } };
@@ -36,6 +37,14 @@
         },
     };
     apply(preferred());
+    // Pantalla de marca sólo al abrir la app (una vez por sesión, nunca en formularios embebidos).
+    try {
+        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (script?.dataset.splash === "1" && window.parent === window && !calm && !window.sessionStorage.getItem("futuro-opened")) {
+            document.documentElement.classList.add("is-first-load");
+            window.sessionStorage.setItem("futuro-opened", "1");
+        }
+    } catch { /* sin almacenamiento: sin pantalla de marca */ }
     document.addEventListener("DOMContentLoaded", () => apply(window.FuturoTheme.get()));
     window.addEventListener("storage", (event) => { if (event.key === key || event.key === null) apply(preferred()); });
     media.addEventListener("change", () => { if (!["dark", "light"].includes(read())) apply(preferred()); });
