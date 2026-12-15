@@ -43,7 +43,7 @@
                                 </td>
                                 <td class="actions-col">
                                     <details class="row-menu">
-                                        <summary class="action-dot-button" aria-label="Acciones de {{ driver.name }}">Acciones</summary>
+                                        <summary class="action-dot-button" aria-label="Acciones de {{ driver.name }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                         <div class="row-menu-panel">
                                             <a class="button small" href="{% url 'driver_edit' driver.pk %}">Editar</a>
                                             <form method="post" action="{% url 'driver_delete' driver.pk %}" data-confirm="Se quitará «{{ driver.name }}» de la lista de choferes. Los movimientos ya registrados no cambian." data-confirm-title="¿Eliminar chofer?" data-confirm-label="Eliminar">
@@ -117,7 +117,7 @@
                                 </td>
                                 <td class="actions-col">
                                     <details class="row-menu">
-                                        <summary class="action-dot-button" aria-label="Acciones de {{ worksite.name }}">Acciones</summary>
+                                        <summary class="action-dot-button" aria-label="Acciones de {{ worksite.name }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                         <div class="row-menu-panel">
                                             <a class="button small" href="{% url 'worksite_edit' worksite.pk %}">Editar</a>
                                             <form method="post" action="{% url 'worksite_delete' worksite.pk %}" data-confirm="Se quitará «{{ worksite.name }}» de la lista de obras, junto con sus patentes de peaje. Los movimientos ya registrados no cambian." data-confirm-title="¿Eliminar obra?" data-confirm-label="Eliminar">

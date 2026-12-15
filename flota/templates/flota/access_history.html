@@ -75,7 +75,7 @@
                             <td data-label="Observación">{% if entry.notes %}<span class="text-clip" title="{{ entry.notes }}">{{ entry.notes }}</span>{% else %}—{% endif %}</td>
                             <td class="actions-col">
                                 <details class="row-menu">
-                                    <summary class="action-dot-button" aria-label="Acciones del acceso de {{ entry.vehicle_text|truncatechars:40 }}">Acciones</summary>
+                                    <summary class="action-dot-button" aria-label="Acciones del acceso de {{ entry.vehicle_text|truncatechars:40 }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         {% if not entry.exited_at %}
                                             <form method="post" action="{% url 'access_close' entry.pk %}">

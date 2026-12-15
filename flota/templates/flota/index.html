@@ -107,7 +107,7 @@
                             <span class="status {% if item.is_deleted %}deleted{% else %}closed{% endif %}">{{ item.status_label }}</span>
                             {% if item.kind == "movement" and not item.is_deleted %}
                                 <details class="row-menu">
-                                    <summary class="action-dot-button" aria-label="Acciones de {{ item.vehicle_label }}">Acciones</summary>
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ item.vehicle_label }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         <a class="button small" href="{% url 'movement_edit' item.pk %}?next={{ request.get_full_path|urlencode }}">Editar</a>
                                         <a class="button small danger-outline" href="{% url 'movement_delete' item.pk %}?next={{ request.get_full_path|urlencode }}">Eliminar</a>
@@ -115,7 +115,7 @@
                                 </details>
                             {% elif item.kind == "access" and request.app_user.can_manage_all %}
                                 <details class="row-menu">
-                                    <summary class="action-dot-button" aria-label="Acciones de {{ item.vehicle_label|truncatechars:40 }}">Acciones</summary>
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ item.vehicle_label|truncatechars:40 }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         <a class="button small" href="{% url 'access_edit' item.pk %}?next={{ request.get_full_path|urlencode }}">Editar</a>
                                     </div>

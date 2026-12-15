@@ -74,7 +74,7 @@
                             {% if item.kind == "movement" %}
                                 {% if not item.is_deleted %}
                                     <details class="row-menu">
-                                        <summary class="action-dot-button" aria-label="Acciones de {{ item.vehicle_label }}">Acciones</summary>
+                                        <summary class="action-dot-button" aria-label="Acciones de {{ item.vehicle_label }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                         <div class="row-menu-panel">
                                             {% if item.is_open %}
                                                 <a class="button small" href="{% url 'entry_close' item.pk %}">Registrar entrada</a>
@@ -86,7 +86,7 @@
                                 {% endif %}
                             {% elif request.app_user.can_manage_all %}
                                 <details class="row-menu">
-                                    <summary class="action-dot-button" aria-label="Acciones de {{ item.vehicle_label|truncatechars:40 }}">Acciones</summary>
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ item.vehicle_label|truncatechars:40 }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         {% if item.is_open %}
                                             <form method="post" action="{% url 'access_close' item.pk %}">

@@ -40,7 +40,7 @@
                             <td data-label="Estado"><span><span class="status {% if group.active %}success{% else %}neutral{% endif %}">{% if group.active %}Activo{% else %}Inactivo{% endif %}</span></span></td>
                             <td class="actions-col">
                                 <details class="row-menu">
-                                    <summary class="action-dot-button" aria-label="Acciones del grupo {{ group.name }}">Acciones</summary>
+                                    <summary class="action-dot-button" aria-label="Acciones del grupo {{ group.name }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         <a class="button small" href="{% url 'staff_group_detail' group.pk %}">Ver grupo</a>
                                         <a class="button small" href="{% url 'staff_group_edit' group.pk %}">Editar</a>

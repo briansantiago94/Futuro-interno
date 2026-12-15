@@ -74,7 +74,7 @@
                             <td data-label="Notas"{% if not archive.notes %} class="is-empty"{% endif %}>{% if archive.notes %}<span class="text-clip" title="{{ archive.notes }}">{{ archive.notes }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
                             <td class="actions-col">
                                 <details class="row-menu">
-                                    <summary class="action-dot-button" aria-label="Acciones de {{ archive.display_title }}">Acciones</summary>
+                                    <summary class="action-dot-button" aria-label="Acciones de {{ archive.display_title }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         <a class="button small" href="{% url 'spreadsheet_detail' archive.pk %}">Ver</a>
                                         <a class="button small" href="{% url 'spreadsheet_download' archive.pk %}">Descargar</a>
