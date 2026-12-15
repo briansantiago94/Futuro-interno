@@ -60,11 +60,12 @@
         ].map((selector) => doc.querySelector(selector)).filter((node) => node && node.getClientRects().length);
         header.forEach((node, index) => window.setTimeout(() => replay(node, "theme-wake", 1100), start + index * 80));
         const height = window.innerHeight;
-        const hoppers = [...doc.querySelectorAll("main :is(.button, .action-dot-button, .tag, svg.ico), .gate-dock .button")]
+        // Saltan las filas completas y, dentro de ellas, sus íconos y botones (como en la demo D).
+        const hoppers = [...doc.querySelectorAll("main :is(.outside-row, tbody > tr:not(.note-row), .user-card, .button, .action-dot-button, .tag, svg.ico), .gate-dock .button")]
             .filter((node) => !node.parentElement?.closest(".button, .action-dot-button, summary, .header-actions"))
             .map((node) => [node, node.getBoundingClientRect()])
             .filter(([, box]) => box.width && box.bottom > 0 && box.top < height)
-            .slice(0, 80);
+            .slice(0, 160);
         hoppers.forEach(([node, box]) => {
             window.setTimeout(() => replay(node, "theme-hop", 600), start + Math.max(0, box.top - originY) * 1.2);
         });
