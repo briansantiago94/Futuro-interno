@@ -219,15 +219,28 @@ def duration(delta):
     return f"{hours} h" if hours else f"{minutes} min"
 
 
+def trip_extras(movement):
+    """Remitos y peaje al final del aviso, después de la hora."""
+    extras = []
+    numbers = [number for number in movement.remittances.values_list("number", flat=True) if number]
+    if numbers:
+        extras.append(("Remito " if len(numbers) == 1 else "Remitos ") + ", ".join(numbers))
+    if movement.is_toll:
+        extras.append("\U0001F6A7")
+    return extras
+
+
 def movement_departed(movement):
-    details = [movement.driver_name, movement.destination, f"salió {hhmm(movement.departure_at)}"]
+    details = [movement.driver_name, movement.destination, f"salió {hhmm(movement.departure_at)}",
+               *trip_extras(movement)]
     notify(MOVEMENTS, f"Salió {movement.vehicle.display_name}", " · ".join(part for part in details if part),
            reverse("index"), f"viaje-{movement.pk}")
 
 
 def movement_returned(movement):
     away = duration(movement.return_at - movement.departure_at)
-    details = [movement.driver_name, f"volvió {hhmm(movement.return_at)}", f"estuvo afuera {away}"]
+    details = [movement.driver_name, f"volvió {hhmm(movement.return_at)}", f"estuvo afuera {away}",
+               *trip_extras(movement)]
     notify(MOVEMENTS, f"Volvió {movement.vehicle.display_name}", " · ".join(part for part in details if part),
            reverse("index"), f"viaje-{movement.pk}")
 

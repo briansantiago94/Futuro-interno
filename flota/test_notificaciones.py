@@ -9,7 +9,7 @@ from django.test import Client, TestCase, modify_settings, override_settings
 from django.utils import timezone
 
 from . import push, test_isolation  # noqa: F401
-from .models import AppUser, AttendancePunch, FrequentDriver, FichadorSync, Movement, PushDevice, StaffMember, Vehicle
+from .models import AppUser, AttendancePunch, FrequentDriver, FichadorSync, Movement, MovementRemittance, PushDevice, StaffMember, Vehicle
 
 ZONE = timezone.get_fixed_timezone(-180)
 
@@ -160,6 +160,19 @@ class MovementPushTests(PushTestCase):
         self.assertIn("Juan Pérez", messages[0]["body"])
         self.assertIn("estuvo afuera 2 h 5 min", messages[1]["body"])
         self.assertTrue(all(item["device"].user == self.operator for item in self.sent))
+        self.assertNotIn("Remito", messages[0]["body"])
+        self.assertNotIn("\U0001F6A7", messages[0]["body"])
+
+    def test_remittance_and_toll_go_after_the_time(self):
+        self.device(self.operator, [PushDevice.KIND_MOVEMENTS])
+        movement = Movement.objects.create(vehicle=self.vehicle, driver_name="Rudi", destination="Obra Sur",
+                                           departure_at=timezone.now(), is_toll=True)
+        MovementRemittance.objects.create(movement=movement, number="0001-555")
+        with self.captureOnCommitCallbacks(execute=True):
+            push.movement_departed(movement)
+        body = self.decrypt(self.sent[0])["body"]
+        self.assertTrue(body.endswith(" · Remito 0001-555 · \U0001F6A7"), body)
+        self.assertLess(body.index("salió"), body.index("Remito"))
 
     def test_overdue_vehicle_is_announced_once_and_day_summary_once(self):
         device = self.device(self.operator, [PushDevice.KIND_OVERDUE], overdue_hours=8)
