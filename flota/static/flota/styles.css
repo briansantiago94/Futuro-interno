@@ -2495,3 +2495,18 @@ html { touch-action: manipulation; }
 /* 35. Entrada y salida de cada fila: sólo el ícono, cuadrado como el lápiz. */
 .offline-outside-row .outside-edit { width: 36px; padding: 0; justify-content: center; }
 @media (max-width: 640px) { .offline-outside-row .outside-edit { width: 44px; } }
+
+/* 36. Saltito al cambiar el tema ============================================
+   app.js agrega estas clases después de cambiar entre claro y oscuro. */
+.theme-hop { animation: theme-hop 500ms cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes theme-hop { 0%, 100% { translate: 0 0; } 40% { translate: 0 -4px; } }
+html .theme-toggle.theme-wake svg { animation: icon-swap 500ms cubic-bezier(.34, 1.56, .64, 1) both; }
+.settings-menu > summary.theme-wake svg { animation: gear-spin 750ms cubic-bezier(.34, 1.56, .64, 1) both; }
+.notifications-menu > summary.theme-wake svg { animation: bell-swing 900ms var(--ease-out) both; }
+.notifications-menu > summary.theme-wake::before { animation: bell-wave 1s ease-out both; }
+.notifications-menu > summary.theme-wake::after { animation: bell-wave 1s 250ms ease-out both; }
+.user-menu > .user-trigger.theme-wake::after { animation: chevron-wave 800ms var(--ease-out) both; }
+@keyframes chevron-wave {
+    0%, 100% { transform: rotate(45deg); } 25% { transform: translateY(4px) rotate(45deg); }
+    55% { transform: translateY(3px) rotate(225deg); }
+}

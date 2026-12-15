@@ -45,6 +45,30 @@
     doc.addEventListener("toggle", (event) => {
         if (event.target instanceof Element && event.target.matches(".row-menu, .user-menu")) event.target.classList.add("was-opened");
     }, true);
+    /* Al cambiar el tema, los íconos de la barra se animan solos (sin abrir menús) y
+       los botones de la página dan un saltito en cascada de arriba hacia abajo. */
+    const replay = (node, className, ms) => {
+        node.classList.remove(className);
+        void node.offsetWidth;
+        node.classList.add(className);
+        window.setTimeout(() => node.classList.remove(className), ms);
+    };
+    const wakeAfterTheme = (originY) => {
+        const start = 1900 * 0.3;
+        const header = [
+            "[data-theme-toggle]", ".settings-menu > summary", ".notifications-menu > summary", ".user-menu > summary",
+        ].map((selector) => doc.querySelector(selector)).filter((node) => node && node.getClientRects().length);
+        header.forEach((node, index) => window.setTimeout(() => replay(node, "theme-wake", 1100), start + index * 80));
+        const height = window.innerHeight;
+        const hoppers = [...doc.querySelectorAll("main :is(.button, .action-dot-button, .tag, svg.ico), .gate-dock .button")]
+            .filter((node) => !node.parentElement?.closest(".button, .action-dot-button, summary, .header-actions"))
+            .map((node) => [node, node.getBoundingClientRect()])
+            .filter(([, box]) => box.width && box.bottom > 0 && box.top < height)
+            .slice(0, 80);
+        hoppers.forEach(([node, box]) => {
+            window.setTimeout(() => replay(node, "theme-hop", 600), start + Math.max(0, box.top - originY) * 1.2);
+        });
+    };
     /* Cambio de tema: el tema nuevo se expande en un círculo desde el sol o la luna. */
     let themeTransition = null;
     doc.addEventListener("click", (event) => {
@@ -65,6 +89,7 @@
                 { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
                 { duration: 1900, easing: "cubic-bezier(.45, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" },
             );
+            wakeAfterTheme(y);
         }).catch(() => {});
         themeTransition.finished.finally(() => { themeTransition = null; done(); });
     });
