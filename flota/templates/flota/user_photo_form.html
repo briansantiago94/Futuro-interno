@@ -27,7 +27,7 @@
         </div>
         <div class="field">
             <label for="{{ form.photo.auto_id }}">{% if request.app_user.photo %}Nueva foto{% else %}{{ form.photo.label }}{% endif %}</label>
-            <input type="file" name="{{ form.photo.html_name }}" id="{{ form.photo.auto_id }}" accept="{{ form.photo.field.widget.attrs.accept }}"{% if form.photo.errors %} aria-invalid="true" aria-describedby="{{ form.photo.auto_id }}_error"{% endif %}>
+            <input type="file" name="{{ form.photo.html_name }}" id="{{ form.photo.auto_id }}" accept="{{ form.photo.field.widget.attrs.accept }}" data-photo-crop{% if form.photo.errors %} aria-invalid="true" aria-describedby="{{ form.photo.auto_id }}_error"{% endif %}>
             <small class="field-help">JPG, PNG o WEBP, hasta 4 MB.</small>
             {% if request.app_user.photo %}
                 <label class="field checkbox">

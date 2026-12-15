@@ -2510,3 +2510,22 @@ html .theme-toggle.theme-wake svg { animation: icon-swap 500ms cubic-bezier(.34,
     0%, 100% { transform: rotate(45deg); } 25% { transform: translateY(4px) rotate(45deg); }
     55% { transform: translateY(3px) rotate(225deg); }
 }
+
+/* 37. Editor de foto de perfil (photo-crop.js) ============================== */
+.photo-crop-dialog { width: min(420px, calc(100vw - 24px)); }
+.photo-crop-help { margin: 6px 0 14px; color: var(--muted); font-size: var(--text-sm); }
+.photo-crop-stage {
+    position: relative; width: min(320px, 100%); aspect-ratio: 1; margin: 0 auto; overflow: hidden;
+    border-radius: 14px; background: #111827; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.photo-crop-stage.is-dragging { cursor: grabbing; }
+.photo-crop-stage:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+.photo-crop-image { position: absolute; left: 50%; top: 50%; max-width: none; transform-origin: center; pointer-events: none; }
+.photo-crop-mask {
+    position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+    box-shadow: 0 0 0 999px rgba(15, 23, 42, .6); outline: 2px solid rgba(255, 255, 255, .85); outline-offset: -2px;
+}
+.photo-crop-tools { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; }
+.photo-crop-zoom { flex: 1 1 auto; max-width: 200px; accent-color: var(--brand-strong); }
+.photo-crop-step { width: 36px; padding: 0; font-size: 18px; justify-content: center; }
+.photo-crop-again { margin-top: 8px; }
