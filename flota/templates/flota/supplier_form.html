@@ -19,7 +19,7 @@
             <p class="form-note span-all">La hora de ingreso se registra sola al guardar.</p>
         {% endif %}
         {% for field in form.visible_fields %}
-            <label class="field{% if field.name == 'merchandise' %} span-all{% endif %}">
+            <label class="field{% if field.name == 'merchandise' or field.name == 'exited_at' and not form.fields.entered_at %} span-all{% endif %}">
                 <span>{{ field.label }}</span>
                 {{ field }}
                 {% if field.help_text %}<small class="field-help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% elif field.name == "exited_at" %}<small class="field-help">{% if form.fields.entered_at %}Dejala vacía si el proveedor sigue en la obra.{% else %}Completala solo si ya se retiró. Si no, registrala después desde la lista.{% endif %}</small>{% endif %}

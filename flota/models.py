@@ -136,6 +136,11 @@ class AppUser(models.Model):
     def unread_notification_count(self):
         return self.notifications.filter(read_at__isnull=True).count()
 
+    @property
+    def recent_notifications(self):
+        """Las últimas 5, para el pop-up de la campanita."""
+        return list(self.notifications.select_related("movement")[:5])
+
     def set_password(self, raw_password):
         self.password_hash = make_password(raw_password)
         self.must_change_password = False
@@ -933,6 +938,25 @@ class Notification(models.Model):
     @property
     def is_read(self):
         return self.read_at is not None
+
+    @property
+    def age_label(self):
+        from django.utils.timesince import timesince
+        if (timezone.now() - self.created_at).total_seconds() < 60:
+            return "Recién"
+        return f"Hace {timesince(self.created_at, depth=1)}"
+
+    @property
+    def icon_name(self):
+        """Ícono del pop-up según el tipo de aviso."""
+        title = self.title.casefold()
+        if "borrad" in title or "elimin" in title:
+            return "eliminar"
+        if "editad" in title:
+            return "editar"
+        if "portería" in title or "porteria" in title:
+            return "porteria"
+        return "campana"
 
     @property
     def has_movement_record(self):

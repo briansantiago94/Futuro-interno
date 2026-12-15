@@ -1,5 +1,6 @@
 {% load flota_icons %}
 <div class="trash-toggle-field{% if span_all %} span-all{% endif %}">
+    <span class="trash-toggle-title" aria-hidden="true">Basura</span>
     <label class="trash-toggle" title="Con basura">
         {{ field }}
         {% icon "basura" css="trash-toggle-icon" %}
