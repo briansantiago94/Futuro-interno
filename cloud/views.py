@@ -3,7 +3,6 @@ import functools
 import hashlib
 import json
 import secrets
-from datetime import timedelta
 from urllib.parse import urlencode
 import requests
 from django.conf import settings
@@ -20,9 +19,9 @@ from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from flota.access import login_app_user, logout_app_user, session_fingerprint
 from flota.models import AppUser
-from flota.permissions import KEYS, CHOICES
+from flota.permissions import KEYS
 from .models import AdminGrant, AdminAudit, Provision
-from flota.pwa import manifest
+from flota.pwa import manifest  # noqa: F401 (cloud/urls.py la usa como views.manifest)
 from .security import (allow_login, admin_action, active_grant, client_ip, ADMIN_VERIFICATION_TTL,
                        VERIFIED_NEXT_PATHS, restore_owner_admin)
 
@@ -242,8 +241,11 @@ def user_write(request, pk=None):
             validate_password(password)
         if AppUser.objects.filter(name__iexact=name).exclude(pk=pk).exists():
             return JsonResponse({'error': 'El nombre ya existe.'}, status=400)
-    except (ValueError, UnicodeError, ValidationError) as exc:
-        return JsonResponse({'error': 'Datos inválidos o contraseña que no cumple los requisitos.'}, status=400)
+    except ValidationError as exc:
+        # Decir qué requisito falta: "muy corta", "muy común", etc.
+        return JsonResponse({'error': 'La contraseña no cumple los requisitos: ' + ' '.join(exc.messages)}, status=400)
+    except (ValueError, UnicodeError):
+        return JsonResponse({'error': 'Datos inválidos.'}, status=400)
     target = get_object_or_404(AppUser.objects.select_for_update(), pk=pk) if pk else AppUser()
     grant = active_grant(request, request.path)
     if not grant:

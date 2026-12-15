@@ -13,23 +13,52 @@ class UnconfiguredMediaStorage(Storage):
 
 
 import os
+import threading
+import time
 from urllib.parse import quote, urlsplit
 import requests
 from storages.backends.s3 import S3Storage
+
+# Firmas recientes por archivo: cada página reutiliza la misma URL unos minutos en vez
+# de pedir una nueva a Supabase (más rápido, y el navegador puede guardar la imagen).
+SIGNED_TTL = 240
+FAILED_TTL = 60
+_signed_cache = {}
+_signed_lock = threading.Lock()
 
 
 class SupabasePrivateStorage(S3Storage):
     """S3 sólo en el servidor; al navegador se entregan tokens limitados al objeto."""
 
     def url(self, name, parameters=None, expire=None, http_method=None):
+        origin = os.environ['SUPABASE_URL'].rstrip('/')
+        path = quote(self.bucket_name + '/' + self._normalize_name(name), safe='/')
+        key = origin + '/' + path
+        now = time.monotonic()
+        with _signed_lock:
+            cached = _signed_cache.get(key)
+        if cached and cached[0] > now:
+            if cached[1] is None:
+                raise FileNotFoundError('El archivo no está disponible.')
+            return cached[1]
+        try:
+            url = self._sign(origin, path, expire)
+        except requests.HTTPError:
+            # Un archivo que falta no se vuelve a pedir en cada página durante un minuto.
+            with _signed_lock:
+                _signed_cache[key] = (now + FAILED_TTL, None)
+            raise
+        with _signed_lock:
+            _signed_cache[key] = (now + SIGNED_TTL, url)
+        return url
+
+    def _sign(self, origin, path, expire):
         # El presign S3 con session_token expondría la credencial de servicio.
         # La API Storage firma un token distinto, limitado al archivo y su vencimiento.
-        origin = os.environ['SUPABASE_URL'].rstrip('/')
         secret = os.environ['SUPABASE_SERVICE_ROLE_KEY']
-        path = quote(self.bucket_name + '/' + self._normalize_name(name), safe='/')
         response = requests.post(origin + '/storage/v1/object/sign/' + path,
             headers={'Authorization': 'Bearer ' + secret, 'apikey': secret},
-            json={'expiresIn': min(int(expire or 300), 300)}, timeout=10)
+            json={'expiresIn': 300}, timeout=5)
         response.raise_for_status()
         signed = response.json()['signedURL']
         parsed = urlsplit(signed)

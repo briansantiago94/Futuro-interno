@@ -20,7 +20,7 @@
                 <svg class="nav-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="bar bar-top" d="M4 7h16"/><path class="bar bar-mid" d="M4 12h16"/><path class="bar bar-bottom" d="M4 17h16"/></svg>
                 <span class="sr-only">Menú</span>
             </button>
-            <a class="brand" href="{% url 'index' %}">
+            <a class="brand" href="{% url 'index' %}" aria-label="Futuro Construcciones: ir a Portería">
                 <span class="brand-mark" aria-hidden="true"><img class="brand-logo-image" src="{% static 'flota/brand-logo.png' %}" alt=""></span>
                 <span class="brand-name">Futuro Construcciones</span>
             </a>
@@ -109,7 +109,7 @@
         <nav class="nav" id="main-nav" aria-label="Navegación principal" data-nav>
             <a class="nav-link nav-home" href="{% url 'index' %}" aria-label="Portería">{% icon "porteria" css="rail-home-icon" %}<span>Portería</span></a>
             <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
-                <summary class="module-heading" id="nav-porteria">{% icon "camion" css="module-icon" %}<span>Flota<span class="module-description">Salidas, entradas y peajes</span></span></summary>
+                <summary class="module-heading" id="nav-porteria" aria-label="Flota">{% icon "camion" css="module-icon" %}<span>Flota<span class="module-description">Salidas, entradas y peajes</span></span></summary>
                 <div class="module-links">
                     <a class="nav-link" href="{% url 'departure_create' %}">Registrar salida</a>
                     <a class="nav-link" href="{% url 'entry_list' %}">Registrar entrada</a>
@@ -122,7 +122,7 @@
             </details>
             {% if request.app_user.can_open_menus %}
             <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
-                <summary class="module-heading" id="nav-obras">{% icon "recepcion" css="module-icon" %}<span>Recepción<span class="module-description">Visitas y entregas de materiales</span></span></summary>
+                <summary class="module-heading" id="nav-obras" aria-label="Recepción">{% icon "recepcion" css="module-icon" %}<span>Recepción<span class="module-description">Visitas y entregas de materiales</span></span></summary>
                 <div class="module-links">
                     <a class="nav-link" href="{% url 'access_history' %}">Accesos externos</a>
                     <a class="nav-link" href="{% url 'concrete_dashboard' %}">Entregas de hormigón</a>
@@ -132,14 +132,14 @@
                 </div>
             </details>
             <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
-                <summary class="module-heading" id="nav-personal">{% icon "personal" css="module-icon" %}<span>Personal<span class="module-description">Asistencia y horas trabajadas</span></span></summary>
+                <summary class="module-heading" id="nav-personal" aria-label="Personal">{% icon "personal" css="module-icon" %}<span>Personal<span class="module-description">Asistencia y horas trabajadas</span></span></summary>
                 <div class="module-links">
                     <a class="nav-link" href="{% url 'attendance_dashboard' %}">Control de asistencia</a>
                     <a class="nav-link" href="{% url 'reports_dashboard' %}?section=asistencia">Reportes de asistencia</a>
                 </div>
             </details>
             <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
-                <summary class="module-heading" id="nav-configuracion">{% icon "configuracion" css="module-icon" %}<span>Administración<span class="module-description">Catálogos y configuración</span></span></summary>
+                <summary class="module-heading" id="nav-configuracion" aria-label="Administración">{% icon "configuracion" css="module-icon" %}<span>Administración<span class="module-description">Catálogos y configuración</span></span></summary>
                 <div class="module-links">
                     <a class="nav-link" href="{% url 'vehicle_list' %}">Catálogo de vehículos</a>
                     <a class="nav-link" href="{% url 'catalog_list' %}" data-nav-match="/choferes/ /obras/">Choferes y obras</a>

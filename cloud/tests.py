@@ -140,6 +140,14 @@ class CloudAuthTests(TestCase):
         self.assertEqual(AdminAudit.objects.count(),2)
         self.assertNotEqual(AppUser.objects.get(name='Nuevo').password_hash, data['password'])
 
+    def test_weak_password_says_which_requirement_fails(self):
+        self.grant()
+        data = self.new_user_data(); data['password'] = '123'
+        response = self.post('/api/admin/users', data)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('La contraseña no cumple los requisitos:', response.json()['error'])
+        self.assertIn('corta', response.json()['error'])
+
     def test_grant_can_modify_another_target(self):
         self.grant()
         target = AppUser.objects.create(name='Otro perfil', role='operator')

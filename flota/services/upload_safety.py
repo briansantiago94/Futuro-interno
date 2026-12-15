@@ -1,6 +1,5 @@
 import re
 import zipfile
-from pathlib import Path
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from defusedxml.ElementTree import fromstring

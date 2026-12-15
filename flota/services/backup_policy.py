@@ -1,6 +1,5 @@
 """Tres capas locales; purga y retención restringidas exclusivamente a backups/."""
 import json
-import os
 import re
 import shutil
 import sqlite3
