@@ -2307,3 +2307,28 @@ p { text-wrap: pretty; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 2; }
+
+/* 26. Ingreso ===============================================================
+   Al entrar, el panel de marca crece hasta cubrir la pantalla (como el menú
+   lateral, pero más lento) y muestra un círculo de carga. */
+.login-brand-panel.is-floating { position: fixed; z-index: 120; margin: 0; box-sizing: border-box; overflow: hidden; }
+.login-brand-panel.is-covering {
+    transition: top 1100ms var(--ease-menu), left 1100ms var(--ease-menu), width 1100ms var(--ease-menu), height 1100ms var(--ease-menu);
+}
+.login-brand-holder { min-width: 0; }
+@keyframes login-status-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.login-entering {
+    display: grid; justify-items: center; gap: 14px; margin-top: 40px;
+    color: var(--muted); font-size: 15px; font-weight: 550;
+    opacity: 0; animation: login-status-in 500ms var(--ease-menu) 750ms forwards;
+}
+.login-entering-spinner {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 4px solid color-mix(in srgb, var(--brand) 22%, transparent); border-top-color: var(--brand-strong);
+    animation: spin 900ms linear infinite;
+}
+.login-entering-text { min-height: 1.4em; }
+@media (prefers-reduced-motion: reduce) {
+    .login-entering { animation: none; opacity: 1; }
+    .login-entering-spinner { animation: spin 1.6s linear infinite !important; animation-iteration-count: infinite !important; animation-duration: 1.6s !important; }
+}
