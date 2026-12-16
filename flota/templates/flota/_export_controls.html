@@ -6,9 +6,9 @@
     </select>
 </label>
 {% if submit_export %}
-    <button class="button export-action" type="submit" data-export-link><span data-export-label>Exportar Excel</span></button>
+    <button class="button export-action" type="submit" data-export-link data-export-kind="xlsx"><svg viewBox="0 0 24 24" aria-hidden="true" data-export-icon=""><path d="M4 3h16v18H4z M4 9h16 M4 15h16 M10 9v12"></path></svg><span data-export-label>Exportar Excel</span></button>
 {% else %}
-    <a class="button export-action" href="{{ export_url }}{% if export_query %}?{{ export_query }}{% endif %}" data-sync-query data-export-link><span data-export-label>Exportar Excel</span></a>
+    <a class="button export-action" href="{{ export_url }}{% if export_query %}?{{ export_query }}{% endif %}" data-sync-query data-export-link data-export-kind="xlsx"><svg viewBox="0 0 24 24" aria-hidden="true" data-export-icon=""><path d="M4 3h16v18H4z M4 9h16 M4 15h16 M10 9v12"></path></svg><span data-export-label>Exportar Excel</span></a>
 {% endif %}
 <button class="button" type="button" data-print-report data-print-source="{{ export_url }}" title="Imprimir">
     {% icon "imprimir" %}

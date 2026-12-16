@@ -266,7 +266,7 @@
             if (best > 0 && scores[index] === best) link.setAttribute("aria-current", "page");
             else link.removeAttribute("aria-current");
         });
-        header.querySelectorAll("details").forEach((menu) => {
+        header.querySelectorAll("details:not([data-sidebar-module])").forEach((menu) => {
             menu.querySelector("summary")?.classList.toggle("is-current", Boolean(headerMenuPanel(menu)?.querySelector('[aria-current="page"]')));
         });
         nav?.querySelectorAll("[data-sidebar-module]").forEach((module) => {
@@ -687,32 +687,47 @@
         loading.append(spinner, loadingText);
         frameBody.append(loading, frame);
         let loadingTimer;
+        let loadingShowTimer;
+        // El aviso de carga sólo aparece si de verdad tarda: si el formulario llega
+        // enseguida, mostrarlo un instante y sacarlo se ve como un parpadeo.
         const setLoading = (busy, text = "Cargando formulario…") => {
             clearTimeout(loadingTimer);
+            clearTimeout(loadingShowTimer);
             frameBody.classList.toggle("is-loading", busy);
             frame.setAttribute("aria-busy", String(busy));
             frame.inert = busy;
-            loading.hidden = !busy;
             loadingText.textContent = text;
-            if (busy) loadingTimer = setTimeout(() => {
-                loadingText.textContent = "Está tardando más de lo habitual. Esperá un momento; podés cerrar esta ventana si lo necesitás.";
-            }, 20000);
+            loading.hidden = true;
+            if (busy) {
+                loadingShowTimer = setTimeout(() => { loading.hidden = false; }, 300);
+                loadingTimer = setTimeout(() => {
+                    loadingText.textContent = "Está tardando más de lo habitual. Esperá un momento; podés cerrar esta ventana si lo necesitás.";
+                }, 20000);
+            }
         };
+        // Cada formulario recuerda su alto: la ventana abre con el tamaño final en vez
+        // de crecer cuando llega el contenido.
+        const sizeKey = `futuro-alto-formulario:${url.pathname}`;
+        const rememberedHeight = (() => { try { return Number(window.localStorage.getItem(sizeKey)) || 0; } catch { return 0; } })();
+        if (rememberedHeight) frame.style.height = `${Math.min(rememberedHeight, window.innerHeight - 120)}px`;
         let submitted = null;
         let keepAlert = false;
         let sizeObserver = null;
         let resizeTicket = 0;
         const showAlert = (text) => { alert.replaceChildren(element("p", "", text)); alert.hidden = false; };
+        const fitNow = () => {
+            const main = frame.contentDocument?.querySelector("main.page");
+            if (!main || !dialog.open) return;
+            // Todos los formularios comparten el ancho del CSS; medir tablas de ancho 100% lo agrandaba sin fin.
+            const alertHeight = alert.hidden ? 0 : alert.getBoundingClientRect().height + 12;
+            const available = window.innerHeight - 40 - headerBar.getBoundingClientRect().height - alertHeight - 2;
+            const natural = Math.ceil(main.getBoundingClientRect().height);
+            frame.style.height = `${Math.max(1, Math.min(natural, available))}px`;
+            try { if (natural > 40) window.localStorage.setItem(sizeKey, String(natural)); } catch { /* sin almacenamiento */ }
+        };
         const fitContent = () => {
             cancelAnimationFrame(resizeTicket);
-            resizeTicket = requestAnimationFrame(() => {
-                const main = frame.contentDocument?.querySelector("main.page");
-                if (!main || !dialog.open) return;
-                // Todos los formularios comparten el ancho del CSS; medir tablas de ancho 100% lo agrandaba sin fin.
-                const alertHeight = alert.hidden ? 0 : alert.getBoundingClientRect().height + 12;
-                const available = window.innerHeight - 40 - headerBar.getBoundingClientRect().height - alertHeight - 2;
-                frame.style.height = `${Math.max(1, Math.min(Math.ceil(main.getBoundingClientRect().height), available))}px`;
-            });
+            resizeTicket = requestAnimationFrame(fitNow);
         };
         window.addEventListener("resize", fitContent);
         frame.addEventListener("load", () => {
@@ -749,6 +764,8 @@
             title.textContent = cleanText(frameDoc.querySelector("h1")) || title.textContent;
             frame.title = title.textContent;
             setupEntryMode(frameDoc);
+            // Primero el tamaño final y recién después se muestra el contenido.
+            fitNow();
             setLoading(false);
             // Chromium ignora autofocus dentro de iframes: se aplica a mano si no hay errores que enfocar.
             const autofocus = frameDoc.querySelector("main.page [autofocus]:not([disabled])");
@@ -790,6 +807,7 @@
         close.addEventListener("click", () => dialog.close());
         dialog.addEventListener("close", () => {
             clearTimeout(loadingTimer);
+            clearTimeout(loadingShowTimer);
             sizeObserver?.disconnect();
             cancelAnimationFrame(resizeTicket);
             window.removeEventListener("resize", fitContent);
