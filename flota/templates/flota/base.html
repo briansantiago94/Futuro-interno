@@ -74,12 +74,9 @@
                             {% icon "configuracion" %}
                         </summary>
                         <div class="menu-panel">
-                            <p class="menu-heading">Configuración</p>
-                            <a href="{% url 'vehicle_list' %}">Vehículos</a>
-                            <a href="{% url 'catalog_list' %}" data-nav-match="/choferes/ /obras/">Choferes y obras</a>
-                            <a href="{% url 'supplier_catalog' %}">Proveedores habituales</a>
-                            <a href="{% url 'user_list' %}">Usuarios</a>
-                            <a href="{% url 'spreadsheet_list' %}">Archivos</a>
+                            <p class="menu-heading">Administración</p>
+                            <a href="{% url 'user_list' %}">Usuarios y permisos</a>
+                            <a href="{% url 'spreadsheet_list' %}">Planillas e importaciones</a>
                             <a href="{% url 'database_export' %}" data-nav-match="/configuracion/importar-base/ /configuracion/restaurar-respaldo/">Restauración de Emergencia</a>
                             {% if cloud_backup_admin %}<a href="{% url 'database_download' %}" download>Descargar último backup-db</a>{% endif %}
                         </div>
@@ -108,42 +105,47 @@
         </div>
         <nav class="nav" id="main-nav" aria-label="Navegación principal" data-nav>
             <a class="nav-link nav-home" href="{% url 'index' %}" aria-label="Portería">{% icon "porteria" css="rail-home-icon" %}<span>Portería</span></a>
+            {% comment %}Módulos y enlaces ordenados por uso real (registros de los últimos 30 días):
+            Flota es lo diario, después Personal, Recepción y Administración.{% endcomment %}
             <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
-                <summary class="module-heading" id="nav-porteria" aria-label="Flota">{% icon "camion" css="module-icon" %}<span>Flota<span class="module-description">Salidas, entradas y peajes</span></span></summary>
+                <summary class="module-heading" id="nav-porteria" aria-label="Flota">{% icon "camion" css="module-icon" %}<span>Flota<span class="module-description">Viajes, peajes y vehículos</span></span></summary>
                 <div class="module-links">
                     <a class="nav-link" href="{% url 'departure_create' %}">Registrar salida</a>
                     <a class="nav-link" href="{% url 'entry_list' %}">Registrar entrada</a>
                     <a class="nav-link" href="{% url 'full_history' %}" data-nav-match="/historial/ /movimientos/">Historial de movimientos</a>
                     {% if request.app_user.can_open_menus %}
-                    <a class="nav-link" href="{% url 'toll_dashboard' %}">Peajes y cargas</a>
+                    <a class="nav-link" href="{% url 'toll_dashboard' %}" data-nav-match="/peajes/movimientos/ /peajes/basura/">Peajes y basura</a>
+                    <a class="nav-link" href="{% url 'vehicle_list' %}">Vehículos y KM</a>
+                    <a class="nav-link" href="{% url 'catalog_list' %}" data-nav-match="/choferes/ /obras/">Choferes y obras</a>
                     <a class="nav-link" id="nav-reportes" href="{% url 'reports_dashboard' %}">Reportes de vehículos</a>
                     {% endif %}
                 </div>
             </details>
             {% if request.app_user.can_open_menus %}
             <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
+                <summary class="module-heading" id="nav-personal" aria-label="Personal">{% icon "personal" css="module-icon" %}<span>Personal<span class="module-description">Asistencia y horas trabajadas</span></span></summary>
+                <div class="module-links">
+                    <a class="nav-link" href="{% url 'attendance_dashboard' %}">Control de asistencia</a>
+                    <a class="nav-link" href="{% url 'reports_dashboard' %}?section=asistencia">Reportes de asistencia</a>
+                    <a class="nav-link" href="{% url 'staff_list' %}">Lista de personal</a>
+                    <a class="nav-link" href="{% url 'staff_group_list' %}">Grupos y horarios</a>
+                    <a class="nav-link" href="{% url 'attendance_import_list' %}">Cargas del fichador</a>
+                </div>
+            </details>
+            <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
                 <summary class="module-heading" id="nav-obras" aria-label="Recepción">{% icon "recepcion" css="module-icon" %}<span>Recepción<span class="module-description">Visitas y entregas de materiales</span></span></summary>
                 <div class="module-links">
                     <a class="nav-link" href="{% url 'access_history' %}">Accesos externos</a>
-                    <a class="nav-link" href="{% url 'concrete_dashboard' %}">Entregas de hormigón</a>
-                    {% if suppliers_in_use %}<a class="nav-link" href="{% url 'supplier_dashboard' %}">Entregas de proveedores</a>{% endif %}
+                    <a class="nav-link" href="{% url 'concrete_dashboard' %}" data-nav-match="/hormigon/historial/">Entregas de hormigón</a>
+                    {% if suppliers_in_use %}<a class="nav-link" href="{% url 'supplier_dashboard' %}" data-nav-match="/proveedores/historial/">Entregas de proveedores</a>{% endif %}
+                    <a class="nav-link" href="{% url 'supplier_catalog' %}">Proveedores habituales</a>
                     <a class="nav-link" href="{% url 'access_report_monthly' %}">Reporte mensual de accesos</a>
                     <a class="nav-link" href="{% url 'access_report_yearly' %}">Reporte anual de accesos</a>
                 </div>
             </details>
             <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
-                <summary class="module-heading" id="nav-personal" aria-label="Personal">{% icon "personal" css="module-icon" %}<span>Personal<span class="module-description">Asistencia y horas trabajadas</span></span></summary>
+                <summary class="module-heading" id="nav-configuracion" aria-label="Administración">{% icon "configuracion" css="module-icon" %}<span>Administración<span class="module-description">Usuarios, archivos y respaldos</span></span></summary>
                 <div class="module-links">
-                    <a class="nav-link" href="{% url 'attendance_dashboard' %}">Control de asistencia</a>
-                    <a class="nav-link" href="{% url 'reports_dashboard' %}?section=asistencia">Reportes de asistencia</a>
-                </div>
-            </details>
-            <details class="nav-group sidebar-module" data-sidebar-module data-hide-if-empty>
-                <summary class="module-heading" id="nav-configuracion" aria-label="Administración">{% icon "configuracion" css="module-icon" %}<span>Administración<span class="module-description">Catálogos y configuración</span></span></summary>
-                <div class="module-links">
-                    <a class="nav-link" href="{% url 'vehicle_list' %}">Catálogo de vehículos</a>
-                    <a class="nav-link" href="{% url 'catalog_list' %}" data-nav-match="/choferes/ /obras/">Choferes y obras</a>
-                    <a class="nav-link" href="{% url 'supplier_catalog' %}">Proveedores habituales</a>
                     <a class="nav-link" href="{% url 'user_list' %}">Usuarios y permisos</a>
                     <a class="nav-link" href="{% url 'spreadsheet_list' %}">Planillas e importaciones</a>
                     <a class="nav-link" href="{% url 'database_export' %}" data-nav-match="/configuracion/importar-base/ /configuracion/restaurar-respaldo/">Restauración de Emergencia</a>
