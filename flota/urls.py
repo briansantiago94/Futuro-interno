@@ -40,6 +40,7 @@ urlpatterns = [
     path("vehiculos/<int:pk>/editar/", views.vehicle_edit, name="vehicle_edit"),
     path("vehiculos/<int:pk>/eliminar/", views.vehicle_delete, name="vehicle_delete"),
     path("vehiculos/<int:pk>/control-km/", views.vehicle_cycle_mileage_mode, name="vehicle_cycle_mileage_mode"),
+    path("vehiculos/<int:pk>/km/editar/", views.vehicle_adjust_km, name="vehicle_adjust_km"),
     path("vehiculos/<int:pk>/activar/", views.vehicle_toggle_active, name="vehicle_toggle_active"),
     path("choferes-obras/", views.catalog_list, name="catalog_list"),
     path("choferes/nuevo/", views.driver_create, name="driver_create"),

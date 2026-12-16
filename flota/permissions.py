@@ -35,7 +35,7 @@ def bind(names, *permissions):
 
 bind('vehicle_list', 'vehicles.view')
 bind('vehicle_create', 'vehicles.create')
-bind('vehicle_edit vehicle_cycle_mileage_mode', 'vehicles.edit')
+bind('vehicle_edit vehicle_cycle_mileage_mode vehicle_adjust_km', 'vehicles.edit')
 bind('vehicle_delete', 'vehicles.delete')
 bind('vehicle_toggle_active', 'vehicles.activate')
 bind('catalog_list supplier_catalog', 'catalogs.view')
