@@ -905,9 +905,6 @@ body.nav-open .scroll-progress { opacity: 0; }
     gap: var(--block-gap);
 }
 .card form { display: grid; gap: var(--space-3); max-width: 560px; }
-.page > :is(.page-heading, .metrics, .section, .filters, .form-panel, .panel-grid) {
-    animation: fade-in 240ms ease-out;
-}
 .is-data-stale body { pointer-events: none; cursor: progress; }
 .page.is-narrow { max-width:var(--page-max); }
 /* Volver arriba: aparece después de 400 px de recorrido. */
@@ -2678,25 +2675,26 @@ html.is-first-load .app-splash {
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
 }
-/* Entrada escalonada: cada bloque aparece después del anterior, una sola vez
-   al cargar (las actualizaciones en vivo no vuelven a animar). */
+/* Entrada escalonada: sólo la primera vez que se abre la app en la sesión. Al pasar
+   de una pantalla a otra (salida, entrada, historial) el contenido aparece de una,
+   sin desaparecer y volver: eso se veía como un parpadeo. */
 @keyframes block-in {
     from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: none; }
 }
-html:not(.is-settled) main.page > * { animation: block-in var(--enter) var(--ease-menu) both; }
-html:not(.is-settled) main.page > :nth-child(2) { animation-delay: calc(var(--enter-step) * 1); }
-html:not(.is-settled) main.page > :nth-child(3) { animation-delay: calc(var(--enter-step) * 2); }
-html:not(.is-settled) main.page > :nth-child(4) { animation-delay: calc(var(--enter-step) * 3); }
-html:not(.is-settled) main.page > :nth-child(5) { animation-delay: calc(var(--enter-step) * 4); }
-html:not(.is-settled) main.page > :nth-child(n+6) { animation-delay: calc(var(--enter-step) * 5); }
+html.is-first-load:not(.is-settled) main.page > * { animation: block-in var(--enter) var(--ease-menu) both; }
+html.is-first-load:not(.is-settled) main.page > :nth-child(2) { animation-delay: calc(var(--enter-step) * 1); }
+html.is-first-load:not(.is-settled) main.page > :nth-child(3) { animation-delay: calc(var(--enter-step) * 2); }
+html.is-first-load:not(.is-settled) main.page > :nth-child(4) { animation-delay: calc(var(--enter-step) * 3); }
+html.is-first-load:not(.is-settled) main.page > :nth-child(5) { animation-delay: calc(var(--enter-step) * 4); }
+html.is-first-load:not(.is-settled) main.page > :nth-child(n+6) { animation-delay: calc(var(--enter-step) * 5); }
 /* Paneles y métricas: cascada dentro del bloque. */
-html:not(.is-settled) :is(.attendance-kpis, .metrics, .panel-grid) > * {
+html.is-first-load:not(.is-settled) :is(.attendance-kpis, .metrics, .panel-grid) > * {
     animation: block-in var(--enter) var(--ease-menu) both;
 }
-html:not(.is-settled) :is(.attendance-kpis, .metrics, .panel-grid) > :nth-child(2) { animation-delay: 60ms; }
-html:not(.is-settled) :is(.attendance-kpis, .metrics, .panel-grid) > :nth-child(3) { animation-delay: 120ms; }
-html:not(.is-settled) :is(.attendance-kpis, .metrics, .panel-grid) > :nth-child(n+4) { animation-delay: 180ms; }
+html.is-first-load:not(.is-settled) :is(.attendance-kpis, .metrics, .panel-grid) > :nth-child(2) { animation-delay: 60ms; }
+html.is-first-load:not(.is-settled) :is(.attendance-kpis, .metrics, .panel-grid) > :nth-child(3) { animation-delay: 120ms; }
+html.is-first-load:not(.is-settled) :is(.attendance-kpis, .metrics, .panel-grid) > :nth-child(n+4) { animation-delay: 180ms; }
 /* Al abrir la app, todo espera a que se vaya la pantalla de marca. */
 html.is-first-load:not(.is-settled) main.page > * { animation-delay: calc(620ms + var(--enter-step) * var(--i, 0)); }
 html.is-first-load:not(.is-settled) main.page > :nth-child(2) { --i: 1; }
@@ -2751,7 +2749,6 @@ main.page .reveal.is-revealed { opacity: 1; transform: none; }
     from { opacity: 0; transform: rotate(-90deg) scale(.6); }
     to { opacity: 1; transform: none; }
 }
-html.is-settled .theme-toggle svg { animation: icon-swap 420ms var(--ease-menu); }
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(root) { z-index: 1; }
