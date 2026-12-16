@@ -259,6 +259,26 @@ class Vehicle(models.Model):
         return self.display_name
 
 
+class VehicleKmAdjustment(models.Model):
+    """Corrección del KM (u horas, en máquinas) sin salida ni entrada: por ejemplo, un
+    uso interno que Portería no controla. Cuenta como una lectura más del odómetro."""
+
+    vehicle = models.ForeignKey(Vehicle, verbose_name="vehículo", on_delete=models.CASCADE, related_name="km_adjustments")
+    km = models.PositiveIntegerField("KM u horas")
+    previous_km = models.PositiveIntegerField("valor anterior", null=True, blank=True)
+    adjusted_at = models.DateTimeField("fecha", default=timezone.now)
+    user_name = models.CharField("usuario", max_length=120, blank=True)
+    note = models.CharField("motivo", max_length=120, blank=True)
+
+    class Meta:
+        ordering = ["-adjusted_at", "-pk"]
+        verbose_name = "corrección de KM"
+        verbose_name_plural = "correcciones de KM"
+
+    def __str__(self):
+        return f"{self.vehicle} · {self.km}"
+
+
 class FrequentDriver(models.Model):
     name = models.CharField("nombre", max_length=120, unique=True)
     active = models.BooleanField("activo", default=True)

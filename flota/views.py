@@ -68,6 +68,7 @@ from .forms import (
     SpreadsheetUploadForm,
     UserPhotoForm,
     VehicleForm,
+    VehicleKmAdjustmentForm,
     WorkSiteForm,
 )
 from .models import (
@@ -87,6 +88,7 @@ from .models import (
     StaffGroup,
     StaffMember,
     Vehicle,
+    VehicleKmAdjustment,
     WorkSite,
     worksite_match_key,
 )
@@ -634,6 +636,27 @@ def vehicle_edit(request, pk):
         messages.success(request, f"Ficha de {vehicle.display_name} actualizada.")
         return redirect("vehicle_list")
     return render(request, "flota/vehicle_form.html", {"form": form, "title": "Editar vehículo"})
+
+
+@require_full_access
+def vehicle_adjust_km(request, pk):
+    """Corrige el KM (u horas) actual sin registrar una salida ni una entrada."""
+    vehicle = get_object_or_404(Vehicle, pk=pk)
+    form = VehicleKmAdjustmentForm(request.POST or None, vehicle=vehicle, initial={"km": vehicle.current_km})
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            vehicle = Vehicle.objects.select_for_update().get(pk=vehicle.pk)
+            VehicleKmAdjustment.objects.create(
+                vehicle=vehicle, km=form.cleaned_data["km"], previous_km=vehicle.current_km,
+                user_name=getattr(current_app_user(request), "display_name", "") or "",
+                note=form.cleaned_data["note"].strip(),
+            )
+            recalculate_vehicle_current_km(vehicle)
+        messages.success(request, f"KM de {vehicle.display_name} actualizado a {vehicle.current_km:,}.".replace(",", "."))
+        return redirect("vehicle_list")
+    return render(request, "flota/vehicle_km_form.html", {
+        "form": form, "vehicle": vehicle, "adjustments": vehicle.km_adjustments.all()[:5],
+    })
 
 
 @require_full_access

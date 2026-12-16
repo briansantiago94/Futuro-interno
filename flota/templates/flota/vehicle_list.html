@@ -55,6 +55,7 @@
                                     <summary class="action-dot-button" aria-label="Acciones de {{ vehicle.name }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
                                     <div class="row-menu-panel">
                                         <a class="button small" href="{% url 'vehicle_edit' vehicle.pk %}">Editar</a>
+                                        {% if vehicle.uses_odometer and vehicle.id not in open_vehicle_ids %}<a class="button small" href="{% url 'vehicle_adjust_km' vehicle.pk %}">Corregir KM / horas</a>{% endif %}
                                         <a class="button small" href="{% url 'report_vehicle' vehicle.pk %}">Reporte del mes</a>
                                         <a class="button small" href="{% url 'history' %}?vehicle={{ vehicle.pk }}">Ver movimientos</a>
                                         <form method="post" action="{% url 'vehicle_delete' vehicle.pk %}" data-confirm="Solo se puede eliminar si no tiene movimientos. Si ya los tiene, inactivalo: deja de ofrecerse en las salidas y el historial se conserva." data-confirm-title="¿Eliminar {{ vehicle.name }}?" data-confirm-label="Eliminar">

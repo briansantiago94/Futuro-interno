@@ -16,6 +16,7 @@ from .models import (
     StaffMember,
     Vehicle,
     VehicleAlias,
+    VehicleKmAdjustment,
     WorkSite,
 )
 
@@ -150,3 +151,9 @@ class SpreadsheetArchiveAdmin(admin.ModelAdmin):
     search_fields = ("title", "original_name", "notes")
 
 # Register your models here.
+
+
+@admin.register(VehicleKmAdjustment)
+class VehicleKmAdjustmentAdmin(admin.ModelAdmin):
+    list_display = ("vehicle", "km", "previous_km", "adjusted_at", "user_name", "note")
+    list_filter = ("vehicle",)

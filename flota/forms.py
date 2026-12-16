@@ -629,6 +629,10 @@ def recalculate_vehicle_current_km(vehicle):
     ).only("departure_at", "departure_km", "return_at", "return_km")
     latest_at = None
     latest_km = None
+    # Las correcciones sin movimiento son lecturas del odómetro con su fecha.
+    adjustment = vehicle.km_adjustments.order_by("-adjusted_at", "-pk").first()
+    if adjustment:
+        latest_at, latest_km = adjustment.adjusted_at, adjustment.km
     for movement in movements:
         if movement.departure_km is not None and (latest_at is None or movement.departure_at >= latest_at):
             latest_at = movement.departure_at
@@ -639,6 +643,30 @@ def recalculate_vehicle_current_km(vehicle):
 
     vehicle.current_km = latest_km
     vehicle.save(update_fields=["current_km", "updated_at"])
+
+
+class VehicleKmAdjustmentForm(forms.Form):
+    km = forms.IntegerField(
+        label="KM u horas actuales", min_value=0, max_value=9_999_999,
+        widget=forms.NumberInput(attrs={"inputmode": "numeric", "autocomplete": "off"}),
+        help_text="El número que marca hoy el tablero. No registra una salida ni una entrada.",
+    )
+    note = forms.CharField(
+        label="Motivo", max_length=120, required=False,
+        widget=forms.TextInput(attrs={"placeholder": "Ej.: uso interno en el predio"}),
+    )
+
+    def __init__(self, *args, vehicle=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.vehicle = vehicle
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.vehicle is not None and Movement.objects.open().filter(vehicle=self.vehicle).exists():
+            raise ValidationError("El vehículo está afuera: el KM se actualiza al registrar su entrada.")
+        if self.vehicle is not None and not self.vehicle.uses_odometer:
+            raise ValidationError("Este vehículo no controla el KM del tablero.")
+        return cleaned
 
 
 class VehicleForm(forms.ModelForm):

@@ -1,0 +1,58 @@
+{% extends "flota/base.html" %}
+{% block title %}KM / horas de {{ vehicle.name }} | Futuro Construcciones{% endblock %}
+{% block content %}
+{% url 'vehicle_list' as back_url %}
+<header class="page-heading">
+    <div class="page-title">
+        <a class="back-link" href="{{ back_url }}">Vehículos</a>
+        <h1>KM / horas de {{ vehicle.name }}</h1>
+        <p class="page-subtitle">{{ vehicle.display_name }} · actual: {% if vehicle.current_km is None %}sin dato{% else %}{{ vehicle.current_km|floatformat:"0g" }}{% endif %}</p>
+    </div>
+</header>
+
+<section class="form-panel">
+    <form method="post" class="form-grid cols-2">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <p class="form-note span-all">Último registrado: <strong>{% if vehicle.current_km is None %}sin dato{% else %}{{ vehicle.current_km|floatformat:"0g" }}{% endif %}</strong>{% if vehicle.identifier %} · {{ vehicle.identifier }}{% endif %}</p>
+        <label class="field">
+            <span>{{ form.km.label }}</span>
+            {{ form.km }}
+            <small class="field-help">{{ form.km.help_text }}</small>
+            {{ form.km.errors }}
+        </label>
+        <label class="field">
+            <span>{{ form.note.label }}</span>
+            {{ form.note }}
+            <small class="field-help">Opcional. Queda guardado junto con tu usuario.</small>
+            {{ form.note.errors }}
+        </label>
+        <p class="form-note span-all">La próxima salida se controla contra este número. Usalo para un uso interno que Portería no registra o para corregir un dato mal cargado.</p>
+        <div class="form-actions">
+            <button class="button primary" type="submit">Guardar</button>
+            <a class="button" href="{{ back_url }}" data-dialog-close>Cancelar</a>
+        </div>
+    </form>
+</section>
+
+{% if adjustments %}
+<section class="section">
+    <div class="section-title"><h2>Últimas correcciones</h2></div>
+    <div class="table-wrap table-narrow table-stack">
+        <table>
+            <thead><tr><th scope="col">Fecha</th><th scope="col" class="num">Antes</th><th scope="col" class="num">Después</th><th scope="col">Usuario y motivo</th></tr></thead>
+            <tbody>
+                {% for item in adjustments %}
+                    <tr>
+                        <td>{{ item.adjusted_at|date:"d/m/Y H:i" }}</td>
+                        <td data-label="Antes" class="num">{% if item.previous_km is None %}—{% else %}{{ item.previous_km|floatformat:"0g" }}{% endif %}</td>
+                        <td data-label="Después" class="num">{{ item.km|floatformat:"0g" }}</td>
+                        <td data-label="Usuario y motivo">{{ item.user_name|default:"—" }}{% if item.note %}<span class="cell-subtext">{{ item.note }}</span>{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
