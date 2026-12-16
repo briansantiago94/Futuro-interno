@@ -21,6 +21,11 @@ class DesktopRedirectTests(unittest.TestCase):
         result = subprocess.run([NODE, str(script)], capture_output=True, text=True, timeout=60, cwd=script.parent.parent)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_sidebar_order_adapts_to_recent_use(self):
+        script = PROJECT_ROOT / "desktop" / "scripts" / "test-nav-orden.js"
+        result = subprocess.run([NODE, str(script)], capture_output=True, text=True, timeout=60, cwd=script.parent.parent)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_departure_km_script_handles_hidden_worksite(self):
         script = PROJECT_ROOT / "desktop" / "scripts" / "test-departure-km.js"
         result = subprocess.run([NODE, str(script)], capture_output=True, text=True, timeout=60, cwd=script.parent.parent)
