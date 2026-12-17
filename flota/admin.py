@@ -93,7 +93,7 @@ class AttendanceImportAdmin(admin.ModelAdmin):
 @admin.register(AttendancePunch)
 class AttendancePunchAdmin(admin.ModelAdmin):
     list_display = ("punched_at", "dni", "staff_member", "punch_type", "source_import", "source_line")
-    list_filter = ("punch_type", "punched_at")
+    list_filter = ("punch_type", "needs_review", "device_state", "manual_type", "punched_at")
     search_fields = ("dni", "staff_member__full_name", "raw_line")
 
 

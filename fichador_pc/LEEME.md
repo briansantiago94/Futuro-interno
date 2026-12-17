@@ -96,6 +96,8 @@ y reintenta reemplazar archivos bloqueados; al terminar o fallar vuelve a habili
   Para desactivarlos: `"avisos_en_vivo": false` en `privado\config.json`.
 - Primera lectura: conserva todo el historial en la cola local.
 - Compara ID de persona + fecha/hora con su SQLite y solo agrega novedades.
+- Guarda y envía también el botón apretado (Entrada/Salida). La web lo usa como una pista más: si contradice
+  el orden y el horario de la persona, lo corrige. Una cola de una versión anterior se actualiza sola al iniciar.
 - Las fichadas nuevas salen a la web en uno o dos segundos (avisos en tiempo real en el teléfono). En la hora
   pico, las que llegan dentro de los mismos 2 segundos viajan juntas, en lotes de hasta 50 registros.
   Si falla internet, reintenta cada minuto; sin pendientes no envía fichadas.

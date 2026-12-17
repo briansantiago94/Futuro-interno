@@ -2392,10 +2392,12 @@ class AttendanceTests(TestCase):
         self.assertEqual(response.status_code, 302)
         day = AttendanceDay.objects.get(dni="2")
         self.assertEqual(day.work_date.isoformat(), "2026-08-17")
-        self.assertEqual(day.status, AttendanceDay.COMPLETE)
+        # Un turno de tres días no se da por bueno: queda para revisar.
+        self.assertEqual(day.status, AttendanceDay.REVIEW)
         self.assertEqual(timezone.localtime(day.entry_at).day, 17)
         self.assertEqual(timezone.localtime(day.exit_at).day, 20)
         self.assertIn("posterior", day.notes)
+        self.assertIn("dudosas", day.notes)
 
     def test_attendance_dat_upload_reads_id_after_datetime(self):
         self.login_admin()

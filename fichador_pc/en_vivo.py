@@ -9,25 +9,23 @@ from struct import unpack
 
 EF_ATTLOG = 1
 CMD_REG_EVENT = 500
-# Tamaños de evento conocidos: (tamaño, formato del ID).
-SIZES = ((12, 'int'), (32, 'str'), (36, 'str'), (52, 'str'))
 
 
 def parse_events(data, decode_time):
-    """Devuelve (id, fecha) por cada fichada del paquete; corta ante un tamaño desconocido."""
+    """Devuelve (id, fecha, botón) por cada fichada del paquete; corta ante un tamaño desconocido."""
     events = []
     while len(data) >= 12:
         if len(data) == 12:
-            user_id, timehex, size = unpack('<I', data[:4])[0], data[6:12], 12
+            user_id, punch, timehex, size = unpack('<I', data[:4])[0], data[5], data[6:12], 12
         elif len(data) in (32, 36) or len(data) >= 52:
             size = 52 if len(data) >= 52 else len(data)
-            user_id, timehex = data[:24], data[26:32]
+            user_id, punch, timehex = data[:24], data[25], data[26:32]
         else:
             break  # tamaño desconocido: lo recupera la lectura completa
         data = data[size:]
         if isinstance(user_id, bytes):
             user_id = user_id.split(b'\x00')[0].decode(errors='ignore')
-        events.append((str(user_id), decode_time(timehex)))
+        events.append((str(user_id), decode_time(timehex), punch))
     return events
 
 
@@ -57,8 +55,8 @@ def listen(device, seconds, on_event, monotonic):
             command = unpack('<H', packet[offset:offset + 2])[0]
             if command != CMD_REG_EVENT:
                 continue
-            for user_id, stamp in parse_events(packet[offset + 8:], device._ZK__decode_timehex):
-                on_event(user_id, stamp)
+            for user_id, stamp, punch in parse_events(packet[offset + 8:], device._ZK__decode_timehex):
+                on_event(user_id, stamp, punch)
                 count += 1
     finally:
         try:

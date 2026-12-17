@@ -58,6 +58,7 @@ urlpatterns = [
     path("asistencia/cargas/<int:pk>/", views.attendance_import_detail, name="attendance_import_detail"),
     path("asistencia/cargas/<int:pk>/editar/", views.attendance_import_edit, name="attendance_import_edit"),
     path("asistencia/cargas/<int:pk>/eliminar/", views.attendance_import_delete, name="attendance_import_delete"),
+    path("asistencia/fichadas/<int:pk>/corregir/", views.attendance_punch_correct, name="attendance_punch_correct"),
     path("asistencia/grupos/", views.staff_group_list, name="staff_group_list"),
     path("asistencia/grupos/nuevo/", views.staff_group_create, name="staff_group_create"),
     path("asistencia/grupos/<int:pk>/", views.staff_group_detail, name="staff_group_detail"),

@@ -7,14 +7,13 @@ from django.utils import timezone
 from django.db import connection, transaction
 
 from .attendance_schedule import schedule_for, scheduled_datetimes
+from .punch_classifier import ENTRY, EXIT, classify, device_state_from_code
 from .models import AttendanceDay, AttendanceImport, AttendancePunch, StaffMember
 
 
 ENTRY_START = time(6, 0)
 ENTRY_END = time(12, 0)
 EXIT_START = time(12, 0)
-MAX_SHIFT_DURATION = timedelta(hours=18)
-MIN_SHIFT_DURATION = timedelta(minutes=15)
 EARLY_NIGHT_EXIT_END = time(5, 0)
 MORNING_ENTRY_START = time(5, 0)
 MORNING_ENTRY_END = time(9, 30)
@@ -190,28 +189,6 @@ def is_normal_entry_time(punched_at, staff_member=None):
     )
 
 
-def should_start_new_shift(punch, next_punch=None, staff_member=None):
-    # Para personal con jornada asignada no se infiere nunca el turno por hora.
-    if staff_member:
-        local_punch = timezone.localtime(punch.punched_at)
-        expected_entry, expected_exit = scheduled_datetimes(local_punch.date(), schedule_for(staff_member, local_punch.date()))
-        expected_duration = expected_exit - expected_entry
-        if next_punch:
-            duration_until_next = next_punch.punched_at - punch.punched_at
-            if MIN_SHIFT_DURATION <= duration_until_next <= expected_duration + timedelta(hours=6):
-                return True
-            # Una fichada posterior muy lejana no convierte automáticamente la
-            # primera en salida. Cuando no pueden formar un par, se clasifica
-            # según la jornada asignada y cada una inicia/cierra su propio día.
-        return abs(local_punch - expected_entry) <= abs(local_punch - expected_exit)
-
-    if next_punch:
-        duration_until_next = next_punch.punched_at - punch.punched_at
-        if MIN_SHIFT_DURATION <= duration_until_next <= MAX_SHIFT_DURATION:
-            return True
-    return is_normal_entry_time(punch.punched_at)
-
-
 def work_date_for_exit_without_entry(punch, staff_member=None):
     local_punched_at = timezone.localtime(punch.punched_at)
     if not staff_member:
@@ -233,14 +210,6 @@ def set_punch_type(punch, punch_type, dirty=None):
 def aware_datetime(work_date, punched_time):
     combined = datetime.combine(work_date, punched_time)
     return timezone.make_aware(combined, timezone.get_current_timezone())
-
-
-def max_shift_duration_for_entry(entry_punch, staff_member=None):
-    if staff_member:
-        local_entry = timezone.localtime(entry_punch.punched_at)
-        expected_entry, expected_exit = scheduled_datetimes(local_entry.date(), schedule_for(staff_member, local_entry.date()))
-        return (expected_exit - expected_entry) + timedelta(hours=6)
-    return MAX_SHIFT_DURATION
 
 
 def expected_exit_datetime(entry_punch, staff_member=None):
@@ -287,10 +256,22 @@ def parse_attendance_lines(raw_bytes, fallback_date=None):
                 "dni": dni,
                 "punched_at": punched_at,
                 "punch_type": classify_punch(punched_time),
+                "device_state": device_state_from_line(line),
             }
         )
 
     return parsed, skipped
+
+
+DAT_DATETIME = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}")
+
+
+def device_state_from_line(line):
+    """Botón apretado en las líneas DAT del reloj: ID, fecha, terminal, estado, verificación, código."""
+    parts = [part.strip() for part in line.split("\t")]
+    if len(parts) == 6 and DAT_DATETIME.fullmatch(parts[1]) and parts[3].isdigit():
+        return device_state_from_code(parts[3])
+    return ""
 
 
 def lock_attendance_ids(ids):
@@ -326,6 +307,7 @@ def import_attendance_punches(attendance_import, raw_bytes, fallback_date=None, 
                 "source_import": attendance_import,
                 "source_line": item["line_number"],
                 "raw_line": item["raw_line"][:500],
+                "device_state": item.get("device_state", ""),
             },
         )
         if created:
@@ -342,6 +324,10 @@ def import_attendance_punches(attendance_import, raw_bytes, fallback_date=None, 
             if punch.source_line is None:
                 punch.source_line = item["line_number"]
                 update_fields.append("source_line")
+            # Una carga posterior (por ejemplo el DAT del reloj) completa el botón que faltaba.
+            if not punch.device_state and item.get("device_state"):
+                punch.device_state = item["device_state"]
+                update_fields.append("device_state")
             if update_fields:
                 punch.save(update_fields=update_fields)
         affected_dnis.add(punch.dni)
@@ -386,66 +372,27 @@ def rebuild_attendance_days_for_dni(dni, attendance_import=None):
     if not punches:
         return
 
-    pairs_by_date = defaultdict(list)
-    open_entry = None
+    result = classify(punches, staff_member)
     dirty_punches = []
+    for punch, decision in zip(punches, result.decisions):
+        punch_type = {ENTRY: AttendancePunch.ENTRY, EXIT: AttendancePunch.EXIT}.get(decision.label, AttendancePunch.UNKNOWN)
+        note = decision.note[:200]
+        if (punch.punch_type, punch.classification_note, punch.needs_review) != (punch_type, note, decision.needs_review):
+            punch.punch_type, punch.classification_note, punch.needs_review = punch_type, note, decision.needs_review
+            dirty_punches.append(punch)
 
-    for index, punch in enumerate(punches):
-        next_punch = punches[index + 1] if index + 1 < len(punches) else None
-
-        if open_entry is None:
-            if should_start_new_shift(punch, next_punch, staff_member):
-                set_punch_type(punch, AttendancePunch.ENTRY, dirty_punches)
-                open_entry = punch
-            else:
-                set_punch_type(punch, AttendancePunch.EXIT, dirty_punches)
-                pairs_by_date[work_date_for_exit_without_entry(punch, staff_member)].append(
-                    {"entry": None, "exit": punch}
-                )
-            continue
-
-        duration = punch.punched_at - open_entry.punched_at
-        if duration < MIN_SHIFT_DURATION:
-            set_punch_type(punch, AttendancePunch.UNKNOWN, dirty_punches)
-            continue
-
-        if duration <= max_shift_duration_for_entry(open_entry, staff_member):
-            set_punch_type(punch, AttendancePunch.EXIT, dirty_punches)
-            work_date = timezone.localdate(open_entry.punched_at)
-            pairs_by_date[work_date].append({"entry": open_entry, "exit": punch})
-            open_entry = None
-            continue
-
-        if should_start_new_shift(punch, next_punch, staff_member):
-            pairs_by_date[timezone.localdate(open_entry.punched_at)].append(
-                {
-                    "entry": open_entry,
-                    "exit": None,
-                    "exit_at": expected_exit_datetime(open_entry, staff_member),
-                    "estimated_exit": True,
-                }
-            )
-            set_punch_type(punch, AttendancePunch.ENTRY, dirty_punches)
-            open_entry = punch
+    pairs_by_date = defaultdict(list)
+    for pair in result.pairs:
+        if pair["entry"] is not None:
+            work_date = timezone.localdate(pair["entry"].punched_at)
         else:
-            set_punch_type(punch, AttendancePunch.EXIT, dirty_punches)
-            pairs_by_date[timezone.localdate(open_entry.punched_at)].append(
-                {
-                    "entry": open_entry,
-                    "exit": punch,
-                    "exit_at": punch.punched_at,
-                    "delayed_exit": True,
-                }
-            )
-            open_entry = None
-
-    if open_entry is not None:
-        pairs_by_date[timezone.localdate(open_entry.punched_at)].append(
-            {"entry": open_entry, "exit": None}
-        )
+            work_date = work_date_for_exit_without_entry(pair["exit"], staff_member)
+        pairs_by_date[work_date].append(pair)
 
     if dirty_punches:
-        AttendancePunch.objects.bulk_update(dirty_punches, ["punch_type"], batch_size=500)
+        AttendancePunch.objects.bulk_update(
+            dirty_punches, ["punch_type", "classification_note", "needs_review"], batch_size=500
+        )
 
     unknown_by_date = defaultdict(int)
     for punch in punches:
@@ -470,10 +417,20 @@ def rebuild_attendance_days_for_dni(dni, attendance_import=None):
             notes.append("Salida tomada de una fichada posterior fuera del horario normal.")
         if unknown_by_date.get(work_date):
             notes.append("Hay fichadas duplicadas o fuera de par.")
+        day_punches = [punch for pair in pairs for punch in (pair["entry"], pair["exit"]) if punch]
+        doubtful = any(punch.needs_review for punch in day_punches)
+        if doubtful:
+            notes.append("Hay fichadas dudosas para revisar.")
+        if any(punch.classification_note.startswith("Se apretó") for punch in day_punches):
+            notes.append("Se corrigió un botón mal apretado en el reloj.")
+        if any(punch.manual_type for punch in day_punches):
+            notes.append("Incluye correcciones manuales.")
 
         if staff_member is None:
             status = AttendanceDay.UNKNOWN_PERSON
             notes.append("ID no cargado en personal.")
+        elif doubtful:
+            status = AttendanceDay.REVIEW
         elif not entry_at and exit_at:
             status = AttendanceDay.MISSING_ENTRY
         elif entry_at and not exit_at:

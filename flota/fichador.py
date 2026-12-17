@@ -14,6 +14,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from .attendance_import import classify_punch, import_attendance_punches
+from .punch_classifier import device_state_from_code
 from .models import AttendanceImport, AttendancePunch, FichadorSync, StaffMember
 
 MAX_BYTES = 100_000
@@ -38,9 +39,12 @@ def validate(payload):
         raise ValueError
     parsed = []
     for item in records:
-        if not isinstance(item, dict) or set(item) != {'id', 'fecha_hora'}:
+        # 'estado' (botón del reloj) es opcional: los agentes anteriores no lo mandan.
+        if not isinstance(item, dict) or set(item) not in ({'id', 'fecha_hora'}, {'id', 'fecha_hora', 'estado'}):
             raise ValueError
-        uid, stamp = item['id'], item['fecha_hora']
+        uid, stamp, state = item['id'], item['fecha_hora'], item.get('estado')
+        if 'estado' in item and (type(state) is not int or not 0 <= state <= 255):
+            raise ValueError
         if not isinstance(uid, str) or not re.fullmatch(r'[0-9]{1,12}', uid):
             raise ValueError
         if not isinstance(stamp, str) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}', stamp):
@@ -48,6 +52,7 @@ def validate(payload):
         dt = datetime.strptime(stamp, '%Y-%m-%dT%H:%M:%S')
         parsed.append({'dni': uid, 'punched_at': timezone.make_aware(dt, ZONE),
                        'punch_type': classify_punch(dt.time()),
+                       'device_state': device_state_from_code(state),
                        'line_number': len(parsed) + 1, 'raw_line': uid + ' ' + stamp})
     return parsed
 
