@@ -3,9 +3,11 @@ import functools
 import hashlib
 import json
 import secrets
+from importlib import import_module
 from urllib.parse import urlencode
 import requests
 from django.conf import settings
+from django.core import signing
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -17,7 +19,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
-from flota.access import login_app_user, logout_app_user, session_fingerprint
+from flota.access import current_app_user, login_app_user, logout_app_user, session_fingerprint
 from flota.models import AppUser
 from flota.permissions import KEYS
 from .models import AdminGrant, AdminAudit, Provision
@@ -154,16 +156,58 @@ def google_start(request):
     next_path = next_path if next_path in VERIFIED_NEXT_PATHS else ''
     if recovery:
         next_path = '/usuarios/'
+    if is_desktop_app(request):
+        return desktop_google_start(request, action, next_path or '/usuarios/')
     state, nonce, verifier = (secrets.token_urlsafe(32) for _ in range(3))
     request.session['oauth_flow'] = {'state': state, 'nonce': nonce, 'verifier': verifier,
         'action': action, 'started': timezone.now().timestamp(), 'recovery': recovery, 'next': next_path,
         'fingerprint': '' if recovery else session_fingerprint(request.app_user)}
+    return redirect(google_auth_url(state, nonce, verifier))
+
+
+def google_auth_url(state, nonce, verifier):
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
     params = {'client_id': settings.GOOGLE_CLIENT_ID, 'redirect_uri': settings.APP_ORIGIN + reverse('cloud_google_callback'),
         'response_type': 'code', 'scope': 'openid email', 'state': state, 'nonce': nonce,
         'code_challenge': challenge, 'code_challenge_method': 'S256', 'prompt': 'select_account',
         'claims': json.dumps({'id_token': {'auth_time': {'essential': True}}})}
-    return redirect('https://accounts.google.com/o/oauth2/v2/auth?' + urlencode(params))
+    return 'https://accounts.google.com/o/oauth2/v2/auth?' + urlencode(params)
+
+
+# Google no deja iniciar sesión dentro de una app de escritorio (Electron). La app abre Google
+# en el navegador de la PC; al volver, el navegador pide confirmar y la verificación queda
+# atada a la sesión de la app, que la toma sola (security.adopt_session_grant).
+HANDOFF_SALT = 'cloud.google.app-de-escritorio'
+HANDOFF_MAX_AGE = 300
+
+
+def is_desktop_app(request):
+    return 'Electron/' in request.META.get('HTTP_USER_AGENT', '')
+
+
+def session_admin(request):
+    """Usuario con sesión válida y permiso de administrar, también en vistas públicas."""
+    user = current_app_user(request)
+    if user and user.requires_password and constant_time_compare(
+            request.session.get('app_auth_hash', ''), session_fingerprint(user)) and can_manage(request):
+        return user
+    return None
+
+
+def desktop_google_start(request, action, next_path):
+    user = session_admin(request)
+    if not user:
+        return render(request, 'cloud/google_app.html', {'blocked': True}, status=403)
+    if not request.session.session_key:
+        request.session.save()
+    nonce, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+    state = signing.dumps({'s': request.session.session_key, 'u': user.pk, 'r': secrets.token_urlsafe(16)},
+                          salt=HANDOFF_SALT, compress=True)
+    request.session['oauth_flow'] = {'state': state, 'nonce': nonce, 'verifier': verifier, 'action': action,
+        'started': timezone.now().timestamp(), 'recovery': False, 'next': next_path, 'handoff': True,
+        'fingerprint': session_fingerprint(user)}
+    return render(request, 'cloud/google_app.html', {'google_url': google_auth_url(state, nonce, verifier),
+                                                     'next_path': next_path})
 
 
 def verify_oauth2_token(token, request, audience):
@@ -182,11 +226,97 @@ def _bounded_google_request():
     return BoundedRequest()
 
 
+def google_claims(request, flow):
+    """Canjea el código y valida la identidad; ValueError si no es la cuenta administradora."""
+    from google.auth.exceptions import GoogleAuthError
+    now = timezone.now()
+    try:
+        token_response = requests.post('https://oauth2.googleapis.com/token', data={
+            'client_id': settings.GOOGLE_CLIENT_ID, 'client_secret': settings.GOOGLE_CLIENT_SECRET,
+            'code': request.GET.get('code', ''), 'code_verifier': flow['verifier'], 'grant_type': 'authorization_code',
+            'redirect_uri': settings.APP_ORIGIN + reverse('cloud_google_callback')}, timeout=8)
+        token_response.raise_for_status()
+        # El SDK oficial valida firma, audiencia, emisor y vencimiento.
+        claims = verify_oauth2_token(token_response.json()['id_token'], _bounded_google_request(), settings.GOOGLE_CLIENT_ID)
+        if (not constant_time_compare(claims.get('nonce', ''), flow['nonce'])
+                or claims.get('email_verified') is not True
+                or claims.get('email', '').lower() not in getattr(settings, 'FUTURO_ADMIN_GOOGLE_EMAILS', [settings.GOOGLE_ADMIN_EMAIL])
+                or not claims.get('sub')
+                or not flow['started'] - 30 <= float(claims['iat']) <= now.timestamp() + 30):
+            raise ValueError('Identidad no autorizada.')
+    except (requests.RequestException, GoogleAuthError, KeyError, TypeError) as error:
+        raise ValueError('Google no respondió.') from error
+    if not settings.GOOGLE_ADMIN_SUB or not constant_time_compare(claims['sub'], settings.GOOGLE_ADMIN_SUB):
+        raise ValueError('Cuenta distinta de la administradora.')
+    return claims
+
+
+def app_session_flow(state):
+    """Busca la verificación que inició la app de escritorio (otra sesión) a partir del state firmado."""
+    try:
+        data = signing.loads(state, salt=HANDOFF_SALT, max_age=HANDOFF_MAX_AGE)
+    except signing.BadSignature:
+        return None, None, None
+    store = import_module(settings.SESSION_ENGINE).SessionStore(session_key=data.get('s'))
+    flow = store.get('oauth_flow')
+    if not flow or not flow.get('handoff') or not constant_time_compare(state, flow.get('state', '')):
+        return None, None, None
+    return data, store, flow
+
+
+def handoff_callback(request, state):
+    try:
+        signing.loads(state, salt=HANDOFF_SALT)
+    except signing.BadSignature:
+        return None  # no viene de la app: sigue el camino normal
+    data, store, flow = app_session_flow(state)
+    if not flow or not 0 <= timezone.now().timestamp() - flow['started'] <= HANDOFF_MAX_AGE:
+        return render(request, 'cloud/google_app.html', {'browser_error': 'La verificación venció. Volvé a la app y tocá otra vez “Verificar con Google”.'}, status=403)
+    del store['oauth_flow']  # un solo uso
+    store.save()
+    user = AppUser.objects.filter(pk=data['u'], active=True).first()
+    if not user or session_fingerprint(user) != flow['fingerprint'] or store.get('app_auth_hash') != flow['fingerprint']:
+        return render(request, 'cloud/google_app.html', {'browser_error': 'La sesión de la app ya no es válida. Volvé a ingresar en la app.'}, status=403)
+    try:
+        claims = google_claims(request, flow)
+    except ValueError:
+        return render(request, 'cloud/google_app.html', {'browser_error': 'Google no pudo verificar la cuenta administradora. Volvé a intentarlo desde la app.'}, status=403)
+    request.session['google_handoff'] = {'s': data['s'], 'u': user.pk, 'f': flow['fingerprint'], 'sub': claims['sub'],
+                                         'action': flow['action'], 'at': timezone.now().timestamp()}
+    return render(request, 'cloud/google_app.html', {'confirm_user': user})
+
+
+@require_POST
+def google_handoff_confirm(request):
+    pending = request.session.pop('google_handoff', None)
+    now = timezone.now()
+    user = pending and AppUser.objects.filter(pk=pending['u'], active=True).first()
+    if (not user or not 0 <= now.timestamp() - pending['at'] <= HANDOFF_MAX_AGE
+            or session_fingerprint(user) != pending['f'] or not admin_action(pending['action'])):
+        return render(request, 'cloud/google_app.html', {'browser_error': 'La autorización venció. Volvé a intentarlo desde la app.'}, status=403)
+    AdminGrant.objects.filter(user=user, consumed_at__isnull=True).update(consumed_at=now)
+    AdminGrant.objects.create(user=user, session_key=pending['s'], fingerprint=pending['f'], action=pending['action'],
+                              expires_at=now + ADMIN_VERIFICATION_TTL, google_subject=pending['sub'])
+    return render(request, 'cloud/google_app.html', {'confirmed': True})
+
+
+@require_GET
+def google_status(request):
+    from .security import has_active_admin_session
+    response = JsonResponse({'verificado': has_active_admin_session(request)})
+    response['Cache-Control'] = 'no-store'
+    return response
+
+
 @require_GET
 def google_callback(request):
     from google.auth.exceptions import GoogleAuthError
     flow = request.session.pop('oauth_flow', None)
     now = timezone.now()
+    if not flow and request.GET.get('state', ''):
+        handoff = handoff_callback(request, request.GET['state'])
+        if handoff:
+            return handoff
     recovery = bool(flow and flow.get('recovery'))
     if (not flow or (not recovery and not can_manage(request)) or not constant_time_compare(request.GET.get('state', ''), flow['state'])
             or not 0 <= now.timestamp() - flow['started'] <= 300
