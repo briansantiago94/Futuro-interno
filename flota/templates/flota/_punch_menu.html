@@ -1,0 +1,23 @@
+{# Menú de una fichada: corregir el tipo o borrarla. La fichada sigue en su día: corregirla hoy no la mueve a hoy. #}
+<details class="row-menu punch-menu">
+    <summary class="action-dot-button" aria-label="Acciones de la fichada del {{ punch.punched_at|date:'d/m/Y H:i' }}">Acciones<i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i><i class="dot-ball" aria-hidden="true"></i></summary>
+    <div class="row-menu-panel">
+        <p class="menu-note">Fichada del {{ punch.punched_at|date:"d/m/Y H:i" }}</p>
+        {% for value, label in punch.MANUAL_TYPE_CHOICES %}{% if punch.manual_type != value %}
+        <form method="post" action="{% url 'attendance_punch_correct' punch.pk %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ next|default:request.get_full_path }}"><input type="hidden" name="manual_type" value="{{ value }}">
+            <button class="button small" type="submit">{% if value == "ignore" %}Ignorar (no cuenta){% else %}Es {{ label|lower }}{% endif %}</button>
+        </form>
+        {% endif %}{% endfor %}
+        {% if punch.manual_type %}
+        <form method="post" action="{% url 'attendance_punch_correct' punch.pk %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ next|default:request.get_full_path }}"><input type="hidden" name="manual_type" value="">
+            <button class="button small" type="submit">Volver a automático</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'attendance_punch_delete' punch.pk %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ next|default:request.get_full_path }}">
+            <button class="button small danger-outline" type="submit" data-confirm="Se borra de la web y se recalcula su día. Aunque siga en el reloj, no vuelve a cargarse." data-confirm-title="¿Borrar la fichada del {{ punch.punched_at|date:'d/m/Y H:i' }}?" data-confirm-label="Borrar fichada">Borrar fichada</button>
+        </form>
+    </div>
+</details>

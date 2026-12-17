@@ -80,7 +80,7 @@
 <section class="section" aria-labelledby="staff-punches-title">
     <div class="section-title">
         <h2 id="staff-punches-title">Fichadas originales</h2>
-        {% if review_punches %}<span class="status warning">{{ review_punches }} para revisar</span>{% endif %}
+        {% if review_punches %}<a class="status warning" href="{% url 'attendance_review' %}">{{ review_punches }} para revisar</a>{% endif %}
         {% if punches|length == 120 %}<span class="muted text-sm">Se muestran las 120 más recientes</span>{% endif %}
     </div>
     {% if punches %}
@@ -92,7 +92,7 @@
                         <th>Tipo</th>
                         <th>Botón</th>
                         <th>Detalle</th>
-                        {% if can_correct_punches %}<th>Corregir</th>{% endif %}
+                        {% if can_correct_punches %}<th><span class="sr-only">Acciones</span></th>{% endif %}
                         <th>Carga</th>
                         <th class="num">Línea</th>
                     </tr>
@@ -104,20 +104,7 @@
                             <td><span class="tag attendance-live-type is-{{ punch.punch_type }}">{{ punch.detail_label }}</span>{% if punch.needs_review %} <span class="status warning">Revisar</span>{% endif %}</td>
                             <td>{{ punch.get_device_state_display|default:"—" }}</td>
                             <td class="punch-note">{{ punch.classification_note|default:"—" }}</td>
-                            {% if can_correct_punches %}<td>
-                                <form class="punch-correct-form" method="post" action="{% url 'attendance_punch_correct' punch.pk %}">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                    <label class="sr-only" for="punch-correct-{{ punch.pk }}">Corregir la fichada del {{ punch.punched_at|date:"d/m/Y H:i" }}</label>
-                                    <select id="punch-correct-{{ punch.pk }}" name="manual_type">
-                                        <option value=""{% if not punch.manual_type %} selected{% endif %}>Automático</option>
-                                        {% for value, label in punch.MANUAL_TYPE_CHOICES %}
-                                            <option value="{{ value }}"{% if punch.manual_type == value %} selected{% endif %}>{{ label }}</option>
-                                        {% endfor %}
-                                    </select>
-                                    <button class="button small" type="submit">Guardar</button>
-                                </form>
-                            </td>{% endif %}
+                            {% if can_correct_punches %}<td>{% include "flota/_punch_menu.html" %}</td>{% endif %}
                             <td>{% if punch.source_import %}<a class="text-clip" href="{% url 'attendance_import_detail' punch.source_import.pk %}" title="{{ punch.source_import.original_name }}">{{ punch.source_import.original_name }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
                             <td class="num">{{ punch.source_line|default:"—" }}</td>
                         </tr>

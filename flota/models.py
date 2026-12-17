@@ -544,6 +544,23 @@ class AttendancePunch(models.Model):
         return f"{self.dni} - {self.punched_at:%d/%m/%Y %H:%M}"
 
 
+class DeletedPunch(models.Model):
+    """Fichada borrada a mano. Sólo guarda persona y momento: si la PC del reloj o un DAT
+    la vuelven a mandar, se descarta en lugar de cargarla otra vez."""
+    dni = models.CharField("ID fichador", max_length=12)
+    punched_at = models.DateTimeField("fecha y hora")
+    deleted_by_name = models.CharField("borrada por", max_length=150, blank=True, default="")
+    deleted_at = models.DateTimeField("borrada el", auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["dni", "punched_at"], name="unique_deleted_punch")]
+        verbose_name = "fichada borrada"
+        verbose_name_plural = "fichadas borradas"
+
+    def __str__(self):
+        return f"{self.dni} - {self.punched_at:%d/%m/%Y %H:%M} (borrada)"
+
+
 class AttendanceDay(models.Model):
     COMPLETE = "complete"
     MISSING_ENTRY = "missing_entry"
