@@ -34,7 +34,7 @@ DEPARTURE_FIELDS = {
 ENTRY_FIELDS = {"return_km", "remittances", "notes", "has_trash", "departure_time", "confirm_mileage"}
 # Archivos que la garita necesita para abrir Portería sin conexión.
 SHELL_ASSETS = ("flota/styles.css", "flota/theme.js", "flota/offline-sync.js", "flota/offline-porteria.js",
-                "flota/app-icon-tight.png", "flota/desktop-shell.js", "flota/brand-logo.png")
+                "flota/app-icon-tight.png", "flota/desktop-shell.js", "flota/brand-logo.png", "flota/brand-logo.svg")
 
 
 def can_register(user, view_name):
