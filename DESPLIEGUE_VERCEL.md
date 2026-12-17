@@ -43,7 +43,7 @@ Los cinco valores S3 se necesitan para subir y leer adjuntos; si faltan, las car
 4. Copie ID y secreto a Vercel. No envíe el secreto por chat. Para Preview use un origen fijo permitido y registre su callback correspondiente.
 5. Pruebe que la cuenta propietaria autorice y que cualquier otra cuenta sea rechazada. Cada operación inicia una nueva selección/verificación de cuenta y exige un ID token recién emitido y vinculado a esa solicitud. Google puede reutilizar su sesión ya iniciada; no se promete que vuelva a pedir la contraseña de Google en cada operación.
 
-El flujo utiliza código OAuth con PKCE, state/nonce de un uso, validación del token por el SDK oficial y correo verificado exacto y `sub` obligatorio. No se almacenan tokens de acceso ni de refresco de Google. La autorización se vincula al operador y a la sesión, dura 15 minutos y permite varios guardados del panel de usuarios y el uso de respaldos. Cambiar de usuario o cerrar sesión la revoca. Cambiar clave, estado o permisos revoca las sesiones anteriores del operador afectado. Un rol `admin` histórico no evita la autorización de Google. Las rutas antiguas de edición quedan bloqueadas y Django admin no se publica. Las bajas se realizan deshabilitando la cuenta para conservar referencias y auditoría.
+El flujo utiliza código OAuth con PKCE, state/nonce de un uso, validación del token por el SDK oficial y correo verificado exacto y `sub` obligatorio. No se almacenan tokens de acceso ni de refresco de Google. La autorización se vincula al operador y a la sesión, dura 10 minutos y permite varios guardados del panel de usuarios y el uso de respaldos. Cambiar de usuario o cerrar sesión la revoca. Cambiar clave, estado o permisos revoca las sesiones anteriores del operador afectado. Un rol `admin` histórico no evita la autorización de Google. Las rutas antiguas de edición quedan bloqueadas y Django admin no se publica. Las bajas se realizan deshabilitando la cuenta para conservar referencias y auditoría.
 
 ## Preparación inicial de una base nueva
 
@@ -84,7 +84,7 @@ Los archivos `.env` no se cargan automáticamente en PowerShell: el archivo priv
 | GET `/api/auth/session` | Usuario actual y token CSRF actualizado después del login |
 | POST `/api/auth/logout` | Cierra la sesión en el servidor; exige CSRF |
 | GET `/api/auth/google/start?action=...` | Inicia autorización de una acción de administración válida |
-| GET `/api/auth/google/callback` | Callback de Google; verifica propietario y entrega autorización de administración por 12 horas |
+| GET `/api/auth/google/callback` | Callback de Google; verifica propietario y entrega autorización de administración por 10 minutos |
 | POST `/api/admin/users` | Crear usuario; exige sesión, permiso, CSRF y autorización Google |
 | POST `/api/admin/users/<id>` | Cambiar clave, permisos o estado; mismas cuatro comprobaciones |
 
@@ -158,7 +158,7 @@ La comunicación S3 autenticada ocurre sólo en el servidor. Los enlaces de lect
 
 ## Administración original y recuperación del propietario
 
-`/usuarios/` usa la tabla y modales originales. Los guardados requieren verificación Google válida 12 horas. `/oauth/google/iniciar/` permite recuperar Santiago con el correo Google propietario configurado, incluso sin sesión local; no admite redirecciones externas. Santiago mantiene identidad, rol admin, estado activo y permisos heredados completos en cloud, incluso tras una importación. No almacenar contraseñas en el código.
+`/usuarios/` usa la tabla y modales originales. Los guardados requieren verificación Google válida 10 minutos. `/oauth/google/iniciar/` permite recuperar Santiago con el correo Google propietario configurado, incluso sin sesión local; no admite redirecciones externas. Santiago mantiene identidad, rol admin, estado activo y permisos heredados completos en cloud, incluso tras una importación. No almacenar contraseñas en el código.
 
 Aplicar `python manage_cloud.py migrate cloud` antes de publicar: 0003 repara Santiago y 0004 instala `futuro_rls_auto_enable`. `bootstrap_cloud_users` repara permisos incluso si ya existe Provision; las claves existentes solo se cambian con `--force-passwords` o rescate explícito de Santiago, usando hashes privados de entorno.
 

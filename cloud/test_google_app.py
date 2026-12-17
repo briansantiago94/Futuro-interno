@@ -52,6 +52,8 @@ class GoogleDesdeAppTests(TestCase):
         response = self.browser.post('/oauth/google/confirmar/', {'confirmacion': token})
         self.assertContains(response, 'La app ya está verificada')
         grant = AdminGrant.objects.get()
+        # La verificación dura 10 minutos.
+        self.assertAlmostEqual((grant.expires_at - timezone.now()).total_seconds(), 600, delta=30)
         self.assertEqual(grant.session_key, self.app.session.session_key)
         self.assertEqual(grant.user, self.owner)
         self.assertTrue(self.app.get('/api/auth/google/estado').json()['verificado'])
