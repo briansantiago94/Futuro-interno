@@ -9,8 +9,8 @@ from .models import LoginBucket, AdminGrant
 import os
 from ipaddress import ip_address
 
-# Ventana corta: una verificación de Google habilita cambios sensibles durante 15 minutos.
-ADMIN_VERIFICATION_TTL = timedelta(minutes=15)
+# Ventana corta: una verificación de Google habilita cambios sensibles durante 10 minutos.
+ADMIN_VERIFICATION_TTL = timedelta(minutes=10)
 # Destinos permitidos después de verificar con Google.
 VERIFIED_NEXT_PATHS = {'/usuarios/', '/configuracion/exportar-base/', '/configuracion/importar-base/',
                        '/configuracion/restaurar-respaldo/', '/configuracion/descargar-ultimo-backup/'}
@@ -31,7 +31,20 @@ restore_santiago_admin = restore_owner_admin
 
 
 def has_active_admin_session(request):
-    return grant_query(request, '/api/admin/users').exists()
+    return grant_query(request, '/api/admin/users').exists() or adopt_session_grant(request) is not None
+
+
+def adopt_session_grant(request):
+    """Una verificación hecha en el navegador para la app de escritorio queda atada a la clave
+    de la sesión de la app: al volver, la sesión la toma como propia."""
+    user, key = getattr(request, 'app_user', None), request.session.session_key
+    if not user or not key:
+        return None
+    grant = AdminGrant.objects.filter(user=user, session_key=key, fingerprint=session_fingerprint(user),
+        consumed_at__isnull=True, expires_at__gt=timezone.now()).order_by('-expires_at').first()
+    if grant and request.session.get('admin_grant') != str(grant.pk):
+        request.session['admin_grant'] = str(grant.pk)
+    return grant
 
 
 def audit_user_change(request, user):

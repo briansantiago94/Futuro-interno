@@ -1,0 +1,52 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Verificar con Google · Futuro</title>
+    {% include 'flota/_pwa_head.html' %}
+    <script src="{% static 'flota/theme.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261217-google-app">
+    <link rel="stylesheet" href="{% static 'cloud/login.css' %}">
+    <script src="{% static 'cloud/google-app.js' %}" defer></script>
+</head>
+<body class="login-body">
+<main class="login-shell google-app"{% if google_url %} data-google-app data-google-url="{{ google_url }}" data-next="{{ next_path }}" data-status-url="{% url 'cloud_google_status' %}"{% endif %}>
+    <section class="login-brand-panel" aria-label="Futuro Construcciones">
+        <img class="login-brand-logo" src="{% static 'flota/brand-logo.png' %}" alt="Futuro Construcciones">
+        <h1>Verificar con Google</h1>
+    </section>
+    <section class="login-access-panel" aria-live="polite">
+        {% if google_url %}
+        <h2>Seguí en tu navegador</h2>
+        <p>Google no permite iniciar sesión dentro de la app, así que se abrió en tu navegador. Elegí la cuenta administradora y tocá “Autorizar la app”.</p>
+        <p class="status" data-google-status>Esperando la verificación…</p>
+        <p class="actions">
+            <a class="button primary" href="{{ google_url }}">Abrir Google otra vez</a>
+            <a class="button" href="{{ next_path }}">Cancelar</a>
+        </p>
+        {% elif blocked %}
+        <h2>Primero ingresá a la app</h2>
+        <p class="message error" role="alert">Para verificar con Google desde la app, ingresá antes con tu usuario administrador. Para recuperar el administrador, abrí la web en un navegador.</p>
+        <p><a class="button" href="/">Volver</a></p>
+        {% elif confirm_user %}
+        <h2>Autorizar la app de escritorio</h2>
+        <p>Google confirmó la cuenta administradora. ¿Autorizás la sesión de <strong>{{ confirm_user.name }}</strong> en la app de escritorio?</p>
+        <form method="post" action="{% url 'cloud_google_handoff_confirm' %}">
+            {% csrf_token %}
+            <input type="hidden" name="confirmacion" value="{{ confirm_token }}">
+            <button class="button primary" type="submit">Autorizar la app</button>
+        </form>
+        <p class="field-help">Si no tocaste “Verificar con Google” en la app recién, cerrá esta pestaña.</p>
+        {% elif confirmed %}
+        <h2>Listo</h2>
+        <p>La app ya está verificada y sigue sola. Podés cerrar esta pestaña.</p>
+        {% else %}
+        <h2>No se pudo verificar</h2>
+        <p class="message error" role="alert">{{ browser_error }}</p>
+        {% endif %}
+    </section>
+</main>
+</body>
+</html>

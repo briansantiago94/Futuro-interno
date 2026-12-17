@@ -9,7 +9,7 @@
         <p class="page-subtitle">Quién puede ingresar, cómo ingresa y qué puede hacer.</p>
     </div>
     <div class="actions">
-        {% if cloud_user_admin %}{% if google_admin_verified %}<span class="status success">Verificado con Google (12 h)</span>{% else %}<a class="button" href="{% url 'cloud_google_recovery' %}?next=/usuarios/" target="_top">Verificar con Google</a>{% endif %}{% endif %}
+        {% if cloud_user_admin %}{% if google_admin_verified %}<span class="status success">Verificado con Google (10 min)</span>{% else %}<a class="button" href="{% url 'cloud_google_recovery' %}?next=/usuarios/" target="_top">Verificar con Google</a>{% endif %}{% endif %}
         <a class="button primary" href="{% url 'user_create' %}">Nuevo usuario</a>
     </div>
 </header>
