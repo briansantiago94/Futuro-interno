@@ -53,6 +53,11 @@ QUICK_RETRY_SECONDS = 60
 HEARTBEAT_SECONDS = 300
 
 
+def fichadas(batch):
+    # 'estado' sólo viaja si el reloj lo informó; la web acepta lotes con y sin él.
+    return {'fichadas': [{'id': i, 'fecha_hora': f, **({} if e is None else {'estado': e})} for i, f, e in batch]}
+
+
 class Agent:
     def __init__(self, root, config, token, clock_factory=None, send=None, monotonic=time.monotonic, check=None, manual_request=None,
                  adjust_time=None, beat=None):
@@ -63,6 +68,9 @@ class Agent:
         self.db.execute('PRAGMA journal_mode=WAL')
         self.db.execute('PRAGMA synchronous=FULL')
         self.db.execute('CREATE TABLE IF NOT EXISTS eventos (id TEXT, fecha TEXT, enviado INTEGER DEFAULT 0, PRIMARY KEY(id,fecha))')
+        # Botón apretado en el reloj (0 entrada, 1 salida, ...). Colas de versiones anteriores no lo tienen.
+        if 'estado' not in {row[1] for row in self.db.execute('PRAGMA table_info(eventos)')}:
+            self.db.execute('ALTER TABLE eventos ADD COLUMN estado INTEGER')
         self.db.execute('CREATE TABLE IF NOT EXISTS control (id INTEGER PRIMARY KEY CHECK(id=1), manual INTEGER NOT NULL DEFAULT 0)')
         self.db.execute('INSERT OR IGNORE INTO control(id) VALUES (1)')
         self.db.commit()
@@ -106,7 +114,10 @@ class Agent:
                         raise ValueError('ID inválido en reloj')
                     stamp = record.timestamp.strftime('%Y-%m-%dT%H:%M:%S')
                     datetime.strptime(stamp, '%Y-%m-%dT%H:%M:%S')
-                    self.db.execute('INSERT OR IGNORE INTO eventos(id,fecha) VALUES (?,?)', (uid, stamp))
+                    state = getattr(record, 'punch', None)
+                    state = state if type(state) is int and 0 <= state <= 255 else None
+                    self.db.execute('INSERT INTO eventos(id,fecha,estado) VALUES (?,?,?) ON CONFLICT(id,fecha) DO UPDATE '
+                                    'SET estado=excluded.estado WHERE eventos.estado IS NULL', (uid, stamp, state))
             self.status['last_read'] = datetime.now(timezone.utc).isoformat()
             if self.clock_factory is None:
                 try:
@@ -179,7 +190,7 @@ class Agent:
         if not batch:
             return
         with self.db:
-            self.db.executemany('UPDATE eventos SET enviado=1 WHERE id=? AND fecha=?', batch)
+            self.db.executemany('UPDATE eventos SET enviado=1 WHERE id=? AND fecha=?', [row[:2] for row in batch])
         self.status['last_send'] = datetime.now(timezone.utc).isoformat()
         self.snapshot()
 
@@ -188,10 +199,10 @@ class Agent:
         deadline = None if manual else self.monotonic() + 40
         size = 500 if manual else 50
         while deadline is None or self.monotonic() < deadline:
-            batch = self.db.execute('SELECT id,fecha FROM eventos WHERE enviado=0 ORDER BY fecha,id LIMIT ?', (size,)).fetchall()
+            batch = self.db.execute('SELECT id,fecha,estado FROM eventos WHERE enviado=0 ORDER BY fecha,id LIMIT ?', (size,)).fetchall()
             if not batch:
                 return
-            payload = {'fichadas': [{'id': i, 'fecha_hora': f} for i, f in batch]}
+            payload = fichadas(batch)
             if manual:
                 checked = (self.checker or (lambda p: self.post(p, check=True)))(payload)
                 if not isinstance(checked, dict) or type(checked.get('parsed')) is not int or checked['parsed'] != len(batch):
@@ -206,7 +217,7 @@ class Agent:
                 batch = [batch[i] for i in missing]
                 if not batch:
                     continue
-                payload = {'fichadas': [{'id': i, 'fecha_hora': f} for i, f in batch]}
+                payload = fichadas(batch)
             result = (self.sender or self.post)(payload)
             keys = ('parsed', 'imported', 'duplicates', 'skipped', 'unknown_people')
             if not isinstance(result, dict) or any(type(result.get(k)) is not int or result[k] < 0 for k in keys):

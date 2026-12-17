@@ -79,6 +79,21 @@ class FichadorTest(TestCase):
         self.assertEqual(self.send(mixed).status_code, 400)
         self.assertFalse(AttendanceImport.objects.exists())
 
+    def test_clock_button_is_optional_and_stored(self):
+        payload = {'fichadas': [{'id': '123', 'fecha_hora': '2026-11-13T07:30:00', 'estado': 0},
+                                {'id': '123', 'fecha_hora': '2026-11-13T16:00:00', 'estado': 1},
+                                {'id': '123', 'fecha_hora': '2026-11-14T07:30:00', 'estado': 255},
+                                {'id': '123', 'fecha_hora': '2026-11-14T16:00:00'}]}
+        self.assertEqual(self.send(payload).json()['imported'], 4)
+        self.assertEqual(list(AttendancePunch.objects.order_by('punched_at').values_list('device_state', flat=True)),
+                         ['entry', 'exit', '', ''])
+        for bad in ('0', True, -1, 256, None):
+            with self.subTest(estado=bad):
+                item = {'id': '123', 'fecha_hora': '2026-11-15T07:30:00', 'estado': bad}
+                self.assertEqual(self.send({'fichadas': [item]}).status_code, 400)
+        extra = {'id': '123', 'fecha_hora': '2026-11-15T07:30:00', 'otro': 1}
+        self.assertEqual(self.send({'fichadas': [extra]}).status_code, 400)
+
     def test_bad_json_and_size_and_method(self):
         headers = {'HTTP_AUTHORIZATION': 'Bearer ' + self.token}
         for raw in [b'{', b'\xff', b'null']:

@@ -45,8 +45,8 @@
         {% for punch in recent_punches %}
         <li>
             <time datetime="{{ punch.punched_at|date:'c' }}">{{ punch.punched_at|date:"H:i" }}</time>
-            <span class="attendance-live-name">{% if punch.staff_member %}{{ punch.staff_member.full_name }}{% else %}ID {{ punch.dni }} (sin nombre){% endif %}</span>
-            <span class="tag attendance-live-type is-{{ punch.punch_type }}">{{ punch.type_label }}</span>
+            <span class="attendance-live-name">{% if punch.staff_member %}<a href="{% url 'staff_detail' punch.staff_member.pk %}?origen=asistencia">{{ punch.staff_member.full_name }}</a>{% else %}ID {{ punch.dni }} (sin nombre){% endif %}</span>
+            <span class="tag attendance-live-type is-{{ punch.punch_type }}"{% if punch.classification_note %} title="{{ punch.classification_note }}"{% endif %}>{{ punch.detail_label }}{% if punch.needs_review %} · revisar{% elif punch.manual_type %} · corregida{% elif punch.button_corrected %} · botón corregido{% endif %}</span>
         </li>
         {% endfor %}
     </ol>

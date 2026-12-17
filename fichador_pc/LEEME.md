@@ -92,6 +92,8 @@ y reintenta reemplazar archivos bloqueados; al terminar o fallar vuelve a habili
 - Consulta el reloj cada 10 segundos; el tiempo real también depende de la respuesta del dispositivo.
 - Primera lectura: conserva todo el historial en la cola local.
 - Compara ID de persona + fecha/hora con su SQLite y solo agrega novedades.
+- Guarda y envía también el botón apretado (Entrada/Salida). La web lo usa como una pista más: si contradice
+  el orden y el horario de la persona, lo corrige. Una cola de una versión anterior se actualiza sola al iniciar.
 - Las fichadas nuevas salen a la web en unos 15 segundos, en lotes de hasta 50 registros (avisos en tiempo real
   en el teléfono). Si falla internet, reintenta cada minuto; sin pendientes no envía fichadas.
 - Cada 5 minutos envía una señal de vida (si lee el reloj y cuántas fichadas quedan pendientes). Si la web deja de
