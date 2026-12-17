@@ -2839,6 +2839,11 @@ html .theme-toggle.theme-wake svg { animation: icon-swap 500ms cubic-bezier(.34,
 
 /* Equipos de confianza (edición de usuario en la nube) e ingreso con ese equipo. */
 .trusted-devices { margin-top: var(--section-gap); }
-.trusted-device-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
-.trusted-device-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.device-picker { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; max-height: 360px; overflow-y: auto; }
+.device-option { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; }
+.device-option:has(input:checked) { border-color: var(--brand-strong); background: var(--brand-soft); }
+.device-option.is-taken { opacity: .6; cursor: not-allowed; }
+.device-option input { margin-top: 3px; accent-color: var(--brand-strong); }
+.device-option-text { display: grid; gap: 2px; }
 .trusted-device-login { display: grid; gap: 6px; margin-bottom: 16px; }
+.menu-note { margin: -4px 12px 8px; color: var(--muted); font-size: var(--text-xs, 12px); font-variant-numeric: tabular-nums; }

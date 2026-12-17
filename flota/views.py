@@ -511,10 +511,10 @@ def user_edit(request, pk):
         return redirect("user_list")
     context = {"form": form, "title": f"Editar {edited_user.name}", "edited_user": edited_user}
     if getattr(settings, 'CLOUD_MODE', False):
-        from cloud.devices import can_be_trusted
-        from cloud.models import TrustedDevice
+        from cloud.devices import can_be_trusted, current_device, device_choices
         context["trusted_devices_allowed"] = can_be_trusted(edited_user)
-        context["trusted_devices"] = TrustedDevice.objects.filter(user=edited_user, revoked_at__isnull=True)
+        context["device_choices"] = device_choices(edited_user)
+        context["this_device"] = current_device(request)
     return render(request, "flota/user_form.html", context)
 
 

@@ -17,7 +17,10 @@ def user_permissions(request):
     }
     if getattr(settings, 'CLOUD_MODE', False):
         from cloud.security import has_active_admin_session
-        flags.update(cloud_user_admin=True, google_admin_verified=bool(user and has_active_admin_session(request)))
+        from cloud.devices import current_device
+        flags.update(cloud_user_admin=True, google_admin_verified=bool(user and has_active_admin_session(request)),
+                     # Número de este equipo, para reconocerlo en la lista de equipos de confianza.
+                     device_code=lambda: getattr(current_device(request), 'code', ''))
     if not user or user.permissions is None:
         return {**flags, 'permission_routes': None}
     from .urls import urlpatterns

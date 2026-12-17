@@ -61,11 +61,15 @@ def login(request):
     def login_page(error=None, selected_username='', status=200):
         users = (AppUser.objects.filter(active=True, requires_password=True, must_change_password=False)
                  .only('name', 'photo').order_by('pk'))
-        from .devices import trusted_device
+        from .devices import PAUSE_COOKIE, trusted_device
         device = trusted_device(request)
+        failed = request.GET.get('equipo') == 'no'
         response = render(request, 'cloud/login.html', {
-            'login_users': users, 'selected_username': selected_username, 'error': error,
-            'trusted_device': device,
+            'login_users': users, 'selected_username': selected_username,
+            'error': error or ('Este equipo no coincide con el de confianza: ingresá con la contraseña.' if failed else None),
+            'trusted_device': device if device and not failed else None,
+            # En el navegador entra solo apenas calcula la huella (salvo que hayan tocado «Cambiar usuario»).
+            'device_auto': bool(device and not failed and not device.hwid_hash and not request.COOKIES.get(PAUSE_COOKIE)),
         }, status=status)
         response['Cache-Control'] = 'no-store'
         return response

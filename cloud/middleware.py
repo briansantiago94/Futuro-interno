@@ -30,7 +30,8 @@ class CloudGuard:
             return JsonResponse({'error': 'Usá el dominio principal para iniciar sesión.'}, status=400)
         response = self.get_response(request)
         response["Cache-Control"] = "private, no-store"
-        return response
+        from .devices import set_device_cookie
+        return set_device_cookie(request, response)
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         name = request.resolver_match.url_name
@@ -70,6 +71,14 @@ class CloudGuard:
             if request.path.startswith('/api/'):
                 return JsonResponse({'error': 'Iniciá sesión.'}, status=401)
             return redirect('login')
+        from .devices import touch
+        try:
+            from django.db import transaction
+            with transaction.atomic():  # punto de guardado: un error no arruina la transacción de la página
+                touch(request, user)
+        except Exception:  # anotar el equipo nunca frena la página
+            import logging
+            logging.getLogger(__name__).warning('No se pudo registrar el equipo', exc_info=True)
         if view_func.__name__ in {'user_create', 'user_edit', 'user_toggle_password_required'} and request.method == 'POST':
             from .security import grant_query
             request.cloud_admin_grant = grant_query(request, '/api/admin/users').first()
