@@ -70,7 +70,7 @@ bind('user_photo_change', 'profile.photo')
 bind('notifications_list notification_detail', 'audit.view')
 bind('notification_restore_movement', 'audit.view', 'departures.restore')
 bind('notification_purge_movement', 'audit.view', 'departures.purge')
-bind('attendance_dashboard attendance_import_list attendance_import_detail staff_list staff_detail staff_group_list staff_group_detail', 'attendance.view')
+bind('attendance_dashboard attendance_live attendance_import_list attendance_import_detail staff_list staff_detail staff_group_list staff_group_detail', 'attendance.view')
 bind('attendance_upload attendance_import_edit attendance_import_delete staff_create staff_edit staff_group_create staff_group_edit staff_group_toggle_active staff_toggle_active staff_upload', 'attendance.manage')
 # Inventory policy only: the machine endpoint always requires its own bearer,
 # even when a logged-in operator has attendance.manage.

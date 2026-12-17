@@ -38,7 +38,7 @@
     {% endif %}
 </section>
 {% if selected_date == today %}
-<section class="attendance-live" aria-label="Últimas fichadas" data-attendance-live data-live-region="ultimas">
+<section class="attendance-live" aria-label="Últimas fichadas" data-attendance-live data-live-region="ultimas" data-live-version="{{ live_version }}" data-live-version-url="{% url 'attendance_live' %}">
     <h2>Últimas fichadas <span class="attendance-live-note">se actualiza sola</span></h2>
     {% if recent_punches %}
     <ol class="attendance-live-list">

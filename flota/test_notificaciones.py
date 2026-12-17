@@ -353,3 +353,35 @@ class VercelDependenciesTests(TestCase):
         required = {name(line) for line in (root / "requirements.txt").read_text().splitlines()
                     if line.strip() and not line.lstrip().startswith("#")}
         self.assertFalse(required - declared, f"Faltan en pyproject.toml: {sorted(required - declared)}")
+
+
+class AttendanceLiveVersionTests(PushTestCase):
+    """La pantalla pregunta sólo si hay novedades: la respuesta cambia cuando cambia algo."""
+
+    def setUp(self):
+        super().setUp()
+        self.client = Client()
+        self.client.get("/ingresar/")
+        self.client.post("/ingresar/", {"user_id": self.admin.pk})
+
+    def version(self):
+        response = self.client.get("/asistencia/novedades/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Cache-Control"], "no-store")
+        return response.json()["version"]
+
+    def test_version_cambia_con_fichadas_y_estado_del_fichador(self):
+        first = self.version()
+        self.assertEqual(first, self.version())
+        html = self.client.get("/asistencia/").content.decode()
+        self.assertIn(f'data-live-version="{first}"', html)
+        self.assertIn('data-live-version-url="/asistencia/novedades/"', html)
+        AttendancePunch.objects.create(dni="777", punched_at=timezone.now(), punch_type="entry")
+        second = self.version()
+        self.assertNotEqual(first, second)
+        FichadorSync.objects.create(pk=1, last_heartbeat=timezone.now())
+        self.assertNotEqual(second, self.version())
+
+    def test_sin_sesion_no_responde(self):
+        response = Client().get("/asistencia/novedades/")
+        self.assertNotEqual(response.status_code, 200)
