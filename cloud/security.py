@@ -9,8 +9,8 @@ from .models import LoginBucket, AdminGrant
 import os
 from ipaddress import ip_address
 
-# Ventana corta: una verificación de Google habilita cambios sensibles durante 15 minutos.
-ADMIN_VERIFICATION_TTL = timedelta(minutes=15)
+# Ventana corta: una verificación de Google habilita cambios sensibles durante 10 minutos.
+ADMIN_VERIFICATION_TTL = timedelta(minutes=10)
 # Destinos permitidos después de verificar con Google.
 VERIFIED_NEXT_PATHS = {'/usuarios/', '/configuracion/exportar-base/', '/configuracion/importar-base/',
                        '/configuracion/restaurar-respaldo/', '/configuracion/descargar-ultimo-backup/'}

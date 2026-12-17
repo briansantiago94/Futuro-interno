@@ -81,7 +81,7 @@ flowchart TB
         GOOGLE("Google OAuth · propietario"):::auth
         BROWSER <-->|"HTTPS · sesión autenticada"| SERVER
         SERVER <--> PG
-        GOOGLE -->|"Administración verificada · 12 h"| SERVER
+        GOOGLE -->|"Administración verificada · 10 min"| SERVER
     end
     subgraph DEVICE["⏱️ Asistencia biométrica · PC conectada al reloj"]
         MB360("ZKTeco MB360 · red local"):::device
@@ -173,7 +173,7 @@ GOOGLE_ADMIN_SUB=
 ```
 
 - **PostgreSQL:** conexión remota con SSL. El perfil cloud admite el pooler transaccional de Supabase.
-- **Google:** configurar la cuenta propietaria y el callback del dominio canónico. Verificación administrativa de 12 horas.
+- **Google:** configurar la cuenta propietaria y el callback del dominio canónico. Verificación administrativa de 10 minutos.
 - **Adjuntos:** almacenamiento privado S3 compatible o integración Supabase; variables y alternativas en [la guía cloud](DESPLIEGUE_VERCEL.md).
 - **Fichador:** clave de integración independiente de las contraseñas de los usuarios; admite `FICHADOR_TOKEN` o aprovisionamiento con `configurar_fichador`.
 - **Bootstrap:** los `*_PASSWORD_HASH` son hashes Django, no contraseñas en claro. Las claves existentes se conservan salvo restablecimiento explícito.
