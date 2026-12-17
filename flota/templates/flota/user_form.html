@@ -114,4 +114,37 @@
         </div>
     </form>
 </section>
+{% if cloud_user_admin and edited_user %}
+<section class="form-panel trusted-devices">
+    <div class="section-title"><h2>Equipos de confianza</h2></div>
+    {% if trusted_devices_allowed %}
+        <p class="form-note">Un equipo de confianza entra solo como {{ edited_user.name }}, sin escribir la contraseña. Hacelo <strong>desde la PC que querés habilitar</strong> (por ejemplo, la de la garita): al confirmar, salís de tu sesión y ese equipo queda adentro como {{ edited_user.name }}. En cualquier otro equipo sigue pidiendo contraseña.</p>
+        {% if trusted_devices %}
+        <ul class="trusted-device-list" role="list">
+            {% for device in trusted_devices %}
+            <li>
+                <span><strong>{{ device.name }}</strong><span class="cell-subtext">Desde {{ device.created_at|date:"d/m/Y" }}{% if device.last_used_at %} · último uso {{ device.last_used_at|date:"d/m/Y H:i" }}{% endif %}</span></span>
+                <form method="post" action="{% url 'cloud_device_revoke' edited_user.pk device.pk %}" data-confirm="Ese equipo va a volver a pedir la contraseña de {{ edited_user.name }}." data-confirm-title="¿Quitar {{ device.name }}?" data-confirm-label="Quitar">
+                    {% csrf_token %}
+                    <button class="button small danger-outline" type="submit" {% if not google_admin_verified %}disabled{% endif %}>Quitar</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        <form method="post" action="{% url 'cloud_device_trust' edited_user.pk %}" target="_top" class="form-grid cols-2" data-confirm="Vas a salir de tu sesión y este equipo va a entrar solo como {{ edited_user.name }}, sin contraseña." data-confirm-title="¿Confiar en este equipo?" data-confirm-label="Confiar en este equipo">
+            {% csrf_token %}
+            <label class="field">
+                <span>Nombre del equipo</span>
+                <input name="name" maxlength="80" value="PC Garita" required>
+            </label>
+            <div class="form-actions">
+                <button class="button primary" type="submit" {% if not google_admin_verified %}disabled{% endif %}>Confiar en este equipo</button>
+            </div>
+        </form>
+    {% else %}
+        <p class="form-note">Sólo los usuarios comunes pueden tener equipos de confianza. Los administradores siempre ingresan con contraseña.</p>
+    {% endif %}
+</section>
+{% endif %}
 {% endblock %}

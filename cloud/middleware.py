@@ -7,6 +7,7 @@ from flota.access import current_app_user, logout_app_user, session_fingerprint
 
 # La pantalla sin conexión y el service worker no contienen datos: los datos llegan con sesión.
 PUBLIC = {'cloud_login', 'cloud_csrf', 'cloud_health', 'manifest', 'cloud_google_recovery', 'cloud_google_callback',
+          'cloud_device_login',
           'service_worker', 'offline_shell',
           # Revisión periódica de notificaciones: se autentica con su propia clave (NOTIFY_CRON_TOKEN).
           'push_cron'}
@@ -54,6 +55,15 @@ class CloudGuard:
             from .security import has_active_admin_session
             if not has_active_admin_session(request):
                 user = None
+        if not user or not user.requires_password or not constant_time_compare(
+                request.session.get('app_auth_hash', ''), session_fingerprint(user)):
+            # Equipo de confianza (PC de Garita): entra solo con su usuario.
+            from .devices import login_with_device
+            if hasattr(request, 'app_user'):
+                delattr(request, 'app_user')
+            device_user = login_with_device(request)
+            if device_user:
+                user = device_user
         if not user or not user.requires_password or not constant_time_compare(
                 request.session.get('app_auth_hash', ''), session_fingerprint(user)):
             logout_app_user(request)
