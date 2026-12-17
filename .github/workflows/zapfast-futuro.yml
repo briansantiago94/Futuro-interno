@@ -57,7 +57,7 @@ jobs:
           fichador_pc/agente.py
       - name: Armar paquete
         run: python fichador_pc/empaquetar.py fichador-dist/FuturoFichador.exe zapfast-source fichador-entrega
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Futuro-Fichador
           path: |
