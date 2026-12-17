@@ -70,17 +70,21 @@ class AgentTest(unittest.TestCase):
             self.clock_time=t
             self.agent.step()
         self.assertEqual(len(self.sent),1)
+        # La vuelta de los 5 minutos (t=300) dejó 2 segundos de espera hasta el próximo envío.
         self.device.get_attendance.return_value.append(SimpleNamespace(user_id='123',timestamp=datetime(2026,11,13,16)))
-        self.clock_time=310;self.agent.step()
+        self.clock_time=301;self.agent.step()
         self.assertEqual(len(self.sent),1)
-        self.clock_time=315;self.agent.step()
+        self.clock_time=302;self.agent.step()
         self.assertEqual(len(self.sent),2)
         self.assertEqual(self.sent[1]['fichadas'],[{'id':'123','fecha_hora':'2026-11-13T16:00:00'}])
-        self.device.get_attendance.return_value.append(SimpleNamespace(user_id='123',timestamp=datetime(2026,11,13,17)))
-        self.clock_time=320;self.agent.step()
+        # Fichadas seguidas (hora pico): las de esos 2 segundos viajan juntas.
+        for hour in (17, 18):
+            self.device.get_attendance.return_value.append(SimpleNamespace(user_id='123',timestamp=datetime(2026,11,13,hour)))
+        self.clock_time=303;self.agent.step()
         self.assertEqual(len(self.sent),2)
-        self.clock_time=330;self.agent.step()
+        self.clock_time=304;self.agent.step()
         self.assertEqual(len(self.sent),3)
+        self.assertEqual(len(self.sent[2]['fichadas']),2)
 
     def test_failed_quick_send_waits_a_minute(self):
         self.agent.sender=Mock(side_effect=TimeoutError)
@@ -218,3 +222,77 @@ class AgentTest(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+
+class LiveReaderTest(unittest.TestCase):
+    """Avisos en vivo: el reloj informa cada fichada al instante, entre lecturas completas."""
+
+    def setUp(self):
+        import threading
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        for name in ('privado', 'estado'):
+            (root / name).mkdir()
+        self.now = 0
+        self.device = Mock()
+        self.device.get_attendance.return_value = []
+        clock = Mock()
+        clock.connect.return_value = self.device
+        self.agent = Agent(root, {'url': 'https://example.test'}, 'x' * 48, clock_factory=lambda: clock,
+                           monotonic=lambda: self.now)
+        self.addCleanup(self.agent.db.close)
+        self.agent.wake = threading.Event()
+
+    def pending(self):
+        return self.agent.db.execute('SELECT id, fecha FROM eventos WHERE enviado=0').fetchall()
+
+    def test_aviso_en_vivo_queda_en_la_cola_y_despierta_el_envio(self):
+        seen = []
+        def listen(device, seconds, on_event, monotonic):
+            seen.append(seconds)
+            on_event('77', datetime(2026, 12, 17, 7, 5, 30), 1)
+            on_event('77', datetime(2026, 12, 17, 7, 5, 30), 1)  # repetido: una sola vez
+        wait = self.agent.reader_cycle(listen=listen)
+        self.assertEqual(seen, [30])
+        self.assertEqual(wait, 0.1)
+        self.assertEqual(self.pending(), [('77', '2026-12-17T07:05:30')])
+        # El botón del reloj (1 = Salida) viaja también en el aviso en vivo.
+        self.assertEqual(self.agent.db.execute('SELECT estado FROM eventos').fetchone(), (1,))
+        self.assertTrue(self.agent.wake.is_set())
+        self.assertTrue(self.agent.status['live'])
+        self.device.disconnect.assert_called_once()
+
+    def test_si_el_reloj_no_acepta_avisos_lee_cada_diez_segundos(self):
+        def listen(device, seconds, on_event, monotonic):
+            raise OSError('sin avisos')
+        self.assertEqual(self.agent.reader_cycle(listen=listen), 0.1)
+        self.assertFalse(self.agent.status['live'])
+        calls = []
+        self.now = 100
+        self.assertEqual(self.agent.reader_cycle(listen=lambda *a: calls.append(a)), 10)
+        self.assertEqual(calls, [])
+        self.now = 700  # a los 10 minutos lo vuelve a intentar
+        self.agent.reader_cycle(listen=lambda *a: calls.append(a))
+        self.assertEqual(len(calls), 1)
+
+    def test_aviso_invalido_se_descarta(self):
+        self.agent.store_live('12a', datetime(2026, 12, 17, 7))
+        self.agent.store_live('12', 'no es fecha')
+        self.assertEqual(self.pending(), [])
+        self.assertFalse(self.agent.wake.is_set())
+
+
+class ParseEventsTest(unittest.TestCase):
+    def test_tamanos_conocidos_y_desconocido_sin_colgarse(self):
+        from struct import pack
+        from en_vivo import parse_events
+        decode = lambda raw: raw
+        hexa = b'\x1a\x0c\x11\x07\x05\x1e'
+        self.assertEqual(parse_events(pack('<IBB6s', 123, 1, 0, hexa), decode), [('123', hexa, 0)])
+        longer = b'456'.ljust(24, b'\x00') + b'\x01\x00' + hexa
+        self.assertEqual(parse_events(longer, decode), [('456', hexa, 0)])
+        self.assertEqual(parse_events(longer + b'\x00' * 4, decode), [('456', hexa, 0)])
+        self.assertEqual(parse_events(longer + b'\x00' * 20, decode), [('456', hexa, 0)])
+        # pyzk 0.9 se queda en un bucle infinito con esto; acá se descarta.
+        self.assertEqual(parse_events(b'\x00' * 40, decode), [])

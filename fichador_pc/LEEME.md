@@ -76,7 +76,7 @@ en la web y solo transmite las faltantes, en lotes de hasta 500. Continúa hasta
 durante el envío muestra progreso por recuento de pendientes y desactiva el botón para evitar dobles clics.
 Si falla internet, conserva la solicitud y las pendientes; reintenta a los cinco minutos o al pulsar
 nuevamente. Si el agente se reinicia, reanuda el envío manual. No reenvía fichadas ya confirmadas.
-El modo automático sigue consultando cada 10 segundos y envía las fichadas nuevas a los pocos segundos.
+El modo automático recibe cada fichada al instante y la envía en uno o dos segundos.
 
 Para actualizar una instalación existente, ejecutar el nuevo `Instalar.cmd` desde Santiago y aceptar
 administrador. Conserva cola, clave y configuración; no desinstalar ni borrar carpetas. Reinicia el
@@ -89,13 +89,18 @@ y reintenta reemplazar archivos bloqueados; al terminar o fallar vuelve a habili
 
 ## Funcionamiento
 
-- Consulta el reloj cada 10 segundos; el tiempo real también depende de la respuesta del dispositivo.
+- Tiempo real: entre lecturas, el reloj avisa cada fichada en el momento (avisos en vivo, por la misma
+  conexión). Cada 30 segundos hace además una lectura completa: mantiene al día el DAT de WhatsApp y
+  recupera cualquier aviso que se haya perdido.
+- Si el reloj no acepta avisos en vivo, vuelve a leerlo cada 10 segundos y lo reintenta a los 10 minutos.
+  Para desactivarlos: `"avisos_en_vivo": false` en `privado\config.json`.
 - Primera lectura: conserva todo el historial en la cola local.
 - Compara ID de persona + fecha/hora con su SQLite y solo agrega novedades.
 - Guarda y envía también el botón apretado (Entrada/Salida). La web lo usa como una pista más: si contradice
   el orden y el horario de la persona, lo corrige. Una cola de una versión anterior se actualiza sola al iniciar.
-- Las fichadas nuevas salen a la web en unos 15 segundos, en lotes de hasta 50 registros (avisos en tiempo real
-  en el teléfono). Si falla internet, reintenta cada minuto; sin pendientes no envía fichadas.
+- Las fichadas nuevas salen a la web en uno o dos segundos (avisos en tiempo real en el teléfono). En la hora
+  pico, las que llegan dentro de los mismos 2 segundos viajan juntas, en lotes de hasta 50 registros.
+  Si falla internet, reintenta cada minuto; sin pendientes no envía fichadas.
 - Cada 5 minutos envía una señal de vida (si lee el reloj y cuántas fichadas quedan pendientes). Si la web deja de
   recibirla durante 15 minutos, avisa en los teléfonos con "Problemas del fichador" activado.
 - El envío automático dispone de 40 segundos de trabajo por ciclo para evitar saturar la web al recuperar el historial.

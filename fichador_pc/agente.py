@@ -46,11 +46,27 @@ def security_warning(config):
 
 
 TIME_CHECK_SECONDS = 300
-# Fichadas nuevas: salen a la web a los pocos segundos (avisos en tiempo real en el teléfono).
-QUICK_SEND_SECONDS = 15
+# Fichadas nuevas: salen a la web apenas llegan. Entre un envío y el siguiente pasan al menos
+# 2 segundos: en la hora pico, las fichadas de esos segundos viajan juntas en un solo envío.
+QUICK_SEND_SECONDS = 2
 QUICK_RETRY_SECONDS = 60
 # Señal de vida a la web: permite avisar si la PC o el reloj dejan de funcionar.
 HEARTBEAT_SECONDS = 300
+# Lectura del reloj: completa cada 30 segundos (mantiene al día el DAT de WhatsApp y recupera
+# cualquier aviso perdido) y, entre lecturas, avisos en vivo por la misma conexión.
+FULL_READ_SECONDS = 30
+# Si el reloj no acepta avisos en vivo, se vuelve a leer cada 10 segundos y se reintenta a los 10 minutos.
+POLL_SECONDS = 10
+LIVE_RETRY_SECONDS = 600
+
+
+# Una fichada ya conocida sólo suma el botón del reloj (estado) si todavía no lo tenía.
+UPSERT_EVENT = ('INSERT INTO eventos(id,fecha,estado) VALUES (?,?,?) ON CONFLICT(id,fecha) DO UPDATE '
+                'SET estado=excluded.estado WHERE eventos.estado IS NULL')
+
+
+def punch_state(value):
+    return value if type(value) is int and 0 <= value <= 255 else None
 
 
 def fichadas(batch):
@@ -88,6 +104,9 @@ class Agent:
         # igual que el envío a la web. Usa la conexión de la lectura: costo despreciable.
         self.adjust_time = adjust_time
         self.next_time_check = monotonic()
+        # Se activa cuando el reloj avisa una fichada: el envío sale sin esperar la vuelta de 2 segundos.
+        self.wake = None
+        self.live_paused_until = 0
 
     def snapshot(self):
         with self.snapshot_lock:
@@ -97,41 +116,79 @@ class Agent:
             tmp.write_text(json.dumps(self.status), encoding='utf-8')
             os.replace(tmp, dest)
 
-    def read_clock(self):
+    def connect_clock(self):
         if self.clock_factory is None:
             from zk import ZK
             clock = ZK(self.config['ip'], port=int(self.config.get('puerto', 4370)), timeout=8,
                        password=int(self.config.get('clave_reloj', 0)), force_udp=False, ommit_ping=False)
         else:
             clock = self.clock_factory()
-        device = clock.connect()
+        return clock.connect()
+
+    def read_clock(self):
+        device = self.connect_clock()
         try:
-            records = device.get_attendance()
-            with self.db:
-                for record in records:
-                    uid = str(record.user_id)
-                    if not re.fullmatch(r'[0-9]{1,12}', uid):
-                        raise ValueError('ID inválido en reloj')
-                    stamp = record.timestamp.strftime('%Y-%m-%dT%H:%M:%S')
-                    datetime.strptime(stamp, '%Y-%m-%dT%H:%M:%S')
-                    state = getattr(record, 'punch', None)
-                    state = state if type(state) is int and 0 <= state <= 255 else None
-                    self.db.execute('INSERT INTO eventos(id,fecha,estado) VALUES (?,?,?) ON CONFLICT(id,fecha) DO UPDATE '
-                                    'SET estado=excluded.estado WHERE eventos.estado IS NULL', (uid, stamp, state))
-            self.status['last_read'] = datetime.now(timezone.utc).isoformat()
-            if self.clock_factory is None:
-                try:
-                    from clock_export import export_clock
-                    self.serial = export_clock(device, self.root, self.serial)
-                    self.status['export_error'] = ''
-                except Exception as exc:
-                    self.status['export_error'] = 'No se pudo generar historial DAT (' + type(exc).__name__ + ')'
-                    if type(exc) is ValueError:
-                        self.status['export_error'] = str(exc)[:160]
-                    logging.warning(self.status['export_error'])
-            self.check_time(device)
+            self.read_device(device)
         finally:
             device.disconnect()
+
+    def reader_cycle(self, listen=None):
+        """Una vuelta de lectura: completa y, si el reloj lo acepta, avisos en vivo hasta la próxima.
+
+        Devuelve cuántos segundos esperar antes de la vuelta siguiente."""
+        started = self.monotonic()
+        device = self.connect_clock()
+        try:
+            self.read_device(device)
+            self.status['clock_error'] = ''
+            if self.monotonic() < self.live_paused_until or self.config.get('avisos_en_vivo', True) is False:
+                return max(0.1, POLL_SECONDS - (self.monotonic() - started))
+            if listen is None:
+                from en_vivo import listen
+            try:
+                listen(device, FULL_READ_SECONDS - (self.monotonic() - started), self.store_live, self.monotonic)
+                self.status.update(live=True, live_error='')
+            except Exception as exc:
+                # Sin avisos en vivo sigue la lectura cada 10 segundos; se reintenta más tarde.
+                self.live_paused_until = self.monotonic() + LIVE_RETRY_SECONDS
+                self.status.update(live=False, live_error='Avisos en vivo no disponibles (' + type(exc).__name__ + ')')
+                logging.warning(self.status['live_error'])
+            return 0.1
+        finally:
+            device.disconnect()
+
+    def store_live(self, user_id, stamp, state=None):
+        if not re.fullmatch(r'[0-9]{1,12}', str(user_id)) or not isinstance(stamp, datetime):
+            logging.warning('Aviso en vivo inválido; lo recupera la lectura completa')
+            return
+        with self.db:
+            self.db.execute(UPSERT_EVENT, (str(user_id), stamp.strftime('%Y-%m-%dT%H:%M:%S'), punch_state(state)))
+        self.status['last_live'] = datetime.now(timezone.utc).isoformat()
+        if self.wake is not None:
+            self.wake.set()
+
+    def read_device(self, device):
+        records = device.get_attendance()
+        with self.db:
+            for record in records:
+                uid = str(record.user_id)
+                if not re.fullmatch(r'[0-9]{1,12}', uid):
+                    raise ValueError('ID inválido en reloj')
+                stamp = record.timestamp.strftime('%Y-%m-%dT%H:%M:%S')
+                datetime.strptime(stamp, '%Y-%m-%dT%H:%M:%S')
+                self.db.execute(UPSERT_EVENT, (uid, stamp, punch_state(getattr(record, 'punch', None))))
+        self.status['last_read'] = datetime.now(timezone.utc).isoformat()
+        if self.clock_factory is None:
+            try:
+                from clock_export import export_clock
+                self.serial = export_clock(device, self.root, self.serial)
+                self.status['export_error'] = ''
+            except Exception as exc:
+                self.status['export_error'] = 'No se pudo generar historial DAT (' + type(exc).__name__ + ')'
+                if type(exc) is ValueError:
+                    self.status['export_error'] = str(exc)[:160]
+                logging.warning(self.status['export_error'])
+        self.check_time(device)
 
     def check_time(self, device):
         if self.adjust_time is None or self.monotonic() < self.next_time_check:
@@ -351,6 +408,8 @@ def main():
     from manual_event import ManualEvent
     event = ManualEvent()
     agent.manual_request = event.requested
+    wake = threading.Event()
+
     def reader():
         # Each thread owns a SQLite connection; HTTPS never blocks 10-second polling.
         adjust = None
@@ -359,17 +418,19 @@ def main():
         reader_agent = Agent(root, config, token, adjust_time=adjust)
         reader_agent.status = agent.status
         reader_agent.snapshot_lock = agent.snapshot_lock
+        reader_agent.wake = wake
         while True:
             started = time.monotonic()
+            wait = max(0.1, POLL_SECONDS - (time.monotonic() - started))
             try:
-                reader_agent.read_clock()
-                agent.status['clock_error'] = ''
+                wait = reader_agent.reader_cycle()
             except Exception as exc:
                 agent.status['clock_error'] = 'No se pudo leer el reloj (' + type(exc).__name__ + ')'
                 logging.warning(agent.status['clock_error'])
+                wait = max(0.1, POLL_SECONDS - (time.monotonic() - started))
             finally:
                 reader_agent.snapshot()
-            time.sleep(max(0.1, 10 - (time.monotonic() - started)))
+            time.sleep(wait)
     thread = threading.Thread(target=reader, daemon=True)
     thread.start()
     archive = start_archive_collector()
@@ -380,7 +441,9 @@ def main():
             # Un fallo del archivo nunca detiene las fichadas: se reintenta cada minuto.
             archive = start_archive_collector()
         agent.poll_web()
-        time.sleep(2)
+        # Una fichada avisada por el reloj despierta el envío al instante.
+        wake.wait(2)
+        wake.clear()
 
 
 if __name__ == '__main__':

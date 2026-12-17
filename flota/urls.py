@@ -52,6 +52,7 @@ urlpatterns = [
     path("obras/<int:pk>/eliminar/", views.worksite_delete, name="worksite_delete"),
     path("obras/<int:pk>/activar/", views.worksite_toggle_active, name="worksite_toggle_active"),
     path("asistencia/", views.attendance_dashboard, name="attendance_dashboard"),
+    path("asistencia/novedades/", views.attendance_live, name="attendance_live"),
     path("asistencia/importar/", views.attendance_upload, name="attendance_upload"),
     path("asistencia/cargas/", views.attendance_import_list, name="attendance_import_list"),
     path("asistencia/cargas/<int:pk>/", views.attendance_import_detail, name="attendance_import_detail"),

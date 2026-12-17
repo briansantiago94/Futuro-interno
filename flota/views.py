@@ -868,6 +868,26 @@ def delete_attendance_dni_from_request(request, redirect_to):
     return redirect(redirect_to)
 
 
+def attendance_live_version():
+    """Huella barata de lo que muestra Asistencia hoy: cambia cuando entra, se borra o se corrige
+    una fichada, o cuando cambia el estado del fichador. Son dos consultas chicas."""
+    from .models import FichadorSync
+    punches = AttendancePunch.objects.aggregate(last=Max("pk"), total=Count("pk"))
+    sync = FichadorSync.objects.filter(pk=1).values_list("last_success", "last_heartbeat", "clock_ok").first()
+    heartbeat = sync[1] if sync else None
+    online = bool(heartbeat and timezone.now() - heartbeat < timedelta(minutes=15))
+    days = AttendanceDay.objects.filter(work_date=timezone.localdate()).aggregate(total=Count("pk"))
+    raw = f"{timezone.localdate()}|{punches['last']}|{punches['total']}|{days['total']}|{sync}|{online}"
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+@require_full_access
+def attendance_live(request):
+    response = JsonResponse({"version": attendance_live_version()})
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 @require_full_access
 def attendance_dashboard(request):
     from .models import FichadorSync
@@ -958,6 +978,7 @@ def attendance_dashboard(request):
             "fichador_sync": fichador_sync,
             "fichador_online": bool(heartbeat and timezone.now() - heartbeat < timedelta(minutes=15)),
             "recent_punches": recent_punches,
+            "live_version": attendance_live_version() if selected_date == today else "",
             "daily_summary": daily_summary,
             "missing_members": missing_members,
             "today": today,
