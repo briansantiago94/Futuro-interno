@@ -40,6 +40,20 @@ class FichadorTest(TestCase):
         self.assertEqual(AttendanceDay.objects.count(), 1)
         self.assertEqual(FichadorSync.objects.get().total_imported, 1)
 
+    def test_deleted_punch_never_comes_back(self):
+        from .attendance_import import delete_punch
+        from .models import DeletedPunch
+        StaffMember.objects.create(dni='123', full_name='Prueba')
+        self.assertEqual(self.send().json()['imported'], 1)
+        delete_punch(AttendancePunch.objects.get(), 'Encargado')
+        self.assertEqual(DeletedPunch.objects.count(), 1)
+        self.assertEqual(AttendanceDay.objects.count(), 0)
+        # La PC la vuelve a mandar (envío manual): figura como existente y no se carga.
+        self.assertEqual(self.send(HTTP_X_FICHADOR_CHECK='1').json()['existing'], [0])
+        again = self.send().json()
+        self.assertEqual((again['imported'], again['duplicates']), (0, 1))
+        self.assertEqual(AttendancePunch.objects.count(), 0)
+
     def test_check_returns_exact_matches_without_writing(self):
         self.assertEqual(self.send().status_code, 200)
         payload = {'fichadas': self.payload['fichadas'] + [{'id': '456', 'fecha_hora': '2026-11-13T16:00:00'}]}

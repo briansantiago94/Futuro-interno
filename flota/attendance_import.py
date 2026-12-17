@@ -8,7 +8,7 @@ from django.db import connection, transaction
 
 from .attendance_schedule import schedule_for, scheduled_datetimes
 from .punch_classifier import ENTRY, EXIT, classify, device_state_from_code
-from .models import AttendanceDay, AttendanceImport, AttendancePunch, StaffMember
+from .models import AttendanceDay, AttendanceImport, AttendancePunch, DeletedPunch, StaffMember
 
 
 ENTRY_START = time(6, 0)
@@ -284,6 +284,30 @@ def lock_attendance_ids(ids):
 
 
 @transaction.atomic
+def deleted_punch_keys(parsed):
+    """(ID, momento) de las fichadas del lote que alguien borró a mano."""
+    if not parsed:
+        return set()
+    return set(DeletedPunch.objects.filter(
+        dni__in={item["dni"] for item in parsed},
+        punched_at__in=[item["punched_at"] for item in parsed],
+    ).values_list("dni", "punched_at"))
+
+
+@transaction.atomic
+def delete_punch(punch, by_name=""):
+    """Borra una fichada sin tocar su fecha ni las demás: recalcula los días de esa persona
+    (cada fichada sigue en su día) y deja la marca para que no vuelva a cargarse."""
+    lock_attendance_ids([punch.dni])
+    DeletedPunch.objects.get_or_create(dni=punch.dni, punched_at=punch.punched_at,
+                                       defaults={"deleted_by_name": by_name[:150]})
+    import_id = punch.source_import_id
+    punch.delete()
+    rebuild_attendance_days_for_dni(punch.dni)
+    if import_id:
+        refresh_attendance_import_counts([import_id])
+
+
 def import_attendance_punches(attendance_import, raw_bytes, fallback_date=None, *, parsed_punches=None):
     staff_by_dni = {member.dni: member for member in StaffMember.objects.all()}
     parsed, skipped = (parsed_punches, []) if parsed_punches is not None else parse_attendance_lines(raw_bytes, fallback_date)
@@ -292,8 +316,13 @@ def import_attendance_punches(attendance_import, raw_bytes, fallback_date=None, 
     duplicate_count = 0
     affected_dnis = set()
     unknown_people = set()
+    deleted = deleted_punch_keys(parsed)
 
     for item in parsed:
+        if (item["dni"], item["punched_at"]) in deleted:
+            # Borrada a mano: aunque el reloj la siga teniendo, no vuelve a cargarse.
+            duplicate_count += 1
+            continue
         staff_member = staff_by_dni.get(item["dni"])
         if staff_member is None:
             unknown_people.add(item["dni"])

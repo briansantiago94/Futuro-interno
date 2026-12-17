@@ -1,0 +1,75 @@
+{% extends "flota/base.html" %}
+{% block title %}Fichadas a revisar | Futuro Construcciones{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div class="page-title">
+        <p class="eyebrow">Asistencia y personal</p>
+        <h1>Fichadas a revisar</h1>
+        <p class="page-subtitle">El sistema no pudo decidir solo si son entrada o salida. Al corregirlas, ignorarlas o borrarlas salen de la lista. Cada fichada queda en su día, aunque la corrijas después.</p>
+    </div>
+</header>
+
+{% include "flota/_attendance_tabs.html" with current="revisar" %}
+
+<section class="section" aria-label="Filtrar por día">
+    <form class="review-filter" method="get">
+        <label>Día <input type="date" name="fecha" value="{{ selected_date|date:'Y-m-d' }}"></label>
+        <button class="button small" type="submit">Ver día</button>
+        {% if selected_date %}<a class="button small" href="{% url 'attendance_review' %}">Ver todas ({{ total }})</a>{% endif %}
+    </form>
+    {% if days %}
+    <nav class="chips review-days" aria-label="Días con fichadas a revisar">
+        <a class="chip"{% if not selected_date %} aria-current="true"{% endif %} href="{% url 'attendance_review' %}">Todas <strong>{{ total }}</strong></a>
+        {% for day, count in days %}
+        <a class="chip"{% if selected_date == day %} aria-current="true"{% endif %} href="?fecha={{ day|date:'Y-m-d' }}">{{ day|date:"D d/m/Y" }} <strong>{{ count }}</strong></a>
+        {% endfor %}
+    </nav>
+    {% endif %}
+</section>
+
+<section class="section" aria-label="Listado de fichadas a revisar">
+    {% if punches %}
+        <div class="table-wrap table-stack">
+            <table class="review-table">
+                <thead>
+                    <tr>
+                        <th>Fecha y hora</th>
+                        <th>Persona</th>
+                        <th>Tomada como</th>
+                        <th>Botón</th>
+                        <th>Detalle</th>
+                        {% if can_correct_punches %}<th class="actions-col">Corregir</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for punch in punches %}
+                        <tr>
+                            <td class="nowrap" data-label="Fecha y hora"><a href="{% url 'attendance_dashboard' %}?fecha={{ punch.punched_at|date:'Y-m-d' }}">{{ punch.punched_at|date:"D d/m/Y" }}</a> <strong>{{ punch.punched_at|date:"H:i" }}</strong></td>
+                            <td data-label="Persona">{% if punch.staff_member %}<a href="{% url 'staff_detail' punch.staff_member.pk %}">{{ punch.staff_member.full_name }}</a>{% else %}ID {{ punch.dni }} (sin nombre){% endif %}</td>
+                            <td data-label="Tomada como"><span class="tag attendance-live-type is-{{ punch.punch_type }}">{{ punch.detail_label }}</span></td>
+                            <td data-label="Botón">{{ punch.get_device_state_display|default:"—" }}</td>
+                            <td class="punch-note" data-label="Detalle">{{ punch.classification_note|default:"—" }}</td>
+                            {% if can_correct_punches %}<td class="actions-col" data-label="Corregir">
+                                <div class="review-actions">
+                                    {% for value, label in punch.MANUAL_TYPE_CHOICES %}{% if value != "ignore" %}
+                                    <form method="post" action="{% url 'attendance_punch_correct' punch.pk %}">
+                                        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="manual_type" value="{{ value }}">
+                                        <button class="button small" type="submit">{{ label }}</button>
+                                    </form>
+                                    {% endif %}{% endfor %}
+                                    {% include "flota/_punch_menu.html" %}
+                                </div>
+                            </td>{% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include "flota/_pagination.html" %}
+    {% elif selected_date %}
+        <p class="empty">No quedan fichadas para revisar el {{ selected_date|date:"d/m/Y" }}. <a href="{% url 'attendance_review' %}">Ver todas</a></p>
+    {% else %}
+        <p class="empty">No hay fichadas para revisar.</p>
+    {% endif %}
+</section>
+{% endblock %}

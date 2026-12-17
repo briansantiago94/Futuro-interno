@@ -13,7 +13,7 @@
     </div>
     <div class="actions">
         <a class="button primary attendance-import-button" href="{{ upload_url }}">{% icon "subir" css="attendance-upload-icon" %}Importar fichadas</a>
-        <div class="secondary-actions"><a class="button" href="{% url 'reports_dashboard' %}?section=asistencia">Reporte</a></div>
+        <div class="secondary-actions">{% if review_count %}<a class="button warning-outline" href="{% url 'attendance_review' %}">{{ review_count }} a revisar</a>{% endif %}<a class="button" href="{% url 'reports_dashboard' %}?section=asistencia">Reporte</a></div>
     </div>
 </header>
 
@@ -47,6 +47,7 @@
             <time datetime="{{ punch.punched_at|date:'c' }}">{{ punch.punched_at|date:"H:i" }}</time>
             <span class="attendance-live-name">{% if punch.staff_member %}<a href="{% url 'staff_detail' punch.staff_member.pk %}?origen=asistencia">{{ punch.staff_member.full_name }}</a>{% else %}ID {{ punch.dni }} (sin nombre){% endif %}</span>
             <span class="tag attendance-live-type is-{{ punch.punch_type }}"{% if punch.classification_note %} title="{{ punch.classification_note }}"{% endif %}>{{ punch.detail_label }}{% if punch.needs_review %} · revisar{% elif punch.manual_type %} · corregida{% elif punch.button_corrected %} · botón corregido{% endif %}</span>
+            {% if can_correct_punches %}{% include "flota/_punch_menu.html" with next=dashboard_url %}{% endif %}
         </li>
         {% endfor %}
     </ol>

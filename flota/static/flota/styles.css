@@ -2852,3 +2852,15 @@ html .theme-toggle.theme-wake svg { animation: icon-swap 500ms cubic-bezier(.34,
 .device-option-text { display: grid; gap: 2px; }
 .trusted-device-login { display: grid; gap: 6px; margin-bottom: 16px; }
 .menu-note { margin: -4px 12px 8px; color: var(--muted); font-size: var(--text-xs, 12px); font-variant-numeric: tabular-nums; }
+
+/* Fichadas a revisar: filtro por día, botones rápidos y menú de cada fichada. */
+.button.warning-outline { background: var(--warning-bg); border-color: var(--warning-line); color: var(--ink); }
+.review-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 12px; }
+.review-days { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.review-days .chip { flex: none; padding: 4px 10px; text-decoration: none; animation: none; }
+.review-days .chip strong { margin-left: 2px; }
+.review-days .chip[aria-current="true"] { background: var(--brand-strong); border-color: var(--brand-strong); color: #fff; }
+.review-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.review-actions form { margin: 0; }
+.attendance-live-list li:has(.punch-menu) { grid-template-columns: 52px 1fr auto auto; }
+.punch-menu .row-menu-panel form { margin: 0; }

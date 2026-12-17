@@ -58,10 +58,12 @@ def validate(payload):
 
 
 def existing_keys(parsed):
+    # Las borradas a mano cuentan como ya recibidas: la PC las confirma y no las reenvía.
+    from .attendance_import import deleted_punch_keys
     return set(AttendancePunch.objects.filter(
         dni__in={item['dni'] for item in parsed},
         punched_at__in=[item['punched_at'] for item in parsed]
-    ).values_list('dni', 'punched_at'))
+    ).values_list('dni', 'punched_at')) | deleted_punch_keys(parsed)
 
 
 def check_existing(parsed):

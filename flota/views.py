@@ -4,7 +4,8 @@ import zipfile
 import tempfile
 from calendar import monthrange
 from pathlib import Path
-from datetime import timedelta
+from collections import defaultdict
+from datetime import datetime, time, timedelta
 
 from django.core import signing
 from django.template.loader import render_to_string
@@ -29,6 +30,7 @@ from .access import current_app_user, login_app_user, logout_app_user, require_a
 from .attendance_schedule import evaluate_attendance
 from .attendance_import import (
     attach_staff_member_to_attendance,
+    delete_punch,
     import_attendance_punches,
     import_staff_list,
     rebuild_attendance_days_for_dni,
@@ -872,12 +874,12 @@ def attendance_live_version():
     """Huella barata de lo que muestra Asistencia hoy: cambia cuando entra, se borra o se corrige
     una fichada, o cuando cambia el estado del fichador. Son dos consultas chicas."""
     from .models import FichadorSync
-    punches = AttendancePunch.objects.aggregate(last=Max("pk"), total=Count("pk"))
+    punches = AttendancePunch.objects.aggregate(last=Max("pk"), total=Count("pk"), fixed=Max("manual_at"))
     sync = FichadorSync.objects.filter(pk=1).values_list("last_success", "last_heartbeat", "clock_ok").first()
     heartbeat = sync[1] if sync else None
     online = bool(heartbeat and timezone.now() - heartbeat < timedelta(minutes=15))
     days = AttendanceDay.objects.filter(work_date=timezone.localdate()).aggregate(total=Count("pk"))
-    raw = f"{timezone.localdate()}|{punches['last']}|{punches['total']}|{days['total']}|{sync}|{online}"
+    raw = f"{timezone.localdate()}|{punches['last']}|{punches['total']}|{punches['fixed']}|{days['total']}|{sync}|{online}"
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
@@ -979,6 +981,8 @@ def attendance_dashboard(request):
             "fichador_online": bool(heartbeat and timezone.now() - heartbeat < timedelta(minutes=15)),
             "recent_punches": recent_punches,
             "live_version": attendance_live_version() if selected_date == today else "",
+            "review_count": AttendancePunch.objects.filter(needs_review=True).count(),
+            "can_correct_punches": can_run_view(current_app_user(request), "attendance_punch_correct"),
             "daily_summary": daily_summary,
             "missing_members": missing_members,
             "today": today,
@@ -1107,12 +1111,53 @@ def attendance_punch_correct(request, pk):
         messages.success(request, f"Fichada del {when} marcada como {label}. Se recalcularon los días.")
     else:
         messages.success(request, f"Fichada del {when} vuelve a clasificarse automáticamente.")
+    return punch_redirect(request, punch)
+
+
+def punch_redirect(request, punch):
     next_url = request.POST.get("next", "")
     if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return redirect(next_url)
     if punch.staff_member_id:
         return redirect("staff_detail", punch.staff_member_id)
     return redirect("attendance_dashboard")
+
+
+@require_full_access
+@require_POST
+def attendance_punch_delete(request, pk):
+    """Borra una fichada. Su día se recalcula; no vuelve aunque la PC del reloj la reenvíe."""
+    punch = get_object_or_404(AttendancePunch, pk=pk)
+    when = timezone.localtime(punch.punched_at).strftime("%d/%m/%Y %H:%M")
+    delete_punch(punch, current_app_user(request).display_name)
+    messages.success(request, f"Fichada del {when} borrada. Se recalculó su día.")
+    return punch_redirect(request, punch)
+
+
+@require_full_access
+def attendance_review(request):
+    """Fichadas que el sistema no pudo decidir solo. Al corregirlas, borrarlas o ignorarlas salen de la lista."""
+    pending = AttendancePunch.objects.filter(needs_review=True)
+    raw_date = request.GET.get("fecha", "").strip()
+    selected_date = safe_parse_date(raw_date) if raw_date else None
+    if raw_date and selected_date is None:
+        messages.warning(request, "La fecha elegida no es válida.")
+        return redirect("attendance_review")
+    # Días con fichadas para revisar (fecha local de la fichada, no de la corrección).
+    by_day = defaultdict(int)
+    for when in pending.values_list("punched_at", flat=True):
+        by_day[timezone.localdate(when)] += 1
+    days = sorted(by_day.items(), reverse=True)
+    punches = pending.select_related("staff_member").order_by("-punched_at", "-pk")
+    if selected_date:
+        start = timezone.make_aware(datetime.combine(selected_date, time.min))
+        punches = punches.filter(punched_at__gte=start, punched_at__lt=start + timedelta(days=1))
+    page_obj = paginate(request, punches, per_page=100)
+    return render(request, "flota/attendance_review.html", {
+        "punches": page_obj.object_list, "page_obj": page_obj, "days": days,
+        "total": sum(by_day.values()), "selected_date": selected_date,
+        "can_correct_punches": can_run_view(current_app_user(request), "attendance_punch_correct"),
+    })
 
 
 @require_full_access
