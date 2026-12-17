@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261217-revisar-fichadas">
 </head>
 <body data-page="{{ request.resolver_match.url_name }}" data-time-zone="{{ TIME_ZONE }}" data-server-time="{% now 'U' %}">
-    <div class="app-splash" aria-hidden="true"><span class="app-splash-mark"><img src="{% static 'flota/brand-logo.png' %}" alt=""></span><span class="app-splash-ring"></span></div>
+    <div class="app-splash" aria-hidden="true"><span class="app-splash-mark"><img src="{% static 'flota/brand-logo.svg' %}" alt=""></span><span class="app-splash-ring"></span></div>
     {% include "flota/_desktop_titlebar.html" %}
     <a class="skip-link" href="#main-content">Ir al contenido</a>
     <header class="app-header" data-app-header>
@@ -21,7 +21,7 @@
                 <span class="sr-only">Menú</span>
             </button>
             <a class="brand" href="{% url 'index' %}" aria-label="Futuro Construcciones: ir a Portería">
-                <span class="brand-mark" aria-hidden="true"><img class="brand-logo-image" src="{% static 'flota/brand-logo.png' %}" alt=""></span>
+                <span class="brand-mark" aria-hidden="true"><img class="brand-logo-image" src="{% static 'flota/brand-logo.svg' %}" alt=""></span>
                 <span class="brand-name">Futuro Construcciones</span>
             </a>
             <div class="live-clock" data-live-clock>
