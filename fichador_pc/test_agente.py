@@ -29,6 +29,40 @@ class AgentTest(unittest.TestCase):
             clock_factory=lambda:self.clock, send=send, monotonic=lambda:self.clock_time)
         self.addCleanup(self.agent.db.close)
 
+    def test_sends_clock_button_when_known(self):
+        self.device.get_attendance.return_value = [
+            SimpleNamespace(user_id='123', timestamp=datetime(2026,11,13,7,30), punch=0),
+            SimpleNamespace(user_id='123', timestamp=datetime(2026,11,13,16), punch=1),
+            SimpleNamespace(user_id='123', timestamp=datetime(2026,11,13,17), punch='x'),
+        ]
+        self.agent.step()
+        self.assertEqual(self.sent[0]['fichadas'], [
+            {'id':'123','fecha_hora':'2026-11-13T07:30:00','estado':0},
+            {'id':'123','fecha_hora':'2026-11-13T16:00:00','estado':1},
+            {'id':'123','fecha_hora':'2026-11-13T17:00:00'},
+        ])
+        self.assertEqual(self.agent.db.execute('SELECT COUNT(*) FROM eventos WHERE enviado=0').fetchone()[0], 0)
+
+    def test_upgrades_old_queue_and_keeps_pending_events(self):
+        self.agent.db.close()
+        import sqlite3
+        path = self.root/'privado'/'pendientes.sqlite3'
+        path.unlink()
+        old = sqlite3.connect(path)
+        old.execute('CREATE TABLE eventos (id TEXT, fecha TEXT, enviado INTEGER DEFAULT 0, PRIMARY KEY(id,fecha))')
+        old.execute("INSERT INTO eventos(id,fecha) VALUES ('123','2026-11-13T07:30:00')")
+        old.commit(); old.close()
+        self.device.get_attendance.return_value = [SimpleNamespace(user_id='123', timestamp=datetime(2026,11,13,7,30), punch=0)]
+        sent = []
+        def send(payload):
+            sent.append(payload)
+            return {'parsed':len(payload['fichadas']),'imported':len(payload['fichadas']),'duplicates':0,'skipped':0,'unknown_people':0}
+        agent = Agent(self.root, {'url':'https://example.test'}, 'x'*48,
+            clock_factory=lambda:self.clock, send=send, monotonic=lambda:self.clock_time)
+        self.addCleanup(agent.db.close)
+        agent.step()
+        self.assertEqual(sent, [{'fichadas':[{'id':'123','fecha_hora':'2026-11-13T07:30:00','estado':0}]}])
+
     def test_sends_new_punches_within_seconds_and_only_once(self):
         self.agent.step()
         self.assertEqual(len(self.sent),1)

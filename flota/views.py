@@ -31,6 +31,7 @@ from .attendance_import import (
     attach_staff_member_to_attendance,
     import_attendance_punches,
     import_staff_list,
+    rebuild_attendance_days_for_dni,
     remove_attendance_dni,
     remove_attendance_import,
 )
@@ -1065,6 +1066,35 @@ def attendance_import_delete(request, pk):
 
 
 @require_full_access
+@require_POST
+def attendance_punch_correct(request, pk):
+    """Corrección manual de una fichada: manda sobre el botón, el orden y el horario."""
+    punch = get_object_or_404(AttendancePunch, pk=pk)
+    choice = request.POST.get("manual_type", "")
+    allowed_choices = {value for value, _ in AttendancePunch.MANUAL_TYPE_CHOICES} | {""}
+    if choice not in allowed_choices:
+        return HttpResponseBadRequest("Corrección no válida.")
+    punch.manual_type = choice
+    punch.manual_by_name = current_app_user(request).display_name if choice else ""
+    punch.manual_at = timezone.now() if choice else None
+    with transaction.atomic():
+        punch.save(update_fields=["manual_type", "manual_by_name", "manual_at"])
+        rebuild_attendance_days_for_dni(punch.dni)
+    when = timezone.localtime(punch.punched_at).strftime("%d/%m %H:%M")
+    if choice:
+        label = dict(AttendancePunch.MANUAL_TYPE_CHOICES)[choice]
+        messages.success(request, f"Fichada del {when} marcada como {label}. Se recalcularon los días.")
+    else:
+        messages.success(request, f"Fichada del {when} vuelve a clasificarse automáticamente.")
+    next_url = request.POST.get("next", "")
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    if punch.staff_member_id:
+        return redirect("staff_detail", punch.staff_member_id)
+    return redirect("attendance_dashboard")
+
+
+@require_full_access
 def staff_list(request):
     if request.method == "POST" and request.POST.get("action") == "delete_dni":
         return delete_attendance_dni_from_request(request, "staff_list")
@@ -1131,6 +1161,8 @@ def staff_detail(request, pk):
     clear_query = preserved.urlencode()
     return render(request, "flota/staff_detail.html", {
         "member": member, "days": page_obj.object_list, "page_obj": page_obj, "punches": punches,
+        "review_punches": AttendancePunch.objects.filter(staff_member=member, needs_review=True).count(),
+        "can_correct_punches": can_run_view(current_app_user(request), "attendance_punch_correct"),
         'date_from': raw_from, 'date_to': raw_to, 'range_error': range_error,
         'late_minutes': late_minutes, 'late_hours': late_minutes // 60, 'late_remainder': late_minutes % 60,
         'full_history': not raw_from and not raw_to, 'clear_query': clear_query,

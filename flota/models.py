@@ -457,6 +457,16 @@ class AttendancePunch(models.Model):
         (EXIT, "Salida"),
         (UNKNOWN, "Revisar"),
     ]
+    DEVICE_STATE_CHOICES = [
+        (ENTRY, "Entrada"),
+        (EXIT, "Salida"),
+    ]
+    MANUAL_IGNORE = "ignore"
+    MANUAL_TYPE_CHOICES = [
+        (ENTRY, "Entrada"),
+        (EXIT, "Salida"),
+        (MANUAL_IGNORE, "Ignorar"),
+    ]
 
     staff_member = models.ForeignKey(
         StaffMember,
@@ -479,6 +489,21 @@ class AttendancePunch(models.Model):
     )
     source_line = models.PositiveIntegerField("línea origen", null=True, blank=True)
     raw_line = models.TextField("línea original", blank=True)
+    # Botón que la persona apretó en el reloj, si llegó. Es una pista más para
+    # clasificar, no la regla: si contradice el orden y el horario se corrige.
+    device_state = models.CharField(
+        "botón del reloj", max_length=12, choices=DEVICE_STATE_CHOICES, blank=True, default="", db_default=""
+    )
+    # Corrección hecha por un encargado. Manda sobre cualquier otra señal y
+    # se conserva al recalcular.
+    manual_type = models.CharField(
+        "corrección manual", max_length=12, choices=MANUAL_TYPE_CHOICES, blank=True, default="", db_default=""
+    )
+    manual_by_name = models.CharField("corregida por", max_length=150, blank=True, default="", db_default="")
+    manual_at = models.DateTimeField("corregida el", null=True, blank=True)
+    # Resultado de la última clasificación automática.
+    classification_note = models.CharField("detalle", max_length=200, blank=True, default="", db_default="")
+    needs_review = models.BooleanField("para revisar", default=False, db_default=False)
     created_at = models.DateTimeField("creado", auto_now_add=True)
 
     class Meta:
@@ -495,6 +520,21 @@ class AttendancePunch(models.Model):
     @property
     def type_label(self):
         return dict(self.PUNCH_TYPE_CHOICES).get(self.punch_type, "Revisar")
+
+    @property
+    def detail_label(self):
+        """Tipo para mostrar: distingue repetidas e ignoradas de las que hay que revisar."""
+        if self.punch_type == self.UNKNOWN:
+            if self.manual_type == self.MANUAL_IGNORE:
+                return "Ignorada"
+            if self.classification_note.startswith("Fichada repetida"):
+                return "Repetida"
+        return self.type_label
+
+    @property
+    def button_corrected(self):
+        """El sistema tomó la fichada al revés del botón apretado en el reloj."""
+        return self.classification_note.startswith("Se apretó")
 
     def save(self, *args, **kwargs):
         self.dni = "".join(char for char in self.dni if char.isdigit())
