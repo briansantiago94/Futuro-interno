@@ -90,7 +90,9 @@
             entry.target.classList.add("is-revealed");
             revealer.unobserve(entry.target);
         });
-    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    // threshold 0: aparece apenas asoma. Con un porcentaje, una lista más alta que varias
+    // pantallas (Personal en el celular) nunca llegaba a verse en esa proporción y quedaba invisible.
+    }, { threshold: 0, rootMargin: "0px 0px -6% 0px" });
     const fold = window.innerHeight;
     const siblingsIndex = new Map();
     revealTargets().forEach((node) => {
