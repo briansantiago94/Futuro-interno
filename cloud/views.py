@@ -281,18 +281,25 @@ def handoff_callback(request, state):
         claims = google_claims(request, flow)
     except ValueError:
         return render(request, 'cloud/google_app.html', {'browser_error': 'Google no pudo verificar la cuenta administradora. Volvé a intentarlo desde la app.'}, status=403)
-    request.session['google_handoff'] = {'s': data['s'], 'u': user.pk, 'f': flow['fingerprint'], 'sub': claims['sub'],
-                                         'action': flow['action'], 'at': timezone.now().timestamp()}
-    return render(request, 'cloud/google_app.html', {'confirm_user': user})
+    # La confirmación viaja firmada en el formulario y no en la sesión del navegador: ese navegador
+    # no tiene sesión en la web, y cualquier pedido suyo (por ejemplo el ícono) la vacía.
+    confirm = signing.dumps({'s': data['s'], 'u': user.pk, 'f': flow['fingerprint'], 'sub': claims['sub'],
+                             'action': flow['action']}, salt=HANDOFF_CONFIRM_SALT, compress=True)
+    return render(request, 'cloud/google_app.html', {'confirm_user': user, 'confirm_token': confirm})
+
+
+HANDOFF_CONFIRM_SALT = 'cloud.google.app-de-escritorio.confirmar'
 
 
 @require_POST
 def google_handoff_confirm(request):
-    pending = request.session.pop('google_handoff', None)
+    try:
+        pending = signing.loads(request.POST.get('confirmacion', ''), salt=HANDOFF_CONFIRM_SALT, max_age=HANDOFF_MAX_AGE)
+    except signing.BadSignature:
+        pending = None
     now = timezone.now()
     user = pending and AppUser.objects.filter(pk=pending['u'], active=True).first()
-    if (not user or not 0 <= now.timestamp() - pending['at'] <= HANDOFF_MAX_AGE
-            or session_fingerprint(user) != pending['f'] or not admin_action(pending['action'])):
+    if not user or session_fingerprint(user) != pending['f'] or not admin_action(pending['action']):
         return render(request, 'cloud/google_app.html', {'browser_error': 'La autorización venció. Volvé a intentarlo desde la app.'}, status=403)
     AdminGrant.objects.filter(user=user, consumed_at__isnull=True).update(consumed_at=now)
     AdminGrant.objects.create(user=user, session_key=pending['s'], fingerprint=pending['f'], action=pending['action'],
