@@ -46,7 +46,10 @@ class GoogleDesdeAppTests(TestCase):
         self.assertContains(response, 'Autorizar la app')
         self.assertContains(response, self.owner.name)
         self.assertFalse(AdminGrant.objects.exists())  # nada sin confirmar en el navegador
-        response = self.browser.post('/oauth/google/confirmar/')
+        token = response.context['confirm_token']
+        # El navegador no tiene sesión en la web: cualquier otro pedido suyo la vacía (pasó con el ícono).
+        self.browser.get('/favicon.ico')
+        response = self.browser.post('/oauth/google/confirmar/', {'confirmacion': token})
         self.assertContains(response, 'La app ya está verificada')
         grant = AdminGrant.objects.get()
         self.assertEqual(grant.session_key, self.app.session.session_key)
@@ -61,6 +64,7 @@ class GoogleDesdeAppTests(TestCase):
         response = self.callback(self.start(), sub='otra-cuenta')
         self.assertEqual(response.status_code, 403)
         self.assertEqual(self.browser.post('/oauth/google/confirmar/').status_code, 403)
+        self.assertEqual(self.browser.post('/oauth/google/confirmar/', {'confirmacion': 'inventada'}).status_code, 403)
         self.assertFalse(AdminGrant.objects.exists())
 
     def test_el_enlace_de_google_sirve_una_sola_vez(self):
