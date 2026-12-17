@@ -1,6 +1,7 @@
 from django.urls import path, include
 from . import views
 from . import backup_views
+from . import devices
 urlpatterns = [
     path('manifest.json', views.manifest, name='manifest'),
     path('configuracion/exportar-base/', backup_views.backup_page, name='database_export'),
@@ -20,6 +21,9 @@ urlpatterns = [
     path('api/admin/users', views.user_write, name='cloud_user_write'),
     path('api/admin/users/<int:pk>', views.user_write, name='cloud_user_write'),
     path('cloud/usuarios/nuevo/', views.user_form, name='cloud_user_new'),
+    path('cloud/usuarios/<int:pk>/confiar-equipo/', devices.trust_device, name='cloud_device_trust'),
+    path('cloud/usuarios/<int:pk>/equipos/<int:device_pk>/quitar/', devices.revoke_device, name='cloud_device_revoke'),
+    path('ingresar/equipo/', devices.device_login, name='cloud_device_login'),
     path('cloud/usuarios/<int:pk>/', views.user_form, name='cloud_user_form'),
     path('excel/<int:pk>/', views.spreadsheet_detail, name='cloud_spreadsheet_detail'),
     path('', include('flota.urls')),

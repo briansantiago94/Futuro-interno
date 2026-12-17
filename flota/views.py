@@ -509,11 +509,13 @@ def user_edit(request, pk):
             from cloud.security import audit_user_change
             audit_user_change(request, user)
         return redirect("user_list")
-    return render(
-        request,
-        "flota/user_form.html",
-        {"form": form, "title": f"Editar {edited_user.name}", "edited_user": edited_user},
-    )
+    context = {"form": form, "title": f"Editar {edited_user.name}", "edited_user": edited_user}
+    if getattr(settings, 'CLOUD_MODE', False):
+        from cloud.devices import can_be_trusted
+        from cloud.models import TrustedDevice
+        context["trusted_devices_allowed"] = can_be_trusted(edited_user)
+        context["trusted_devices"] = TrustedDevice.objects.filter(user=edited_user, revoked_at__isnull=True)
+    return render(request, "flota/user_form.html", context)
 
 
 @require_full_access

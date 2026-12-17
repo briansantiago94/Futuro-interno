@@ -2836,3 +2836,9 @@ html .theme-toggle.theme-wake svg { animation: icon-swap 500ms cubic-bezier(.34,
     }
     .route-progress, .scroll-progress, .back-to-top { display: none !important; }
 }
+
+/* Equipos de confianza (edición de usuario en la nube) e ingreso con ese equipo. */
+.trusted-devices { margin-top: var(--section-gap); }
+.trusted-device-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.trusted-device-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.trusted-device-login { display: grid; gap: 6px; margin-bottom: 16px; }

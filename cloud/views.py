@@ -61,13 +61,19 @@ def login(request):
     def login_page(error=None, selected_username='', status=200):
         users = (AppUser.objects.filter(active=True, requires_password=True, must_change_password=False)
                  .only('name', 'photo').order_by('pk'))
+        from .devices import trusted_device
+        device = trusted_device(request)
         response = render(request, 'cloud/login.html', {
             'login_users': users, 'selected_username': selected_username, 'error': error,
+            'trusted_device': device,
         }, status=status)
         response['Cache-Control'] = 'no-store'
         return response
 
     if request.method == 'GET':
+        from .devices import login_with_device
+        if request.path == '/ingresar/' and login_with_device(request):
+            return redirect('/')
         return login_page()
     if not Provision.objects.filter(pk=1).exists():
         return JsonResponse({'error': 'Los perfiles web todavía no fueron inicializados.'}, status=503)
@@ -112,7 +118,14 @@ def session(request):
 @require_http_methods(['GET', 'POST'])
 def logout(request):
     logout_app_user(request)
-    return JsonResponse({'ok': True}) if request.path.startswith('/api/') else redirect('cloud_login')
+    response = JsonResponse({'ok': True}) if request.path.startswith('/api/') else redirect('cloud_login')
+    from .devices import COOKIE, PAUSE_COOKIE
+    if request.COOKIES.get(COOKIE):
+        # En un equipo de confianza, «Cambiar usuario» deja entrar a otra persona
+        # hasta que se cierre la app (cookie de sesión).
+        response.set_cookie(PAUSE_COOKIE, '1', httponly=True, samesite='Lax',
+                            secure=getattr(settings, 'SESSION_COOKIE_SECURE', False))
+    return response
 
 
 def can_manage(request):
