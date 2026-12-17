@@ -27,10 +27,11 @@
         </header>
         {% if error %}<p class="message error" role="alert">{{ error }}</p>{% endif %}
         {% if trusted_device %}
-        <form method="post" action="{% url 'cloud_device_login' %}" class="trusted-device-login">
+        <form method="post" action="{% url 'cloud_device_login' %}" class="trusted-device-login" data-device-login{% if device_auto %} data-device-auto{% endif %}>
             {% csrf_token %}
-            <button class="button primary block" type="submit">Entrar como {{ trusted_device.user.name }}</button>
-            <small class="field-help">Equipo de confianza: entra sin contraseña.</small>
+            <input type="hidden" name="huella" value="">
+            <button class="button primary block" type="submit">{% if device_auto %}Entrando como {{ trusted_device.trusted_user.name }}…{% else %}Entrar como {{ trusted_device.trusted_user.name }}{% endif %}</button>
+            <small class="field-help">Equipo de confianza {{ trusted_device.code }}: entra sin contraseña.</small>
         </form>
         {% endif %}
         <div class="user-grid">
@@ -57,5 +58,6 @@
         </div>
     </section>
 </main>
+<script src="{% static 'flota/equipo.js' %}"></script>
 </body>
 </html>

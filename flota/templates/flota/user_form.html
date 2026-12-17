@@ -118,28 +118,26 @@
 <section class="form-panel trusted-devices">
     <div class="section-title"><h2>Equipos de confianza</h2></div>
     {% if trusted_devices_allowed %}
-        <p class="form-note">Un equipo de confianza entra solo como {{ edited_user.name }}, sin escribir la contraseña. Hacelo <strong>desde la PC que querés habilitar</strong> (por ejemplo, la de la garita): al confirmar, salís de tu sesión y ese equipo queda adentro como {{ edited_user.name }}. En cualquier otro equipo sigue pidiendo contraseña.</p>
-        {% if trusted_devices %}
-        <ul class="trusted-device-list" role="list">
-            {% for device in trusted_devices %}
-            <li>
-                <span><strong>{{ device.name }}</strong><span class="cell-subtext">Desde {{ device.created_at|date:"d/m/Y" }}{% if device.last_used_at %} · último uso {{ device.last_used_at|date:"d/m/Y H:i" }}{% endif %}</span></span>
-                <form method="post" action="{% url 'cloud_device_revoke' edited_user.pk device.pk %}" data-confirm="Ese equipo va a volver a pedir la contraseña de {{ edited_user.name }}." data-confirm-title="¿Quitar {{ device.name }}?" data-confirm-label="Quitar">
-                    {% csrf_token %}
-                    <button class="button small danger-outline" type="submit" {% if not google_admin_verified %}disabled{% endif %}>Quitar</button>
-                </form>
-            </li>
-            {% endfor %}
-        </ul>
-        {% endif %}
-        <form method="post" action="{% url 'cloud_device_trust' edited_user.pk %}" target="_top" class="form-grid cols-2" data-confirm="Vas a salir de tu sesión y este equipo va a entrar solo como {{ edited_user.name }}, sin contraseña." data-confirm-title="¿Confiar en este equipo?" data-confirm-label="Confiar en este equipo">
+        <p class="form-note">Los equipos marcados entran solos como {{ edited_user.name }}, sin contraseña. En cualquier otro equipo se sigue pidiendo. La lista muestra dónde se abrió la web en los últimos 90 días. Cada equipo queda atado a su hardware: en la app de escritorio, al número de la PC; en el navegador, a la huella del equipo (placa de video, procesador, memoria y pantalla). Una llave copiada a otro equipo no entra.{% if this_device %} Este equipo es el <strong>{{ this_device.code }}</strong>.{% endif %}</p>
+        <form method="post" action="{% url 'cloud_devices_save' edited_user.pk %}">
             {% csrf_token %}
-            <label class="field">
-                <span>Nombre del equipo</span>
-                <input name="name" maxlength="80" value="PC Garita" required>
-            </label>
+            <ul class="device-picker" role="list">
+                {% for device in device_choices %}
+                <li>
+                    <label class="device-option{% if device.trusted_user and device.trusted_user != edited_user or not device.bound %} is-taken{% endif %}">
+                        <input type="checkbox" name="devices" value="{{ device.pk }}"{% if device.trusted_user == edited_user %} checked{% endif %}{% if device.trusted_user and device.trusted_user != edited_user or not device.bound %} disabled{% endif %}>
+                        <span class="device-option-text">
+                            <strong>{{ device.code }}</strong> · {{ device.kind_label }} · {{ device.platform|default:"Otro" }}{% if device == this_device %} <span class="tag">Este equipo</span>{% endif %}
+                            <span class="cell-subtext">{% if device.last_user %}Último ingreso: {{ device.last_user.name }}, {% endif %}{{ device.last_seen|date:"d/m/Y H:i" }}{% if device.trusted_user and device.trusted_user != edited_user %} · ya es de confianza de {{ device.trusted_user.name }}{% elif not device.bound %} · sin huella del equipo todavía: abrí la web otra vez en ese equipo{% elif device.kind != "app" %} · atado por huella del navegador{% else %} · atado al número de la PC{% endif %}</span>
+                        </span>
+                    </label>
+                </li>
+                {% empty %}
+                <li class="muted">Todavía no hay equipos registrados. Aparecen cuando alguien inicia sesión.</li>
+                {% endfor %}
+            </ul>
             <div class="form-actions">
-                <button class="button primary" type="submit" {% if not google_admin_verified %}disabled{% endif %}>Confiar en este equipo</button>
+                <button class="button primary" type="submit" {% if not google_admin_verified %}disabled{% endif %}>Guardar equipos de confianza</button>
             </div>
         </form>
     {% else %}

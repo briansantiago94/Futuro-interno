@@ -9,7 +9,7 @@ const vm = require('node:vm');
 
 const WEB = 'https://futurogarita.vercel.app/';
 
-function boot({ packaged = true, env = {} } = {}) {
+function boot({ packaged = true, env = {}, webRequest } = {}) {
   const events = {}, contentsEvents = {}, handlers = {}, opened = [], loads = [];
   let windowOpen, ready;
   const intervals = [];
@@ -36,7 +36,7 @@ function boot({ packaged = true, env = {} } = {}) {
     isPackaged: packaged, setAppUserModelId() {}, setPath() {}, getPath: () => '/tmp/futuro-prueba', getVersion: () => '2.0.0',
     requestSingleInstanceLock: () => true, on() {}, whenReady: () => ({ then: (fn) => { ready = fn; } }), setAboutPanelOptions() {},
   };
-  const session = { defaultSession: { setPermissionRequestHandler() {}, setPermissionCheckHandler() {}, fetch: async () => ({ ok: false }) } };
+  const session = { defaultSession: { setPermissionRequestHandler() {}, setPermissionCheckHandler() {}, fetch: async () => ({ ok: false }), webRequest } };
   const electron = {
     app, BrowserWindow, session,
     Menu: { setApplicationMenu() {}, buildFromTemplate: (value) => value },
@@ -106,4 +106,26 @@ test('imprimir sólo responde a la web publicada', async () => {
   const h = boot();
   const otherFrame = { sender: h.window.webContents, senderFrame: { url: 'https://example.com/' } };
   assert.equal((await h.handlers['desktop:print-html'](otherFrame, '<p>x</p>')).ok, false);
+});
+
+test('envía el número de equipo cifrado sólo a la web propia', () => {
+  const crypto = require('node:crypto');
+  const listeners = [];
+  const childProcess = require('node:child_process');
+  const original = childProcess.execFileSync;
+  childProcess.execFileSync = () => '    MachineGuid    REG_SZ    1234ABCD-0000-1111-2222-333344445555\r\n';
+  try {
+    const h = boot({ webRequest: { onBeforeSendHeaders: (filter, fn) => listeners.push({ filter, fn }) } });
+    assert.ok(h);
+  } finally {
+    childProcess.execFileSync = original;
+  }
+  assert.equal(listeners.length, 1);
+  assert.equal(JSON.stringify(listeners[0].filter.urls), JSON.stringify(['https://futurogarita.vercel.app/*']));
+  let sent;
+  listeners[0].fn({ requestHeaders: { Accept: '*/*' } }, (value) => { sent = value.requestHeaders; });
+  const expected = crypto.createHash('sha256').update('futuro-equipo:1234abcd-0000-1111-2222-333344445555').digest('hex');
+  assert.equal(sent['X-Futuro-Equipo'], expected);
+  assert.equal(sent.Accept, '*/*');
+  assert.ok(!JSON.stringify(sent).includes('1234ABCD'), 'nunca sale el identificador original');
 });

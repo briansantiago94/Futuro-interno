@@ -7,8 +7,8 @@
     <meta name="color-scheme" content="light dark">
     <title>{% block title %}Futuro Construcciones{% endblock %}</title>
     {% include 'flota/_pwa_head.html' %}
-    <script src="{% static 'flota/theme.js' %}?v=20261217-equipo-confianza" data-splash="1"></script>
-    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261217-equipo-confianza">
+    <script src="{% static 'flota/theme.js' %}?v=20261217-equipos-hardware" data-splash="1"></script>
+    <link rel="stylesheet" href="{% static 'flota/styles.css' %}?v=20261217-equipos-hardware">
 </head>
 <body data-page="{{ request.resolver_match.url_name }}" data-time-zone="{{ TIME_ZONE }}" data-server-time="{% now 'U' %}">
     <div class="app-splash" aria-hidden="true"><span class="app-splash-mark"><img src="{% static 'flota/brand-logo.png' %}" alt=""></span><span class="app-splash-ring"></span></div>
@@ -93,6 +93,7 @@
                     </summary>
                     <div class="menu-panel">
                         <p class="menu-heading">{{ request.app_user.display_name|default:"Usuario" }}</p>
+                        {% if device_code %}<p class="menu-note">Este equipo: {{ device_code }}</p>{% endif %}
                         {% if request.app_user.can_open_menus %}
                             <a href="{% url 'user_photo_change' %}">Mi foto</a>
                             <a href="{% url 'password_change' %}">Mi contraseña</a>
@@ -167,18 +168,19 @@
     <div class="sr-only" aria-live="polite" data-live-announcer></div>
     {% action_icons %}
     <script src="{% static 'flota/toggles.js' %}"></script>
-    <script src="{% static 'flota/offline-sync.js' %}?v=20261217-equipo-confianza"></script>
+    <script src="{% static 'flota/offline-sync.js' %}?v=20261217-equipos-hardware"></script>
     <script src="{% static 'flota/quick-entry.js' %}"></script>
-    <script src="{% static 'flota/controls.js' %}?v=20261217-equipo-confianza"></script>
+    <script src="{% static 'flota/controls.js' %}?v=20261217-equipos-hardware"></script>
     {{ permission_routes|json_script:"user-permission-routes" }}
     <script src="{% static 'flota/permissions.js' %}"></script>
-    <script src="{% static 'flota/app.js' %}?v=20261217-equipo-confianza"></script>
+    <script src="{% static 'flota/equipo.js' %}"></script>
+    <script src="{% static 'flota/app.js' %}?v=20261217-equipos-hardware"></script>
     <script src="{% static 'flota/full-history.js' %}"></script>
     <script src="{% static 'flota/desktop-shell.js' %}"></script>
     <script src="{% static 'flota/keyboard.js' %}"></script>
     <script src="{% static 'flota/exports.js' %}"></script>
-    <script src="{% static 'flota/datepicker.js' %}?v=20261217-equipo-confianza"></script>
-    <script src="{% static 'flota/motion.js' %}?v=20261217-equipo-confianza"></script>
-    <script src="{% static 'flota/photo-crop.js' %}?v=20261217-equipo-confianza"></script>
+    <script src="{% static 'flota/datepicker.js' %}?v=20261217-equipos-hardware"></script>
+    <script src="{% static 'flota/motion.js' %}?v=20261217-equipos-hardware"></script>
+    <script src="{% static 'flota/photo-crop.js' %}?v=20261217-equipos-hardware"></script>
 </body>
 </html>

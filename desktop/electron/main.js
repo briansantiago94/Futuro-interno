@@ -3,6 +3,8 @@
 // Sin internet, la web abre Portería sin conexión (service worker) y envía la cola al volver.
 const { app, BrowserWindow, Menu, session, ipcMain, shell } = require('electron');
 const { promises: fs } = require('node:fs');
+const crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 
 const isDevelopment = !app.isPackaged;
@@ -259,6 +261,44 @@ async function printHtmlDocument(html) {
   }
 }
 
+// Número de equipo: identificador del hardware/instalación, cifrado con SHA-256 antes de salir
+// de la PC. La web lo usa para atar los equipos de confianza a esta máquina: una llave
+// copiada a otra PC no entra. Nunca se envía el identificador original.
+function readMachineId() {
+  try {
+    if (isWindows) {
+      const out = execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'],
+        { encoding: 'utf8', timeout: 3000, windowsHide: true });
+      return (out.match(/MachineGuid\s+REG_SZ\s+([0-9a-fA-F-]+)/) || [])[1] || '';
+    }
+    if (isMac) {
+      const out = execFileSync('ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'], { encoding: 'utf8', timeout: 3000 });
+      return (out.match(/"IOPlatformUUID" = "([^"]+)"/) || [])[1] || '';
+    }
+    return require('node:fs').readFileSync('/etc/machine-id', 'utf8').trim();
+  } catch (_error) {
+    return '';
+  }
+}
+
+function equipmentId() {
+  const raw = readMachineId();
+  return raw ? crypto.createHash('sha256').update(`futuro-equipo:${raw.toLowerCase()}`).digest('hex') : '';
+}
+
+function sendEquipmentId() {
+  const id = equipmentId();
+  const webRequest = session.defaultSession.webRequest;
+  if (!id || !webRequest?.onBeforeSendHeaders) {
+    void writeLog('WARN', 'No se pudo leer el número de equipo: los equipos de confianza no van a funcionar en esta PC.');
+    return;
+  }
+  // Sólo a la web propia; nunca a otros sitios.
+  webRequest.onBeforeSendHeaders({ urls: [`${WEB_ORIGIN}/*`] }, (details, callback) => {
+    callback({ requestHeaders: { ...details.requestHeaders, 'X-Futuro-Equipo': id } });
+  });
+}
+
 function registerHandlers() {
   // La app no usa cámara, micrófono, notificaciones ni ubicación.
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
@@ -289,6 +329,7 @@ function registerHandlers() {
 function startApplication() {
   void writeLog('INFO', `Aplicación iniciada (${app.getVersion()}, ${process.platform}-${process.arch}) con ${WEB_ORIGIN}`);
   registerHandlers();
+  sendEquipmentId();
   if (isMac) app.setAboutPanelOptions({ applicationName: 'Futuro Construcciones', applicationVersion: app.getVersion() });
   Menu.setApplicationMenu(applicationMenu());
   createWindow();
